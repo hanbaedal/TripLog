@@ -18,6 +18,7 @@ import { HotelSearch } from './HotelSearch'
 import { ItemModal } from './ItemModal'
 import { attachFlight, attachHotel } from '../lib/connect/attach'
 import {
+  BUDGET_KINDS,
   KIND_LABEL,
   MEAL_LABEL,
   SHOPPING_LABEL,
@@ -629,33 +630,46 @@ export function Planner({
 
         <aside className="side-col">
           <section>
-            <div className="kicker">Budget</div>
-            <div className="cost-total">{krw(summary.total)}</div>
-            {summary.actualItemCount ? (
-              <p className="muted">
-                집행 {krw(summary.actualTotal)}
-                {summary.variance ? (
-                  <span className={summary.variance > 0 ? 'variance-over' : 'variance-under'}>
-                    {' '}
-                    ({summary.variance > 0 ? '+' : summary.variance < 0 ? '−' : ''}
-                    {krw(Math.abs(summary.variance)).replace('원', '')})
+            <div className="kicker">예산 · 집행</div>
+            <div className="budget-summary-stack">
+              <div className="budget-summary-line budget-summary-plan">
+                <span className="budget-summary-label">예산 (계획)</span>
+                <span className="budget-summary-amount">{krw(summary.total)}</span>
+              </div>
+              {summary.actualItemCount ? (
+                <div className="budget-summary-line budget-summary-spent">
+                  <span className="budget-summary-label">집행 (실제)</span>
+                  <span className="budget-summary-amount">
+                    {krw(summary.actualTotal)}
+                    {summary.variance ? (
+                      <span
+                        className={`budget-summary-variance ${summary.variance > 0 ? 'variance-over' : 'variance-under'}`}
+                      >
+                        {summary.variance > 0 ? '+' : summary.variance < 0 ? '−' : ''}
+                        {krw(Math.abs(summary.variance)).replace('원', '')}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </p>
-            ) : null}
-            <p className="muted">
+                </div>
+              ) : (
+                <p className="muted budget-actual-hint">
+                  집행 합계는 일정에 「실제 비용」을 넣으면 여기에 따로 표시됩니다.
+                </p>
+              )}
+            </div>
+            <p className="muted budget-meta">
               성인 {trip.adults}
-              {trip.children ? ` · 소아 ${trip.children}` : ''} · 1인당 {krw(summary.perPerson)}
+              {trip.children ? ` · 소아 ${trip.children}` : ''}
+              <br />
+              1인당 예산 {krw(summary.perPerson)}
+              {summary.actualItemCount ? ` · 1인당 집행 ${krw(summary.actualPerPerson)}` : ''}
             </p>
-            <p className="muted">
-              하루 평균 {krw(summary.perDay)}
+            <p className="muted budget-meta">
+              하루 평균 예산 {krw(summary.perDay)}
               {summary.nights > 0
                 ? ` · ${summary.nights}박 ${summary.days}일`
                 : ` · ${summary.days}일`}
             </p>
-            {!summary.actualItemCount ? (
-              <p className="muted budget-actual-hint">집행·차이는 일정에 ‘실제 비용’을 넣으면 합산됩니다.</p>
-            ) : null}
             <div className="kicker" style={{ marginTop: 10 }}>
               예산 vs 집행
             </div>
@@ -665,7 +679,7 @@ export function Planner({
               <span>집행</span>
               <span>차이</span>
             </div>
-            {(['flight', 'hotel', 'meal', 'sight', 'shopping', 'transport'] as const).map((kind) => {
+            {BUDGET_KINDS.map((kind) => {
               const budget = summary.byKindBudget[kind]
               const actual = summary.byKindActual[kind]
               const hasActual = actual > 0
@@ -702,8 +716,8 @@ export function Planner({
                   : '—'}
               </span>
             </div>
-            <div style={{ height: 10 }} />
-            {(['flight', 'hotel', 'meal', 'sight', 'shopping', 'transport'] as const).map((kind) => (
+            <p className="muted budget-bar-legend">막대 — 진하게 예산 · 연하게 집행</p>
+            {BUDGET_KINDS.map((kind) => (
               <div className="bar" key={kind}>
                 <span>{KIND_LABEL[kind]}</span>
                 <div className="bar-track">

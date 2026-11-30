@@ -1,4 +1,21 @@
-import type { TripItem, TransportMode } from '../types'
+import type { ItemKind, TripItem, TransportMode } from '../types'
+
+const BUDGET_KINDS: ItemKind[] = ['flight', 'hotel', 'meal', 'sight', 'transport', 'shopping']
+
+const FLIGHT_NO_PREFIX = /^[A-Z0-9]{2}\s?\d{2,4}\b/i
+
+/** 예산·집행 집계용 분류. 항공편이 교통으로 저장된 경우 항공으로 합산한다. */
+export function budgetKindForItem(item: TripItem): ItemKind | undefined {
+  if (!BUDGET_KINDS.includes(item.kind)) return undefined
+  if (item.kind === 'flight') return 'flight'
+  if (item.kind === 'transport') {
+    const saved = item.flight
+    if (saved?.flightNo?.trim() || saved?.airline?.trim()) return 'flight'
+    if (FLIGHT_NO_PREFIX.test(item.title.trim())) return 'flight'
+    return 'transport'
+  }
+  return item.kind
+}
 
 /** '105,000원' · 숫자 문자열도 안전하게 합산한다. */
 export function parseMoneyValue(value: unknown): number {

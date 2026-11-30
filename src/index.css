@@ -1222,6 +1222,60 @@ p {
   letter-spacing: -0.03em;
 }
 
+.budget-summary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+
+.budget-summary-line {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+}
+
+.budget-summary-plan {
+  border-left: 4px solid var(--ink);
+}
+
+.budget-summary-spent {
+  border-left: 4px solid #b45309;
+  background: rgba(180, 83, 9, 0.06);
+}
+
+.budget-summary-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.budget-summary-amount {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.budget-summary-variance {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.budget-meta {
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+
 .bar {
   display: grid;
   grid-template-columns: 52px 1fr auto;
@@ -1692,6 +1746,11 @@ p {
 .budget-actual-hint {
   margin: 4px 0 0;
   font-size: 0.75rem;
+}
+
+.budget-bar-legend {
+  margin: 8px 0 4px;
+  font-size: 0.72rem;
 }
 
 .variance-over {

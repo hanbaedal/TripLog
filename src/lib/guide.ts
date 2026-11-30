@@ -1,5 +1,6 @@
 import type { Trip, TripItem } from '../types'
-import { KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, TRANSPORT_LABEL, krw, summarize } from './costs'
+import { BUDGET_KINDS, KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, TRANSPORT_LABEL, krw, summarize } from './costs'
+import { budgetKindForItem } from './tripItem'
 import { itemActual, itemBudget } from './tripItem'
 import { dayCount, dateOn, formatLong, formatRange } from './dates'
 
@@ -121,7 +122,9 @@ export function buildGuidebook(trip: Trip): Guidebook {
     '항공·호텔·끼니·관광·쇼핑·교통을 하루 타임라인에 모아 두면, 아래 안내서는 그 기록에서 바로 만들어집니다.',
   ]
 
-  const flights = trip.items.filter((i) => i.kind === 'flight').sort((a, b) => a.dayIndex - b.dayIndex || a.time.localeCompare(b.time))
+  const byDaySort = (a: TripItem, b: TripItem) => a.dayIndex - b.dayIndex || a.time.localeCompare(b.time)
+  const flights = trip.items.filter((i) => budgetKindForItem(i) === 'flight').sort(byDaySort)
+  const transportItems = trip.items.filter((i) => budgetKindForItem(i) === 'transport').sort(byDaySort)
   const hotels = trip.items.filter((i) => i.kind === 'hotel')
 
   const blocks: GuideBlock[] = [
@@ -141,6 +144,19 @@ export function buildGuidebook(trip: Trip): Guidebook {
         label: f.title,
         detail: itemDetail(f),
         cost: rowCost(f),
+      })),
+    },
+    {
+      kicker: 'Transport',
+      title: '교통 (현지 이동)',
+      paragraphs: transportItems.length
+        ? ['항공과 별도로, 기차·버스·택시·렌터카 등 현지 이동만 모았습니다.']
+        : ['교통 일정이 없습니다. 플래너의 「교통」에서 추가할 수 있습니다.'],
+      rows: transportItems.map((m) => ({
+        time: `${m.dayIndex + 1}일차 ${m.time}`,
+        label: m.title,
+        detail: itemDetail(m),
+        cost: rowCost(m),
       })),
     },
     {
@@ -186,7 +202,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
     rows: mealRows,
   })
 
-  const kindRows = (['flight', 'hotel', 'meal', 'sight', 'shopping', 'transport'] as const).map((kind) => {
+  const kindRows = BUDGET_KINDS.map((kind) => {
     const budget = summary.byKindBudget[kind]
     const actual = summary.byKindActual[kind]
     const delta = summary.byKindVariance[kind]

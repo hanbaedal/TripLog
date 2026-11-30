@@ -1,6 +1,9 @@
 import type { ItemKind, MealSlot, ShoppingType, Trip } from '../types'
 import { dayCount } from './dates'
-import { itemActual, itemBudget } from './tripItem'
+import { budgetKindForItem, itemActual, itemBudget } from './tripItem'
+
+/** 예산 표·막대 순서 — 항공과 교통을 붙여 구분한다. */
+export const BUDGET_KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping']
 
 export const KIND_LABEL: Record<ItemKind, string> = {
   flight: '항공',
@@ -93,7 +96,7 @@ export function summarize(trip: Trip) {
   let actualItemCount = 0
 
   for (const item of trip.items) {
-    const kind = item.kind in byKindBudget ? item.kind : undefined
+    const kind = budgetKindForItem(item)
     if (!kind) continue
     const budget = itemBudget(item)
     byKindBudget[kind] += budget

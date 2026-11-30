@@ -49,7 +49,7 @@ type Props = {
   onDelete?: () => void
 }
 
-const KINDS: ItemKind[] = ['flight', 'hotel', 'meal', 'sight', 'shopping', 'transport']
+const KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping']
 const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'latenight', 'snack']
 const MODES: TransportMode[] = [
   'train',
@@ -383,6 +383,9 @@ export function ItemModal({
 
         {menuLevel === 'sub' && kind === 'transport' ? (
           <>
+            <p className="muted item-kr-transport-tip">
+              국제·국내 <strong>항공권</strong>은 위 「항공」 항목으로 넣어 주세요. 교통은 기차·버스·택시·렌터카·페리 등 현지 이동용입니다.
+            </p>
             <div className="slot-grid slot-grid-wide">
               {MODES.map((mode) => (
                 <button
