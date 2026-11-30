@@ -31,6 +31,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
   const [activeId, setActiveId] = useState<string | null>(() => focusId ?? null)
   const [slideCity, setSlideCity] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<GalleryCategory | ''>('')
+  const [cityFilter, setCityFilter] = useState('')
   const [cities, setCities] = useState<TaxonomyRow[]>([])
   const [categories, setCategories] = useState<TaxonomyRow[]>([])
   const [editing, setEditing] = useState<GalleryPhoto | null>(null)
@@ -63,13 +64,37 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
     window.history.pushState({ __triplogOverlay: mode === 'slide' ? 'slide' : 'edit' }, '', url)
   }, [mode, editing])
 
+  const cityOptions = useMemo(() => {
+    const base = photos.filter((photo) => galleryPhotoMarket(photo) === nav.market)
+    const byCategory = categoryFilter
+      ? base.filter((photo) => photo.category === categoryFilter)
+      : base
+    const slugs = new Set(byCategory.map((photo) => photo.city || 'dalian'))
+    const options: { slug: string; label: string }[] = []
+    for (const city of cities) {
+      if (!slugs.has(city.slug)) continue
+      options.push({ slug: city.slug, label: city.label })
+      slugs.delete(city.slug)
+    }
+    for (const slug of slugs) {
+      options.push({ slug, label: galleryCityLabel(slug) || slug })
+    }
+    return options
+  }, [photos, categoryFilter, nav.market, cities])
+
+  useEffect(() => {
+    if (!cityFilter) return
+    if (!cityOptions.some((row) => row.slug === cityFilter)) setCityFilter('')
+  }, [cityFilter, cityOptions])
+
   const filtered = useMemo(() => {
     return photos.filter((photo) => {
       if (galleryPhotoMarket(photo) !== nav.market) return false
       if (categoryFilter && photo.category !== categoryFilter) return false
+      if (cityFilter && (photo.city || 'dalian') !== cityFilter) return false
       return true
     })
-  }, [photos, categoryFilter, nav.market])
+  }, [photos, categoryFilter, cityFilter, nav.market])
 
   const cityGroups = useMemo((): CityGroup[] => {
     const buckets = new Map<string, GalleryPhoto[]>()
@@ -181,7 +206,10 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
               분류
               <select
                 value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as GalleryCategory | '')}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value as GalleryCategory | '')
+                  setCityFilter('')
+                }}
               >
                 <option value="">전체</option>
                 {categories.map((row) => (
@@ -191,7 +219,29 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
                 ))}
               </select>
             </label>
+            <label>
+              지역
+              <select
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+                disabled={!cityOptions.length}
+              >
+                <option value="">전체</option>
+                {cityOptions.map((row) => (
+                  <option key={row.slug} value={row.slug}>
+                    {row.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
+          {categoryFilter && !cityFilter && cityOptions.length > 1 ? (
+            <p className="muted gallery-filter-hint">분류를 고른 뒤 지역을 선택하면 목록이 더 줄어듭니다.</p>
+          ) : null}
+
+          {!cityGroups.length ? (
+            <p className="muted">선택한 조건에 맞는 사진이 없습니다.</p>
+          ) : null}
 
           {cityGroups.map((group) => (
             <div className="gallery-city-group" key={group.slug}>
