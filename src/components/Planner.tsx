@@ -637,7 +637,7 @@ export function Planner({
                 {summary.variance ? (
                   <span className={summary.variance > 0 ? 'variance-over' : 'variance-under'}>
                     {' '}
-                    ({summary.variance > 0 ? '+' : ''}
+                    ({summary.variance > 0 ? '+' : summary.variance < 0 ? '−' : ''}
                     {krw(Math.abs(summary.variance)).replace('원', '')})
                   </span>
                 ) : null}
@@ -668,8 +668,7 @@ export function Planner({
             {(['flight', 'hotel', 'meal', 'sight', 'shopping', 'transport'] as const).map((kind) => {
               const budget = summary.byKindBudget[kind]
               const actual = summary.byKindActual[kind]
-              const compared = summary.byKindComparedBudget[kind]
-              const hasActual = compared > 0 || actual > 0
+              const hasActual = actual > 0
               const delta = summary.byKindVariance[kind]
               return (
                 <div className="budget-compare-row" key={kind}>

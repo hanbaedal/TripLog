@@ -82,15 +82,6 @@ export function summarize(trip: Trip) {
     transport: 0,
     shopping: 0,
   }
-  /** 집행 금액이 입력된 항목의 예산만 모아, 차이 계산이 공정하도록 한다. */
-  const byKindComparedBudget: Record<ItemKind, number> = {
-    flight: 0,
-    hotel: 0,
-    meal: 0,
-    sight: 0,
-    transport: 0,
-    shopping: 0,
-  }
   const byMeal: Record<MealSlot, number> = {
     breakfast: 0,
     lunch: 0,
@@ -100,7 +91,6 @@ export function summarize(trip: Trip) {
   }
   const byDay = Array.from({ length: days }, () => 0)
   let actualItemCount = 0
-  let comparedBudgetTotal = 0
 
   for (const item of trip.items) {
     const kind = item.kind in byKindBudget ? item.kind : undefined
@@ -110,8 +100,6 @@ export function summarize(trip: Trip) {
     const actual = itemActual(item)
     if (actual != null) {
       byKindActual[kind] += actual
-      byKindComparedBudget[kind] += budget
-      comparedBudgetTotal += budget
       actualItemCount += 1
     }
     if (kind === 'meal') {
@@ -127,11 +115,8 @@ export function summarize(trip: Trip) {
   const actualTotal = Object.values(byKindActual).reduce((sum, v) => sum + v, 0)
   const byKindVariance = (Object.keys(byKindBudget) as ItemKind[]).reduce(
     (acc, kind) => {
-      // 집행 미입력 분류는 차이를 0으로 두고, 화면에서 — 로 표시한다.
-      acc[kind] =
-        byKindActual[kind] > 0 || byKindComparedBudget[kind] > 0
-          ? byKindActual[kind] - byKindComparedBudget[kind]
-          : 0
+      // 표의 예산·집행 합계와 같게: 분류별 전체 예산 대비 집행 합계.
+      acc[kind] = byKindActual[kind] > 0 ? byKindActual[kind] - byKindBudget[kind] : 0
       return acc
     },
     {} as Record<ItemKind, number>,
@@ -141,8 +126,7 @@ export function summarize(trip: Trip) {
     total,
     actualTotal,
     actualItemCount,
-    comparedBudgetTotal,
-    variance: actualItemCount ? actualTotal - comparedBudgetTotal : 0,
+    variance: actualItemCount ? actualTotal - total : 0,
     people,
     perPerson: Math.round(total / people),
     actualPerPerson: actualItemCount ? Math.round(actualTotal / people) : 0,
@@ -150,7 +134,6 @@ export function summarize(trip: Trip) {
     byKind: byKindBudget,
     byKindBudget,
     byKindActual,
-    byKindComparedBudget,
     byKindVariance,
     byMeal,
     byDay,
