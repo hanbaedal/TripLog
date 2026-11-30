@@ -79,23 +79,8 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
     return options
   }, [photos, nav.market, cities])
 
-  const categoryOptions = useMemo(() => {
-    const base = photos.filter((photo) => galleryPhotoMarket(photo) === nav.market)
-    const byCity = cityFilter
-      ? base.filter((photo) => (photo.city || 'dalian') === cityFilter)
-      : base
-    const slugs = new Set(
-      byCity
-        .map((photo) => photo.category)
-        .filter((slug): slug is GalleryCategory => Boolean(slug)),
-    )
-    return categories.filter((row) => slugs.has(row.slug as GalleryCategory))
-  }, [photos, cityFilter, nav.market, categories])
-
-  useEffect(() => {
-    if (!categoryFilter) return
-    if (!categoryOptions.some((row) => row.slug === categoryFilter)) setCategoryFilter('')
-  }, [categoryFilter, categoryOptions])
+  /** 전체 지역에서도 관광·음식·호텔·교통·항공을 고를 수 있게 전체 분류 유지 */
+  const categoryOptions = useMemo(() => categories, [categories])
 
   const filtered = useMemo(() => {
     return photos.filter((photo) => {
@@ -232,7 +217,6 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as GalleryCategory | '')}
-                disabled={!categoryOptions.length}
               >
                 <option value="">전체</option>
                 {categoryOptions.map((row) => (
@@ -243,9 +227,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
               </select>
             </label>
           </div>
-          {cityFilter && !categoryFilter && categoryOptions.length > 1 ? (
-            <p className="muted gallery-filter-hint">지역을 고른 뒤 분류를 선택하면 목록이 더 줄어듭니다.</p>
-          ) : null}
+          <p className="muted gallery-filter-hint">지역·분류를 각각 고르거나 전체로 둘 수 있습니다.</p>
 
           {!cityGroups.length ? (
             <p className="muted">선택한 조건에 맞는 사진이 없습니다.</p>

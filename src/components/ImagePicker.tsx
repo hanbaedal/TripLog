@@ -15,6 +15,7 @@ import { itemKindToGalleryCategory, photoTaxonomyLabel } from '../lib/galleryFil
 import { galleryPhotoMarket } from '../lib/market'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import {
+  GALLERY_CATEGORIES,
   galleryCategoryLabel,
   galleryCityLabel,
   sightTypeLabel,
@@ -135,26 +136,23 @@ export function ImagePicker({
     return options
   }, [marketPhotos, cities, market])
 
+  /** 지역(전체 포함)과 무관하게 관광·음식·호텔·교통·항공 전체 표시 */
   const categoryOptions = useMemo(() => {
-    const byCity = cityPick
-      ? marketPhotos.filter((photo) => (photo.city || (market === 'kr' ? 'kr-seoul' : 'dalian')) === cityPick)
-      : marketPhotos
-    const slugs = new Set(
-      byCity.map((photo) => photo.category).filter((slug): slug is GalleryCategory => Boolean(slug)),
-    )
-    return categories.filter((row) => slugs.has(row.slug as GalleryCategory))
-  }, [marketPhotos, cityPick, categories, market])
-
-  useEffect(() => {
-    if (!open || !galleryFilterPick) return
-    if (categoryPick && !categoryOptions.some((row) => row.slug === categoryPick)) {
-      setCategoryPick('')
-    }
-  }, [open, galleryFilterPick, categoryPick, categoryOptions])
+    if (categories.length) return categories
+    return GALLERY_CATEGORIES.map((row, index) => ({
+      slug: row.slug,
+      label: row.label,
+      labelZh: row.labelZh || '',
+      sort: index + 1,
+    }))
+  }, [categories])
 
   const { items: choices, relaxed } = useMemo(
-    () => filteredPickablePhotos(photos, user, scope, activeFilter, tripMarket),
-    [photos, user, scope, activeFilter, tripMarket],
+    () =>
+      filteredPickablePhotos(photos, user, scope, activeFilter, tripMarket, {
+        relax: galleryFilterPick ? false : undefined,
+      }),
+    [photos, user, scope, activeFilter, tripMarket, galleryFilterPick],
   )
 
   function openPicker() {
@@ -283,7 +281,6 @@ export function ImagePicker({
                     <select
                       value={categoryPick}
                       onChange={(e) => setCategoryPick(e.target.value as GalleryCategory | '')}
-                      disabled={!categoryOptions.length}
                     >
                       <option value="">전체</option>
                       {categoryOptions.map((row) => (
@@ -294,11 +291,11 @@ export function ImagePicker({
                     </select>
                   </label>
                 </div>
-                {cityPick && !categoryPick && categoryOptions.length > 1 ? (
-                  <p className="muted gallery-filter-hint">지역을 고른 뒤 분류를 선택하면 목록이 더 줄어듭니다.</p>
-                ) : null}
-                {relaxed ? (
-                  <p className="muted image-picker-filter-note">맞는 사진이 적어 범위를 넓혔습니다.</p>
+                <p className="muted gallery-filter-hint">
+                  지역·분류를 각각 고르거나 전체로 둘 수 있습니다.
+                </p>
+                {!choices.length ? (
+                  <p className="muted image-picker-filter-note">선택한 조건에 맞는 사진이 없습니다.</p>
                 ) : null}
               </>
             ) : filter && (filter.city || filter.category) ? (

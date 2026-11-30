@@ -94,12 +94,13 @@ export function filteredPickablePhotos(
   scope: 'default' | 'mine' | 'all',
   filter?: GalleryFilter,
   market?: Market,
+  opts?: { relax?: boolean },
 ): { items: GalleryPhoto[]; relaxed: boolean } {
   let base = pickableGalleryPhotos(photos, user, scope)
   if (market === 'kr' || market === 'cn') {
     base = base.filter((row) => galleryPhotoMarket(row) === market)
   }
-  return filterGalleryPhotos(base, filter)
+  return filterGalleryPhotos(base, filter, opts)
 }
 
 export type { GalleryFilter }

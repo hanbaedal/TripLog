@@ -46,6 +46,7 @@ export function itemKindToGalleryCategory(kind?: ItemKind): GalleryCategory | un
 export function filterGalleryPhotos(
   photos: GalleryPhoto[],
   filter?: GalleryFilter,
+  opts?: { relax?: boolean },
 ): { items: GalleryPhoto[]; relaxed: boolean } {
   if (!filter?.city && !filter?.category && !filter?.sightType) {
     return { items: photos, relaxed: false }
@@ -53,6 +54,10 @@ export function filterGalleryPhotos(
 
   const strict = photos.filter((row) => matchPhoto(row, filter, true))
   if (strict.length) return { items: strict, relaxed: false }
+
+  if (opts?.relax === false) {
+    return { items: [], relaxed: false }
+  }
 
   if (filter.category) {
     const byCategory = photos.filter((row) => row.category === filter.category)
