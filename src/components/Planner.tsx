@@ -262,11 +262,9 @@ export function Planner({
     [trip.items, selected],
   )
 
-  const maxBar = Math.max(
-    1,
-    ...Object.values(summary.byKindBudget),
-    ...Object.values(summary.byKindActual),
-  )
+  const maxBarActual = Math.max(1, ...Object.values(summary.byKindActual))
+  const maxMealActual = Math.max(1, ...Object.values(summary.byMealActual))
+  const showExecBars = summary.actualItemCount > 0
 
   function patch(partial: Partial<Trip>) {
     if (locked) return
@@ -662,7 +660,12 @@ export function Planner({
               {trip.children ? ` · 소아 ${trip.children}` : ''}
               <br />
               1인당 예산 {krw(summary.perPerson)}
-              {summary.actualItemCount ? ` · 1인당 집행 ${krw(summary.actualPerPerson)}` : ''}
+              {summary.actualItemCount ? (
+                <>
+                  <br />
+                  1인당 집행 {krw(summary.actualPerPerson)}
+                </>
+              ) : null}
             </p>
             <p className="muted budget-meta">
               하루 평균 예산 {krw(summary.perDay)}
@@ -716,49 +719,57 @@ export function Planner({
                   : '—'}
               </span>
             </div>
-            <p className="muted budget-bar-legend">막대 — 진하게 예산 · 연하게 집행</p>
-            {BUDGET_KINDS.map((kind) => (
-              <div className="bar" key={kind}>
-                <span>{KIND_LABEL[kind]}</span>
-                <div className="bar-track">
-                  <div
-                    className="bar-fill bar-fill-budget"
-                    style={{
-                      width: `${(summary.byKindBudget[kind] / maxBar) * 100}%`,
-                      background: KIND_COLOR[kind],
-                    }}
-                  />
-                  {summary.byKindActual[kind] ? (
-                    <div
-                      className="bar-fill bar-fill-actual"
-                      style={{
-                        width: `${(summary.byKindActual[kind] / maxBar) * 100}%`,
-                        background: KIND_COLOR[kind],
-                        opacity: 0.45,
-                      }}
-                    />
-                  ) : null}
-                </div>
-                <span>{krw(summary.byKindBudget[kind])}</span>
-              </div>
-            ))}
-            <div style={{ height: 10 }} />
-            <div className="kicker">Meals</div>
-            {(['breakfast', 'lunch', 'dinner', 'latenight', 'snack'] as const).map((slot) => (
-              <div className="bar" key={slot}>
-                <span>{MEAL_LABEL[slot]}</span>
-                <div className="bar-track">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      width: `${(summary.byMeal[slot] / Math.max(1, summary.byKindBudget.meal)) * 100}%`,
-                      background: 'var(--meal)',
-                    }}
-                  />
-                </div>
-                <span>{krw(summary.byMeal[slot])}</span>
-              </div>
-            ))}
+            {showExecBars ? (
+              <>
+                <p className="muted budget-bar-legend">분류별 집행</p>
+                {BUDGET_KINDS.map((kind) => {
+                  const actual = summary.byKindActual[kind]
+                  return (
+                    <div className="bar" key={kind}>
+                      <span>{KIND_LABEL[kind]}</span>
+                      <div className="bar-track">
+                        {actual ? (
+                          <div
+                            className="bar-fill bar-fill-actual"
+                            style={{
+                              width: `${(actual / maxBarActual) * 100}%`,
+                              background: KIND_COLOR[kind],
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                      <span>{actual ? krw(actual) : '0원'}</span>
+                    </div>
+                  )
+                })}
+                {summary.byKindActual.meal > 0 ? (
+                  <>
+                    <div style={{ height: 10 }} />
+                    <div className="kicker">Meals · 집행</div>
+                    {(['breakfast', 'lunch', 'dinner', 'latenight', 'snack'] as const).map((slot) => {
+                      const actual = summary.byMealActual[slot]
+                      return (
+                        <div className="bar" key={slot}>
+                          <span>{MEAL_LABEL[slot]}</span>
+                          <div className="bar-track">
+                            {actual ? (
+                              <div
+                                className="bar-fill bar-fill-actual"
+                                style={{
+                                  width: `${(actual / maxMealActual) * 100}%`,
+                                  background: 'var(--meal)',
+                                }}
+                              />
+                            ) : null}
+                          </div>
+                          <span>{actual ? krw(actual) : '0원'}</span>
+                        </div>
+                      )
+                    })}
+                  </>
+                ) : null}
+              </>
+            ) : null}
           </section>
           <section>
             <div className="kicker">Today’s path</div>

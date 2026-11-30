@@ -92,6 +92,13 @@ export function summarize(trip: Trip) {
     latenight: 0,
     snack: 0,
   }
+  const byMealActual: Record<MealSlot, number> = {
+    breakfast: 0,
+    lunch: 0,
+    dinner: 0,
+    latenight: 0,
+    snack: 0,
+  }
   const byDay = Array.from({ length: days }, () => 0)
   let actualItemCount = 0
 
@@ -108,6 +115,7 @@ export function summarize(trip: Trip) {
     if (kind === 'meal') {
       const slot = item.mealSlot && item.mealSlot in byMeal ? item.mealSlot : 'snack'
       byMeal[slot] += budget
+      if (actual != null) byMealActual[slot] += actual
     }
     if (item.dayIndex >= 0 && item.dayIndex < days) {
       byDay[item.dayIndex] += budget
@@ -139,6 +147,7 @@ export function summarize(trip: Trip) {
     byKindActual,
     byKindVariance,
     byMeal,
+    byMealActual,
     byDay,
     days,
     nights,
