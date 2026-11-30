@@ -63,7 +63,7 @@ export const FOOD_TYPES = [
 ]
 
 const CITY_BY_LABEL = Object.fromEntries(
-  GALLERY_CITIES.flatMap((row) => {
+  [...GALLERY_CITIES, ...KR_GALLERY_CITIES].flatMap((row) => {
     const pairs = [[row.label, row.slug]]
     if (row.labelZh) pairs.push([row.labelZh, row.slug])
     return pairs
@@ -83,17 +83,36 @@ const CITY_LEGACY = {
   장가계: 'zhangjiajie',
   운남: 'yunnan',
   귀주: 'guizhou',
+  서울: 'kr-seoul',
+  강원: 'kr-gangwon',
+  충청: 'kr-chungcheong',
+  경기: 'kr-gyeonggi',
+  경상: 'kr-gyeongsang',
+  전라: 'kr-jeolla',
+  제주: 'kr-jeju',
+  부산: 'kr-gyeongsang',
+  경주: 'kr-gyeongsang',
+  전주: 'kr-jeolla',
 }
 
 export function citySlugFromPlace(place) {
-  const bit = String(place || '')
-    .split(/[·,/]/)[0]
-    .trim()
-  if (!bit) return ''
-  if (CITY_BY_LABEL[bit]) return CITY_BY_LABEL[bit]
-  if (CITY_LEGACY[bit]) return CITY_LEGACY[bit]
-  const found = GALLERY_CITIES.find((row) => row.slug === bit)
-  return found?.slug || ''
+  const raw = String(place || '').trim()
+  if (!raw) return ''
+  const bits = [
+    raw.split(/[·,/]/)[0].trim(),
+    raw.split(/\s+/)[0].trim(),
+    raw,
+  ]
+  const seen = new Set()
+  for (const bit of bits) {
+    if (!bit || seen.has(bit)) continue
+    seen.add(bit)
+    if (CITY_BY_LABEL[bit]) return CITY_BY_LABEL[bit]
+    if (CITY_LEGACY[bit]) return CITY_LEGACY[bit]
+    if (GALLERY_CITIES.some((row) => row.slug === bit)) return bit
+    if (KR_GALLERY_CITIES.some((row) => row.slug === bit)) return bit
+  }
+  return ''
 }
 
 export function guessSightType(name) {

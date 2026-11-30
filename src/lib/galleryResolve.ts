@@ -5,6 +5,7 @@ import { compressImage } from './imageFile'
 import { apiUrl } from './remote'
 import type { GalleryFilter } from './galleryFilter'
 import { buildGalleryFilter, filterGalleryPhotos, photoTaxonomyLabel } from './galleryFilter'
+import { galleryPhotoMarket, type Market } from './market'
 
 let cache: GalleryPhoto[] | null = null
 
@@ -92,8 +93,12 @@ export function filteredPickablePhotos(
   user: User | null | undefined,
   scope: 'default' | 'mine' | 'all',
   filter?: GalleryFilter,
+  market?: Market,
 ): { items: GalleryPhoto[]; relaxed: boolean } {
-  const base = pickableGalleryPhotos(photos, user, scope)
+  let base = pickableGalleryPhotos(photos, user, scope)
+  if (market === 'kr' || market === 'cn') {
+    base = base.filter((row) => galleryPhotoMarket(row) === market)
+  }
   return filterGalleryPhotos(base, filter)
 }
 

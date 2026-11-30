@@ -18,6 +18,7 @@ import {
   sightTypeLabel,
 } from '../data/galleryTaxonomy.js'
 import type { GalleryPhoto, User } from '../types'
+import type { Market } from '../lib/market'
 
 type Props = {
   photoId: string
@@ -34,6 +35,9 @@ type Props = {
   itemKind?: ItemKind
   tripDestination?: string
   itemTitle?: string
+  tripMarket?: Market
+  place?: string
+  sightType?: string
   compact?: boolean
   /** false면 PC 업로드 숨김 — 갤러리에서 선택(링크)만 */
   allowUpload?: boolean
@@ -55,6 +59,9 @@ export function ImagePicker({
   itemKind,
   tripDestination,
   itemTitle,
+  tripMarket,
+  place,
+  sightType,
   compact = false,
   allowUpload = true,
   linkHint,
@@ -66,8 +73,17 @@ export function ImagePicker({
   const fileRef = useRef<HTMLInputElement>(null)
 
   const filter = useMemo(
-    () => filterProp ?? buildGalleryFilter({ itemKind, tripDestination, itemTitle }),
-    [filterProp, itemKind, tripDestination, itemTitle],
+    () =>
+      filterProp ??
+      buildGalleryFilter({
+        itemKind,
+        tripDestination,
+        place,
+        itemTitle,
+        sightType: sightType as import('../types').SightType | '',
+        market: tripMarket,
+      }),
+    [filterProp, itemKind, tripDestination, place, itemTitle, sightType, tripMarket],
   )
 
   useEffect(() => {
@@ -75,8 +91,8 @@ export function ImagePicker({
   }, [])
 
   const { items: choices, relaxed } = useMemo(
-    () => filteredPickablePhotos(photos, user, scope, filter),
-    [photos, user, scope, filter],
+    () => filteredPickablePhotos(photos, user, scope, filter, tripMarket),
+    [photos, user, scope, filter, tripMarket],
   )
   const preview = pendingSrc || resolvePhotoSrc(photoId, photos)
 

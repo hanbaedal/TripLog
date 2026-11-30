@@ -13,6 +13,7 @@ import {
   sightTypeLabel,
 } from '../data/galleryTaxonomy.js'
 import type { GalleryCategory, GalleryPhoto, SightType } from '../types'
+import type { Market } from './market'
 
 export {
   GALLERY_CATEGORIES,
@@ -75,19 +76,45 @@ function matchPhoto(row: GalleryPhoto, filter: GalleryFilter, strictSight: boole
   return true
 }
 
+/** 여행·항목 텍스트 → 갤러리 도시 slug (국내·중국 공통) */
+export function resolveTripGalleryCity(opts: {
+  tripDestination?: string
+  place?: string
+  title?: string
+  market?: Market
+}): string {
+  const market = opts.market === 'kr' ? 'kr' : 'cn'
+  for (const text of [opts.tripDestination, opts.place, opts.title]) {
+    const slug = citySlugFromPlace(text)
+    if (slug) return slug
+  }
+  const normalized = normalizeCity(opts.tripDestination || opts.place || opts.title || '')
+  if (normalized) return normalized
+  return market === 'kr' ? 'kr-seoul' : 'dalian'
+}
+
 export function buildGalleryFilter(opts?: {
   tripDestination?: string
+  place?: string
   itemKind?: ItemKind
   itemTitle?: string
+  sightType?: SightType | ''
+  market?: Market
 }): GalleryFilter | undefined {
   if (!opts?.itemKind || opts.itemKind === 'flight') return undefined
   const category = itemKindToGalleryCategory(opts.itemKind)
   if (!category) return undefined
-  const city = citySlugFromPlace(opts.tripDestination)
-  const filter: GalleryFilter = { category }
-  if (city) filter.city = city
-  if (category === 'sight' && opts.itemTitle) {
-    filter.sightType = guessSightType(opts.itemTitle) as SightType
+  const city = resolveTripGalleryCity({
+    tripDestination: opts.tripDestination,
+    place: opts.place,
+    title: opts.itemTitle,
+    market: opts.market,
+  })
+  const filter: GalleryFilter = { category, city }
+  if (category === 'sight') {
+    const picked = String(opts.sightType || '').trim()
+    if (picked) filter.sightType = picked as SightType
+    else if (opts.itemTitle?.trim()) filter.sightType = guessSightType(opts.itemTitle) as SightType
   }
   return filter
 }

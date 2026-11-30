@@ -13,13 +13,8 @@ import type {
 import { ImagePicker } from './ImagePicker'
 import { TimeStepper } from './TimeStepper'
 import { SIGHT_TYPES } from '../data/galleryTaxonomy.js'
-import { citySlugFromPlace, guessSightType } from '../data/galleryTaxonomy.js'
-import { buildGalleryFilter, itemKindToGalleryCategory } from '../lib/galleryFilter'
-import {
-  loadGalleryPhotos,
-  resolvePhotoSrc,
-  type GalleryUploadMeta,
-} from '../lib/galleryResolve'
+import { buildGalleryFilter } from '../lib/galleryFilter'
+import { loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import { KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, SHOPPING_TYPES, TRANSPORT_LABEL } from '../lib/costs'
 import { composeFlightItem, parseFlightForm } from '../lib/flightFields'
@@ -168,20 +163,18 @@ export function ItemModal({
     })
   }, [tripMarket])
 
-  const uploadMeta = useMemo((): GalleryUploadMeta | undefined => {
-    const category = itemKindToGalleryCategory(kind)
-    if (!category) return undefined
-    const city =
-      citySlugFromPlace(tripDestination) ||
-      citySlugFromPlace(place) ||
-      citySlugFromPlace(title) ||
-      (tripMarket === 'kr' ? 'kr-seoul' : 'dalian')
-    return {
-      city,
-      category,
-      sightType: category === 'sight' ? sightType || guessSightType(title) || 'town' : '',
-    }
-  }, [kind, tripDestination, tripMarket, title, sightType, place])
+  const galleryPickFilter = useMemo(
+    () =>
+      buildGalleryFilter({
+        itemKind: kind,
+        tripDestination,
+        place,
+        itemTitle: title,
+        sightType: kind === 'sight' ? sightType : '',
+        market,
+      }),
+    [kind, tripDestination, place, title, sightType, market],
+  )
 
   const parsed = parseFlightForm(initial?.kind === 'flight' ? initial : undefined)
   const [departTerminal, setDepartTerminal] = useState(parsed.departTerminal)
@@ -605,8 +598,11 @@ export function ItemModal({
                 scope="all"
                 itemKind={kind}
                 tripDestination={tripDestination}
+                tripMarket={market}
+                place={place}
+                sightType={kind === 'sight' ? sightType : ''}
                 itemTitle={title}
-                filter={uploadMeta ? buildGalleryFilter({ itemKind: kind, tripDestination, itemTitle: title }) : undefined}
+                filter={galleryPickFilter}
               />
             </div>
           ) : null}
