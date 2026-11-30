@@ -3,11 +3,14 @@ import type { CSSProperties, FormEvent } from 'react'
 import { PageShell } from './PageShell'
 import {
   canEditTravelSpot,
+  enrichTravelSpot,
+  enrichTravelSpotCatalog,
   findTravelInfo,
   listTravelSpots,
   removeTravelSpot,
   saveTravelSpot,
 } from '../lib/community'
+import { isSupervisor } from '../lib/auth'
 import { cityGalleryId } from '../data/galleryCatalog.js'
 import { SUBWAY_LINES } from '../data/krSubwayTravelCatalog.js'
 import { CITY_REGION_ZH } from '../data/spotLocale.js'
@@ -31,12 +34,18 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
   const [addressZh, setAddressZh] = useState('')
   const [body, setBody] = useState('')
   const [tip, setTip] = useState('')
+  const [locationHint, setLocationHint] = useState('')
+  const [enrichNote, setEnrichNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [enriching, setEnriching] = useState(false)
   const [subwayLine, setSubwayLine] = useState<string>('all')
 
   const isSubwayGuide = cityId === 'info-kr-subway'
   const isSubwayMenu = isSubwayGuide && nav.view === 'subway'
+  const supportsZhEnrich =
+    nav.market === 'cn' && !isSubwayGuide && Boolean(CITY_REGION_ZH[cityId as keyof typeof CITY_REGION_ZH])
+  const supervisor = isSupervisor(nav.user)
 
   useEffect(() => {
     void findTravelInfo(cityId).then((row) => setCity(row ?? null))
@@ -149,6 +158,8 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
     setAddressZh('')
     setBody('')
     setTip('')
+    setLocationHint('')
+    setEnrichNote('')
     setError('')
   }
 
@@ -164,6 +175,8 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
     setAddressZh('')
     setBody('')
     setTip('')
+    setLocationHint('')
+    setEnrichNote('')
     setError('')
   }
 
@@ -175,7 +188,47 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
     setAddressZh(spot.addressZh || '')
     setBody(spot.body)
     setTip(spot.tip)
+    setLocationHint('')
+    setEnrichNote('')
     setError('')
+  }
+
+  async function runEnrich() {
+    if (!name.trim()) {
+      setError('한글 명칭을 먼저 입력해 주세요.')
+      return
+    }
+    setEnriching(true)
+    setError('')
+    setEnrichNote('')
+    try {
+      const out = await enrichTravelSpot({
+        name: name.trim(),
+        cityId,
+        hint: locationHint.trim() || undefined,
+      })
+      if (out.nameZh) setNameZh(out.nameZh)
+      if (out.addressZh) setAddressZh(out.addressZh)
+      setEnrichNote(out.notices.length ? out.notices.join(' ') : '중문 명칭·주소를 채웠습니다.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '자동 채우기에 실패했습니다.')
+    } finally {
+      setEnriching(false)
+    }
+  }
+
+  async function runCatalogEnrich() {
+    if (!supervisor || !window.confirm('카탈로그 관광지의 비어 있는 중문·주소를 채울까요?')) return
+    setBusy(true)
+    try {
+      const out = await enrichTravelSpotCatalog(cityId)
+      await listTravelSpots(cityId).then(setSpots)
+      setEnrichNote(`카탈로그 ${out.updated}건 보완 (전체 ${out.total}건)`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '일괄 보완에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function submit(e: FormEvent) {
@@ -259,6 +312,11 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
                 추가
               </button>
             ) : null}
+            {supervisor && supportsZhEnrich ? (
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => void runCatalogEnrich()}>
+                카탈로그 중문 보완
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -269,16 +327,58 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
         </article>
 
         {writing ? (
-          <form className="board-form" onSubmit={(e) => void submit(e)}>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="관광지 이름 (한글)" required />
-            <input value={nameZh} onChange={(e) => setNameZh(e.target.value)} placeholder="中文名称 (선택)" />
-            <input
-              value={addressZh}
-              onChange={(e) => setAddressZh(e.target.value)}
-              placeholder="中文地址 (지도 검색용, 선택)"
-            />
+          <form className="board-form travel-spot-form" onSubmit={(e) => void submit(e)}>
+            <label className="travel-spot-field">
+              <span>1. 관광지 (한글 명칭)</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 스타광장" required />
+            </label>
+            {supportsZhEnrich ? (
+              <>
+                <label className="travel-spot-field">
+                  <span>위치 힌트 (선택)</span>
+                  <input
+                    value={locationHint}
+                    onChange={(e) => setLocationHint(e.target.value)}
+                    placeholder="예: 싱하이 구 · 민속거리 근처"
+                  />
+                </label>
+                <div className="travel-spot-enrich-row">
+                  <button
+                    className="btn ghost"
+                    type="button"
+                    disabled={enriching || !name.trim()}
+                    onClick={() => void runEnrich()}
+                  >
+                    {enriching ? '채우는 중…' : '2·3단계 자동 채우기'}
+                  </button>
+                  <span className="muted">2.百度 주소 → 3.Google 中文名</span>
+                </div>
+                <label className="travel-spot-field">
+                  <span>2. 中文地址 (百度)</span>
+                  <input
+                    value={addressZh}
+                    onChange={(e) => setAddressZh(e.target.value)}
+                    placeholder="百度地图 검색용 주소"
+                  />
+                </label>
+                <label className="travel-spot-field">
+                  <span>3. 中文名称 (Google)</span>
+                  <input value={nameZh} onChange={(e) => setNameZh(e.target.value)} placeholder="자동 번역 후 수정 가능" />
+                </label>
+              </>
+            ) : (
+              <>
+                <input value={nameZh} onChange={(e) => setNameZh(e.target.value)} placeholder="中文名称 (선택)" />
+                <input
+                  value={addressZh}
+                  onChange={(e) => setAddressZh(e.target.value)}
+                  placeholder="中文地址 (선택)"
+                />
+              </>
+            )}
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} placeholder="설명" required />
             <textarea value={tip} onChange={(e) => setTip(e.target.value)} rows={2} placeholder="찾아가는 힌트 (교통·입구 등)" />
+            {enrichNote ? <p className="muted travel-spot-enrich-note">{enrichNote}</p> : null}
             <div className="nav-actions">
               <button className="btn" type="submit" disabled={busy}>
                 {editing ? '수정' : '등록'}

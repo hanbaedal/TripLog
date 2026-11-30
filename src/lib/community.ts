@@ -224,6 +224,35 @@ export async function removeTravelSpot(id: string): Promise<void> {
   await api(`/travel-info/spots/${id}`, { method: 'DELETE' })
 }
 
+export type SpotEnrichResult = {
+  nameZh: string
+  addressZh: string
+  notices: string[]
+}
+
+export async function enrichTravelSpot(body: {
+  name: string
+  cityId: string
+  hint?: string
+  translateOnly?: boolean
+}): Promise<SpotEnrichResult> {
+  return api<SpotEnrichResult>('/travel-info/spots/enrich', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export async function enrichTravelSpotCatalog(cityId?: string): Promise<{
+  updated: number
+  total: number
+  errors: { id: string; message: string }[]
+}> {
+  return api('/travel-info/spots/enrich-catalog', {
+    method: 'POST',
+    body: JSON.stringify(cityId ? { cityId } : {}),
+  })
+}
+
 export function canEditTravelSpot(spot: TravelSpot, user?: User | null): boolean {
   if (!user) return false
   if (isSupervisor(user)) return true

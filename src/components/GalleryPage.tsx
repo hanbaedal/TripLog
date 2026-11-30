@@ -66,10 +66,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
 
   const cityOptions = useMemo(() => {
     const base = photos.filter((photo) => galleryPhotoMarket(photo) === nav.market)
-    const byCategory = categoryFilter
-      ? base.filter((photo) => photo.category === categoryFilter)
-      : base
-    const slugs = new Set(byCategory.map((photo) => photo.city || 'dalian'))
+    const slugs = new Set(base.map((photo) => photo.city || 'dalian'))
     const options: { slug: string; label: string }[] = []
     for (const city of cities) {
       if (!slugs.has(city.slug)) continue
@@ -80,12 +77,25 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
       options.push({ slug, label: galleryCityLabel(slug) || slug })
     }
     return options
-  }, [photos, categoryFilter, nav.market, cities])
+  }, [photos, nav.market, cities])
+
+  const categoryOptions = useMemo(() => {
+    const base = photos.filter((photo) => galleryPhotoMarket(photo) === nav.market)
+    const byCity = cityFilter
+      ? base.filter((photo) => (photo.city || 'dalian') === cityFilter)
+      : base
+    const slugs = new Set(
+      byCity
+        .map((photo) => photo.category)
+        .filter((slug): slug is GalleryCategory => Boolean(slug)),
+    )
+    return categories.filter((row) => slugs.has(row.slug as GalleryCategory))
+  }, [photos, cityFilter, nav.market, categories])
 
   useEffect(() => {
-    if (!cityFilter) return
-    if (!cityOptions.some((row) => row.slug === cityFilter)) setCityFilter('')
-  }, [cityFilter, cityOptions])
+    if (!categoryFilter) return
+    if (!categoryOptions.some((row) => row.slug === categoryFilter)) setCategoryFilter('')
+  }, [categoryFilter, categoryOptions])
 
   const filtered = useMemo(() => {
     return photos.filter((photo) => {
@@ -203,23 +213,6 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
           </div>
           <div className="gallery-list-filters">
             <label>
-              분류
-              <select
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value as GalleryCategory | '')
-                  setCityFilter('')
-                }}
-              >
-                <option value="">전체</option>
-                {categories.map((row) => (
-                  <option key={row.slug} value={row.slug}>
-                    {row.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
               지역
               <select
                 value={cityFilter}
@@ -234,9 +227,24 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
                 ))}
               </select>
             </label>
+            <label>
+              분류
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as GalleryCategory | '')}
+                disabled={!categoryOptions.length}
+              >
+                <option value="">전체</option>
+                {categoryOptions.map((row) => (
+                  <option key={row.slug} value={row.slug}>
+                    {row.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          {categoryFilter && !cityFilter && cityOptions.length > 1 ? (
-            <p className="muted gallery-filter-hint">분류를 고른 뒤 지역을 선택하면 목록이 더 줄어듭니다.</p>
+          {cityFilter && !categoryFilter && categoryOptions.length > 1 ? (
+            <p className="muted gallery-filter-hint">지역을 고른 뒤 분류를 선택하면 목록이 더 줄어듭니다.</p>
           ) : null}
 
           {!cityGroups.length ? (

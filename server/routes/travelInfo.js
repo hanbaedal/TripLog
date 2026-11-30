@@ -8,6 +8,7 @@ import { KR_TRAVEL_INFO_CATALOG } from '../../src/data/krTravelInfoCatalog.js'
 import { KR_TRAVEL_SPOT_CATALOG } from '../../src/data/krTravelSpotCatalog.js'
 import { KR_SUBWAY_TRAVEL_INFO, KR_SUBWAY_SPOT_CATALOG } from '../../src/data/krSubwayTravelCatalog.js'
 import { cityGalleryId } from '../../src/data/galleryCatalog.js'
+import { enrichSpotFields } from '../lib/spotEnrich.js'
 
 export const travelInfoRouter = Router()
 
@@ -154,6 +155,64 @@ export async function seedTravelInfo() {
 travelInfoRouter.get('/', async (_req, res) => {
   const rows = await TravelInfo.find().sort({ sort: 1, at: -1 })
   res.json({ items: rows.map(toInfo) })
+})
+
+travelInfoRouter.post('/spots/enrich', requireUser, async (req, res) => {
+  const name = String(req.body?.name || '').trim()
+  const cityId = String(req.body?.cityId || '').trim()
+  const hint = String(req.body?.hint || '').trim()
+  const translateOnly = req.body?.translateOnly === true
+  if (!name || !cityId) {
+    res.status(400).json({ error: '이름과 도시가 필요합니다.' })
+    return
+  }
+  if (infoMarket(cityId) !== 'cn') {
+    res.status(400).json({ error: '중국 여행지 관광지만 자동 번역·주소를 지원합니다.' })
+    return
+  }
+  const result = await enrichSpotFields({ name, cityId, hint, translateOnly })
+  res.json(result)
+})
+
+/** 3단계: 카탈로그 관광지 중문·주소 일괄 보완 (슈퍼바이저) */
+travelInfoRouter.post('/spots/enrich-catalog', requireUser, async (req, res) => {
+  if (!isSupervisorUser(req.user)) {
+    res.status(403).json({ error: '권한이 없습니다.' })
+    return
+  }
+  const cityId = String(req.body?.cityId || '').trim()
+  const query = { catalog: true }
+  if (cityId) query.cityId = cityId
+  const rows = await TravelSpot.find(query)
+  let updated = 0
+  const errors = []
+  for (const doc of rows) {
+    if (infoMarket(doc.cityId) !== 'cn') continue
+    if (doc.nameZh?.trim() && doc.addressZh?.trim()) continue
+    try {
+      const out = await enrichSpotFields({ name: doc.name, cityId: doc.cityId, hint: '' })
+      let touched = false
+      if (out.nameZh && !doc.nameZh?.trim()) {
+        doc.nameZh = out.nameZh
+        touched = true
+      }
+      if (out.addressZh && !doc.addressZh?.trim()) {
+        doc.addressZh = out.addressZh
+        touched = true
+      }
+      if (out.nameZh && doc.addressZh?.trim() === '' && out.addressZh) {
+        doc.addressZh = out.addressZh
+        touched = true
+      }
+      if (touched) {
+        await doc.save()
+        updated += 1
+      }
+    } catch (err) {
+      errors.push({ id: doc.spotId, message: err instanceof Error ? err.message : 'failed' })
+    }
+  }
+  res.json({ updated, total: rows.length, errors })
 })
 
 travelInfoRouter.get('/:cityId/spots', async (req, res) => {

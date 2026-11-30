@@ -2570,6 +2570,31 @@ p {
   font-size: 0.82rem;
 }
 
+.travel-spot-form .travel-spot-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.travel-spot-form .travel-spot-field span {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.travel-spot-enrich-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+
+.travel-spot-enrich-note {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+}
+
 .gallery-city-group {
   margin-top: 20px;
 }
