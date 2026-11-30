@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
+import type { AppRoute } from '../lib/appRoute'
+import { readAppRoute } from '../lib/appRoute'
 import type { AppView } from '../lib/siteNav'
 import { consumeBackHandlers } from '../lib/appBack'
 
@@ -9,6 +11,7 @@ type Options = {
   authOpen: boolean
   closeAuth: () => void
   onExitPrompt?: () => void
+  onPopRoute?: (route: AppRoute) => void
 }
 
 type HistPayload = { __triplogView?: AppView }
@@ -17,54 +20,43 @@ function historyUrl() {
   return `${window.location.pathname}${window.location.search}`
 }
 
-export function useSystemBack({ view, setView, authOpen, closeAuth, onExitPrompt }: Options) {
+export function useSystemBack({ view, setView, authOpen, closeAuth, onExitPrompt, onPopRoute }: Options) {
   const viewRef = useRef(view)
   const authOpenRef = useRef(authOpen)
-  const fromPopRef = useRef(false)
-  const lastHistViewRef = useRef<AppView | null>(null)
   const exitAtRef = useRef(0)
 
   viewRef.current = view
   authOpenRef.current = authOpen
 
   useEffect(() => {
-    if (fromPopRef.current) {
-      fromPopRef.current = false
-      return
-    }
-    const url = historyUrl()
-    if (lastHistViewRef.current === null) {
-      window.history.replaceState({ __triplogView: view } satisfies HistPayload, '', url)
-      lastHistViewRef.current = view
-      return
-    }
-    if (lastHistViewRef.current === view) return
-    window.history.pushState({ __triplogView: view } satisfies HistPayload, '', url)
-    lastHistViewRef.current = view
-  }, [view])
-
-  useEffect(() => {
     const onPop = (event: PopStateEvent) => {
-      fromPopRef.current = true
+      const route = readAppRoute()
+      if (route) {
+        consumeBackHandlers()
+        onPopRoute?.(route)
+        setView(route.view)
+        return
+      }
       const state = event.state as HistPayload | null
       if (state?.__triplogView) {
-        lastHistViewRef.current = state.__triplogView
         consumeBackHandlers()
         setView(state.__triplogView)
         return
       }
       if (consumeBackHandlers()) {
-        lastHistViewRef.current = viewRef.current
-        window.history.pushState({ __triplogView: viewRef.current } satisfies HistPayload, '', historyUrl())
+        window.history.pushState(
+          { __triplogView: viewRef.current } satisfies HistPayload,
+          '',
+          historyUrl(),
+        )
         return
       }
       const next = state?.__triplogView ?? 'home'
-      lastHistViewRef.current = next
       setView(next)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [setView])
+  }, [onPopRoute, setView])
 
   const performBack = useCallback((): boolean => {
     if (authOpenRef.current) {

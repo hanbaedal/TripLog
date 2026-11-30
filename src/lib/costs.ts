@@ -65,6 +65,16 @@ export function formatVariance(delta: number): string {
   return `${sign}${krw(Math.abs(delta)).replace('원', '')}`
 }
 
+/** 안내서·요약용: 예산 − 집행 = 차액 한 줄 */
+export function formatBudgetVsActual(budget: number, actual: number, hasActual: boolean): string {
+  if (!budget && !actual && !hasActual) return '—'
+  if (!hasActual) return `예산 ${krw(budget)}`
+  const delta = actual - budget
+  const sign = delta > 0 ? '+' : delta < 0 ? '−' : ''
+  const tail = delta ? `${sign}${krw(Math.abs(delta)).replace('원', '')}` : '0'
+  return `예산 ${krw(budget)} − 집행 ${krw(actual)} = ${tail}`
+}
+
 export function summarize(trip: Trip) {
   const people = Math.max(1, trip.adults + trip.children)
   const days = dayCount(trip.startDate, trip.endDate)

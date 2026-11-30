@@ -1938,6 +1938,25 @@ p {
   font-size: 14px;
 }
 
+.guide-row-total {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
+}
+
+.guide-cost-line {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.guide-page .row .cost-n {
+  min-width: 0;
+  flex: 1 1 42%;
+}
+
 .row .time {
   color: var(--ink-soft);
   font-family: var(--en);

@@ -54,13 +54,13 @@ export function Guidebook({ trip, onBack, ...nav }: Props) {
           {block.rows?.length ? (
             <div className="rows">
               {block.rows.map((row, i) => (
-                <div className="row" key={`${row.label}-${i}`}>
+                <div className={`row${row.total ? ' guide-row-total' : ''}`} key={`${row.label}-${i}`}>
                   <div className="time">{row.time ?? ''}</div>
                   <div>
                     <b>{row.label}</b>
-                    <div className="muted">{row.detail}</div>
+                    {row.detail ? <div className="muted">{row.detail}</div> : null}
                   </div>
-                  <div className="cost-n">{row.cost}</div>
+                  <div className="cost-n guide-cost-line">{row.cost}</div>
                 </div>
               ))}
             </div>

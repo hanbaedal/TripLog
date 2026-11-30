@@ -21,11 +21,19 @@ import { emptyTrip } from './data/demo'
 import {
   cloneSampleTrip,
   isBlankDraft,
+  listSamples,
   removeSample,
   sampleFromTrip,
   saveSample,
   tripNightsFromDates,
 } from './data/samples'
+import {
+  type AppRoute,
+  appRouteUrl,
+  readAppRoute,
+  stripOauthParams,
+  type AppRouteInput,
+} from './lib/appRoute'
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
 import { trackVisit } from './lib/visits'
@@ -36,20 +44,38 @@ import { isTaxonomyAdminView, taxonomyViewToKind } from './lib/siteNav'
 import type { Market, SampleRecord, Trip, User } from './types'
 import { useSystemBack } from './hooks/useSystemBack'
 
+const bootRoute = typeof window !== 'undefined' ? readAppRoute() : null
+
 export default function App() {
-  const [market, setMarketState] = useState<Market>(() => readMarket())
-  const [view, setView] = useState<AppView>('home')
-  const [galleryFocus, setGalleryFocus] = useState<string | null>(null)
+  const [market, setMarketState] = useState<Market>(() => bootRoute?.market ?? readMarket())
+  const [view, setView] = useState<AppView>(() => bootRoute?.view ?? 'home')
+  const [galleryFocus, setGalleryFocus] = useState<string | null>(
+    () => (bootRoute?.view === 'gallery' ? bootRoute.photoId ?? null : null),
+  )
   const [galleryReturnTo, setGalleryReturnTo] = useState<'home' | null>(null)
-  const [galleryEditId, setGalleryEditId] = useState<string | null>(null)
-  const [infoPlaceId, setInfoPlaceId] = useState<string | null>(null)
+  const [galleryEditId, setGalleryEditId] = useState<string | null>(
+    () =>
+      bootRoute?.view === 'galleryWrite' || bootRoute?.view === 'catalog'
+        ? bootRoute.galleryEditId ?? null
+        : null,
+  )
+  const [infoPlaceId, setInfoPlaceId] = useState<string | null>(
+    () => (bootRoute?.view === 'infoPlace' ? bootRoute.placeId ?? null : null),
+  )
   const [user, setUser] = useState<User | null>(null)
   const [trips, setTrips] = useState<Trip[]>([])
   const [trip, setTrip] = useState<Trip>(() => emptyTrip())
   const [authOpen, setAuthOpen] = useState(false)
-  const [sampleEditId, setSampleEditId] = useState<string | null>(null)
+  const [sampleEditId, setSampleEditId] = useState<string | null>(
+    () => (bootRoute?.view === 'planner' ? bootRoute.sampleEditId ?? null : null),
+  )
   const [editingSample, setEditingSample] = useState<SampleRecord | null>(null)
   const [samplePreview, setSamplePreview] = useState(false)
+  const [previewSampleId, setPreviewSampleId] = useState<string | null>(
+    () => bootRoute?.previewSampleId ?? null,
+  )
+  const routePushedView = useRef<AppView | null>(null)
+  const skipRouteSync = useRef(false)
   const authIntent = useRef<null | 'newTrip' | 'claimSample' | 'trips' | 'galleryWrite'>(null)
   const saveSeq = useRef(0)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -64,11 +90,88 @@ export default function App() {
     setOauthError('')
   }, [])
 
+  const applyAppRoute = useCallback(
+    (route: AppRoute, tripsList: Trip[]) => {
+      if (route.market) {
+        setMarketState(route.market)
+        writeMarket(route.market)
+      }
+      if (route.placeId) setInfoPlaceId(route.placeId)
+      if (route.photoId) setGalleryFocus(route.photoId)
+      if (route.galleryEditId) setGalleryEditId(route.galleryEditId)
+      if (route.sampleEditId) setSampleEditId(route.sampleEditId)
+      if (route.tripId) {
+        const found = tripsList.find((row) => row.id === route.tripId)
+        if (found) setTrip(found)
+      }
+      if (route.guideTripId) {
+        const found = tripsList.find((row) => row.id === route.guideTripId)
+        if (found) setGuideTrip(found)
+      }
+    },
+    [],
+  )
+
+  const buildRouteInput = useCallback((): AppRouteInput => {
+    return {
+      view,
+      market,
+      tripId:
+        view === 'planner' || view === 'guide' ? trip.id : undefined,
+      guideTripId: view === 'guide' && guideTrip ? guideTrip.id : undefined,
+      placeId: view === 'infoPlace' ? infoPlaceId : undefined,
+      photoId: view === 'gallery' ? galleryFocus : undefined,
+      galleryEditId:
+        view === 'galleryWrite' || view === 'catalog' ? galleryEditId : undefined,
+      sampleEditId: view === 'planner' && sampleEditId ? sampleEditId : undefined,
+      previewSampleId:
+        view === 'planner' && samplePreview && previewSampleId ? previewSampleId : undefined,
+    }
+  }, [
+    view,
+    market,
+    trip.id,
+    guideTrip,
+    infoPlaceId,
+    galleryFocus,
+    galleryEditId,
+    sampleEditId,
+    samplePreview,
+    previewSampleId,
+  ])
+
+  useEffect(() => {
+    if (skipRouteSync.current) {
+      skipRouteSync.current = false
+      return
+    }
+    const url = appRouteUrl(buildRouteInput())
+    const payload = { __triplogView: view }
+    const viewChanged = routePushedView.current !== null && routePushedView.current !== view
+    if (routePushedView.current === null) {
+      window.history.replaceState(payload, '', url)
+    } else if (viewChanged) {
+      window.history.pushState(payload, '', url)
+    } else {
+      window.history.replaceState(payload, '', url)
+    }
+    routePushedView.current = view
+  }, [buildRouteInput, view])
+
+  const handlePopRoute = useCallback(
+    (route: AppRoute) => {
+      skipRouteSync.current = true
+      applyAppRoute(route, trips)
+    },
+    [applyAppRoute, trips],
+  )
+
   useSystemBack({
     view,
     setView,
     authOpen,
     closeAuth,
+    onPopRoute: handlePopRoute,
     onExitPrompt: () => {
       setBackExitHint('한 번 더 누르면 앱이 종료됩니다.')
       window.setTimeout(() => setBackExitHint(''), 2000)
@@ -81,7 +184,7 @@ export default function App() {
       const oauthToken = params.get('token')
       const oauthErr = params.get('oauth_error')
       if (oauthToken || oauthErr) {
-        window.history.replaceState({}, '', window.location.pathname)
+        window.history.replaceState({}, '', stripOauthParams(window.location.search))
       }
       if (oauthErr) {
         const detail = params.get('oauth_detail')
@@ -95,6 +198,25 @@ export default function App() {
       }
 
       await probeRemote()
+      const route = readAppRoute()
+      let previewRestored = false
+
+      if (route?.previewSampleId) {
+        const samples = await listSamples()
+        const sample = samples.find((row) => row.id === route.previewSampleId)
+        if (sample) {
+          setPreviewSampleId(route.previewSampleId)
+          setSamplePreview(true)
+          setTrip(cloneSampleTrip(sample))
+          setView('planner')
+          if (route.market) {
+            setMarketState(route.market)
+            writeMarket(route.market)
+          }
+          previewRestored = true
+        }
+      }
+
       const me = await remoteMe()
       if (!me) return
       if (oauthToken) {
@@ -114,7 +236,46 @@ export default function App() {
       setUser(me)
       const list = await purgeSampleCopies(await listTrips())
       setTrips(list)
-      if (list[0]) setTrip(list[0])
+
+      if (route) {
+        if (previewRestored) return
+        if (route.sampleEditId && route.view === 'planner') {
+          if (route.sampleEditId === '__new__') {
+            setSampleEditId('__new__')
+            setEditingSample(null)
+            setTrip({ ...emptyTrip(), market: route.market ?? market })
+            setView('planner')
+            return
+          }
+          const samples = await listSamples()
+          const sample = samples.find((row) => row.id === route.sampleEditId)
+          if (sample) {
+            setEditingSample(sample)
+            setSampleEditId(sample.id)
+            setTrip(sample.trip)
+            setView('planner')
+            return
+          }
+        }
+        if (route.guideTripId) {
+          const guide = list.find((row) => row.id === route.guideTripId)
+          if (guide) {
+            setGuideTrip(guide)
+            setView('guide')
+            if (route.tripId) {
+              const plannerTrip = list.find((row) => row.id === route.tripId)
+              if (plannerTrip) setTrip(plannerTrip)
+            } else if (list[0]) setTrip(list[0])
+            applyAppRoute(route, list)
+            return
+          }
+        }
+        applyAppRoute(route, list)
+        if (route.view) setView(route.view)
+        if (!route.tripId && list[0]) setTrip(list[0])
+      } else if (list[0]) {
+        setTrip(list[0])
+      }
     })()
   }, [])
 
@@ -280,10 +441,11 @@ export default function App() {
     if (await persistTrip(owned, true)) setTripDirty(false)
   }
 
-  function openPlanner(next: Trip, mode: 'mine' | 'preview' = 'mine') {
+  function openPlanner(next: Trip, mode: 'mine' | 'preview' = 'mine', fromSampleId?: string) {
     setSampleEditId(null)
     setEditingSample(null)
     setSamplePreview(mode === 'preview')
+    setPreviewSampleId(mode === 'preview' ? fromSampleId ?? null : null)
     setTripDirty(false)
     setGuideHint('')
     setSaveStatus('idle')
@@ -491,7 +653,10 @@ export default function App() {
   return (
     <>
       {view === 'home' ? (
-        <Landing {...nav} onPickSample={(sample) => openPlanner(cloneSampleTrip(sample), 'preview')} />
+        <Landing
+          {...nav}
+          onPickSample={(sample) => openPlanner(cloneSampleTrip(sample), 'preview', sample.id)}
+        />
       ) : null}
       {view === 'trips' && user ? (
         <TripList
@@ -517,7 +682,7 @@ export default function App() {
       {view === 'samples' ? (
         <SampleGallery
           {...nav}
-          onPick={(sample) => openPlanner(cloneSampleTrip(sample), 'preview')}
+          onPick={(sample) => openPlanner(cloneSampleTrip(sample), 'preview', sample.id)}
           onEdit={(sample) => {
             setSamplePreview(false)
             setEditingSample(sample)

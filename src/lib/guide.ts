@@ -1,14 +1,31 @@
 import type { Trip, TripItem } from '../types'
-import { BUDGET_KINDS, KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, TRANSPORT_LABEL, krw, summarize } from './costs'
+import {
+  BUDGET_KINDS,
+  KIND_LABEL,
+  MEAL_LABEL,
+  SHOPPING_LABEL,
+  TRANSPORT_LABEL,
+  formatBudgetVsActual,
+  krw,
+  summarize,
+} from './costs'
 import { budgetKindForItem } from './tripItem'
 import { itemActual, itemBudget } from './tripItem'
 import { dayCount, dateOn, formatLong, formatRange } from './dates'
+
+export type GuideRow = {
+  time?: string
+  label: string
+  detail: string
+  cost: string
+  total?: boolean
+}
 
 export type GuideBlock = {
   kicker?: string
   title: string
   paragraphs: string[]
-  rows?: { time?: string; label: string; detail: string; cost: string }[]
+  rows?: GuideRow[]
 }
 
 export type Guidebook = {
@@ -32,8 +49,23 @@ function sortedDay(items: TripItem[], dayIndex: number): TripItem[] {
 function rowCost(item: TripItem): string {
   const budget = itemBudget(item)
   const actual = itemActual(item)
-  if (actual != null) return `${krw(budget)} → ${krw(actual)}`
-  return budget ? krw(budget) : '—'
+  if (actual != null) return formatBudgetVsActual(budget, actual, true)
+  return budget ? `예산 ${krw(budget)}` : '—'
+}
+
+function dayMoneyTotals(items: TripItem[]): { budget: number; actual: number; hasActual: boolean } {
+  let budget = 0
+  let actual = 0
+  let hasActual = false
+  for (const item of items) {
+    budget += itemBudget(item)
+    const spent = itemActual(item)
+    if (spent != null) {
+      actual += spent
+      hasActual = true
+    }
+  }
+  return { budget, actual, hasActual }
 }
 
 function itemDetail(item: TripItem): string {
@@ -114,11 +146,11 @@ export function buildGuidebook(trip: Trip): Guidebook {
   const peopleText = `성인 ${trip.adults}명${trip.children ? ` · 소아 ${trip.children}명` : ''} · 총 ${summary.people}명`
 
   const overview: string[] = [
-    `${trip.destination || '여행지'} ${nights}박 ${days}일 일정입니다. ${peopleText} 기준 예산 합계 ${krw(summary.total)}, 1인당 ${krw(summary.perPerson)}입니다.${
-      summary.actualItemCount
-        ? ` 집행 합계 ${krw(summary.actualTotal)} (차이 ${summary.variance > 0 ? '+' : ''}${krw(Math.abs(summary.variance)).replace('원', '')}원).`
-        : ''
-    }`,
+    `${trip.destination || '여행지'} ${nights}박 ${days}일 일정입니다. ${peopleText}`,
+    `예산 합계 ${krw(summary.total)} · 1인당 예산 ${krw(summary.perPerson)} · 하루 평균 예산 ${krw(summary.perDay)}.`,
+    summary.actualItemCount
+      ? `집행 합계 ${krw(summary.actualTotal)} · 1인당 집행 ${krw(summary.actualPerPerson)} · ${formatBudgetVsActual(summary.total, summary.actualTotal, true)}.`
+      : '집행 금액은 플래너 일정에 「실제 비용」을 입력하면 아래 표에 함께 나옵니다.',
     '항공·호텔·끼니·관광·쇼핑·교통을 하루 타임라인에 모아 두면, 아래 안내서는 그 기록에서 바로 만들어집니다.',
   ]
 
@@ -176,51 +208,119 @@ export function buildGuidebook(trip: Trip): Guidebook {
 
   for (let i = 0; i < days; i++) {
     const items = sortedDay(trip.items, i)
+    const dayMoney = dayMoneyTotals(items)
     blocks.push({
       kicker: `Day ${i + 1}`,
       title: `${i + 1}일차 · ${formatLong(dateOn(trip.startDate, i))}`,
       paragraphs: [dayParagraph(items)],
-      rows: items.map((item) => ({
-        time: item.time,
-        label: item.title,
-        detail: itemDetail(item),
-        cost: rowCost(item),
-      })),
+      rows: [
+        ...items.map((item) => ({
+          time: item.time,
+          label: item.title,
+          detail: itemDetail(item),
+          cost: rowCost(item),
+        })),
+        {
+          time: '',
+          label: `${i + 1}일차 소계`,
+          detail: dayMoney.hasActual ? '해당 일차 일정 합계' : '집행 미입력 항목은 예산만 합산',
+          cost: formatBudgetVsActual(dayMoney.budget, dayMoney.actual, dayMoney.hasActual),
+          total: true,
+        },
+      ],
     })
   }
 
-  const mealRows = (['breakfast', 'lunch', 'dinner', 'latenight', 'snack'] as const).map((slot) => ({
-    label: MEAL_LABEL[slot],
-    detail: '끼니별 합계',
-    cost: krw(summary.byMeal[slot]),
-  }))
+  const dayRows: GuideRow[] = []
+  let tripBudget = 0
+  let tripActual = 0
+  let tripHasActual = false
+  for (let i = 0; i < days; i++) {
+    const items = sortedDay(trip.items, i)
+    const dayMoney = dayMoneyTotals(items)
+    tripBudget += dayMoney.budget
+    tripActual += dayMoney.actual
+    if (dayMoney.hasActual) tripHasActual = true
+    dayRows.push({
+      time: `${i + 1}일차`,
+      label: formatLong(dateOn(trip.startDate, i)),
+      detail: dayMoney.hasActual ? '' : '집행 미입력',
+      cost: formatBudgetVsActual(dayMoney.budget, dayMoney.actual, dayMoney.hasActual),
+    })
+  }
+  dayRows.push({
+    label: '일차 합계',
+    detail: '',
+    cost: formatBudgetVsActual(tripBudget, tripActual, tripHasActual),
+    total: true,
+  })
+
+  blocks.push({
+    kicker: 'By day',
+    title: '일차별 예산 · 집행',
+    paragraphs: ['날짜별로 일정에 넣은 예산·집행을 합친 표입니다.'],
+    rows: dayRows,
+  })
+
+  const mealSlots = ['breakfast', 'lunch', 'dinner', 'latenight', 'snack'] as const
+  let mealBudgetSum = 0
+  let mealActualSum = 0
+  let mealHasActual = false
+  const mealRows: GuideRow[] = mealSlots.map((slot) => {
+    const budget = summary.byMeal[slot]
+    const actual = summary.byMealActual[slot]
+    mealBudgetSum += budget
+    mealActualSum += actual
+    if (actual > 0) mealHasActual = true
+    return {
+      label: MEAL_LABEL[slot],
+      detail: actual > 0 ? '' : budget > 0 ? '집행 미입력' : '—',
+      cost:
+        budget > 0 || actual > 0
+          ? formatBudgetVsActual(budget, actual, actual > 0)
+          : '—',
+    }
+  })
+  mealRows.push({
+    label: '식사 합계',
+    detail: '',
+    cost: formatBudgetVsActual(mealBudgetSum, mealActualSum, mealHasActual),
+    total: true,
+  })
 
   blocks.push({
     kicker: 'Meals',
-    title: '식사 계획 (조·중·석·야·간식)',
-    paragraphs: ['끼니별로 나눠 적으면, 맛집만 따로 엑셀에 적지 않아도 됩니다.'],
+    title: '식사 · 예산과 집행',
+    paragraphs: ['조·중·석·야·간식별 예산(계획)과 집행(실제)을 함께 보여 줍니다.'],
     rows: mealRows,
   })
 
-  const kindRows = BUDGET_KINDS.map((kind) => {
+  const kindRows: GuideRow[] = BUDGET_KINDS.map((kind) => {
     const budget = summary.byKindBudget[kind]
     const actual = summary.byKindActual[kind]
-    const delta = summary.byKindVariance[kind]
+    const hasActual = actual > 0
     return {
       label: KIND_LABEL[kind],
-      detail: actual ? `집행 ${krw(actual)} · 차이 ${delta > 0 ? '+' : delta < 0 ? '−' : ''}${krw(Math.abs(delta)).replace('원', '')}원` : '예산 합계',
-      cost: budget ? krw(budget) : '—',
+      detail: hasActual ? '' : budget > 0 ? '집행 미입력' : '—',
+      cost:
+        budget > 0 || hasActual
+          ? formatBudgetVsActual(budget, actual, hasActual)
+          : '—',
     }
+  })
+  kindRows.push({
+    label: '총 합계',
+    detail: summary.actualItemCount ? '전체 일정 기준' : '집행 일부 미입력 시 예산 위주',
+    cost: formatBudgetVsActual(summary.total, summary.actualTotal, summary.actualItemCount > 0),
+    total: true,
   })
 
   blocks.push({
     kicker: 'Budget',
-    title: '예산 · 집행',
+    title: '예산 · 집행 (분류별)',
     paragraphs: [
-      `예산 ${krw(summary.total)} · 1인 ${krw(summary.perPerson)} · 하루 평균 ${krw(summary.perDay)}.${
-        summary.actualItemCount ? ` 집행 ${krw(summary.actualTotal)}.` : ''
-      }`,
-      '집행 금액은 일정 항목에 입력한 실제 비용을 합산합니다.',
+      '형식: 예산 (계획) − 집행 (실제) = 차액. +는 초과 집행, −는 절약입니다.',
+      '집행 금액은 플래너 각 항목의 「실제 비용」 합계입니다.',
     ],
     rows: kindRows,
   })
