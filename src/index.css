@@ -2634,6 +2634,14 @@ p {
   line-height: 1.2;
 }
 
+.image-picker-filters {
+  margin-top: 4px;
+}
+
+.image-picker-modal .gallery-filter-hint {
+  margin: 0 0 10px;
+}
+
 .image-picker-filter-note {
   margin: 0 0 8px;
   font-size: 0.85rem;

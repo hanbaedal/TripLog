@@ -603,6 +603,7 @@ export function ItemModal({
                 sightType={kind === 'sight' ? sightType : ''}
                 itemTitle={title}
                 filter={galleryPickFilter}
+                galleryFilterPick
               />
             </div>
           ) : null}

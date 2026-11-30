@@ -11,13 +11,15 @@ import {
   type GalleryUploadMeta,
 } from '../lib/galleryResolve'
 import { compressImage } from '../lib/imageFile'
-import { photoTaxonomyLabel } from '../lib/galleryFilter'
+import { itemKindToGalleryCategory, photoTaxonomyLabel } from '../lib/galleryFilter'
+import { galleryPhotoMarket } from '../lib/market'
+import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import {
   galleryCategoryLabel,
   galleryCityLabel,
   sightTypeLabel,
 } from '../data/galleryTaxonomy.js'
-import type { GalleryPhoto, User } from '../types'
+import type { GalleryCategory, GalleryPhoto, User } from '../types'
 import type { Market } from '../lib/market'
 
 type Props = {
@@ -42,6 +44,8 @@ type Props = {
   /** false면 PC 업로드 숨김 — 갤러리에서 선택(링크)만 */
   allowUpload?: boolean
   linkHint?: string
+  /** 갤러리 모달에서 지역·분류 직접 선택 (일정 등록) */
+  galleryFilterPick?: boolean
 }
 
 export function ImagePicker({
@@ -65,12 +69,18 @@ export function ImagePicker({
   compact = false,
   allowUpload = true,
   linkHint,
+  galleryFilterPick = false,
 }: Props) {
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [cityPick, setCityPick] = useState('')
+  const [categoryPick, setCategoryPick] = useState<GalleryCategory | ''>('')
+  const [cities, setCities] = useState<TaxonomyRow[]>([])
+  const [categories, setCategories] = useState<TaxonomyRow[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+  const market = tripMarket === 'kr' ? 'kr' : 'cn'
 
   const filter = useMemo(
     () =>
@@ -90,10 +100,74 @@ export function ImagePicker({
     void loadGalleryPhotos().then(setPhotos)
   }, [])
 
-  const { items: choices, relaxed } = useMemo(
-    () => filteredPickablePhotos(photos, user, scope, filter, tripMarket),
-    [photos, user, scope, filter, tripMarket],
+  useEffect(() => {
+    if (!galleryFilterPick || !open) return
+    void loadTaxonomy(market).then((bundle) => {
+      if (bundle.cities.length) setCities(bundle.cities)
+      if (bundle.categories.length) setCategories(bundle.categories)
+    })
+  }, [galleryFilterPick, open, market])
+
+  const activeFilter = useMemo((): GalleryFilter | undefined => {
+    if (!galleryFilterPick) return filter
+    const next: GalleryFilter = {}
+    if (cityPick) next.city = cityPick
+    if (categoryPick) next.category = categoryPick
+    return Object.keys(next).length ? next : undefined
+  }, [galleryFilterPick, filter, cityPick, categoryPick])
+
+  const marketPhotos = useMemo(
+    () => photos.filter((row) => galleryPhotoMarket(row) === market),
+    [photos, market],
   )
+
+  const cityOptions = useMemo(() => {
+    const slugs = new Set(marketPhotos.map((photo) => photo.city || (market === 'kr' ? 'kr-seoul' : 'dalian')))
+    const options: { slug: string; label: string }[] = []
+    for (const city of cities) {
+      if (!slugs.has(city.slug)) continue
+      options.push({ slug: city.slug, label: city.label })
+      slugs.delete(city.slug)
+    }
+    for (const slug of slugs) {
+      options.push({ slug, label: galleryCityLabel(slug) || slug })
+    }
+    return options
+  }, [marketPhotos, cities, market])
+
+  const categoryOptions = useMemo(() => {
+    const byCity = cityPick
+      ? marketPhotos.filter((photo) => (photo.city || (market === 'kr' ? 'kr-seoul' : 'dalian')) === cityPick)
+      : marketPhotos
+    const slugs = new Set(
+      byCity.map((photo) => photo.category).filter((slug): slug is GalleryCategory => Boolean(slug)),
+    )
+    return categories.filter((row) => slugs.has(row.slug as GalleryCategory))
+  }, [marketPhotos, cityPick, categories, market])
+
+  useEffect(() => {
+    if (!open || !galleryFilterPick) return
+    if (categoryPick && !categoryOptions.some((row) => row.slug === categoryPick)) {
+      setCategoryPick('')
+    }
+  }, [open, galleryFilterPick, categoryPick, categoryOptions])
+
+  const { items: choices, relaxed } = useMemo(
+    () => filteredPickablePhotos(photos, user, scope, activeFilter, tripMarket),
+    [photos, user, scope, activeFilter, tripMarket],
+  )
+
+  function openPicker() {
+    if (galleryFilterPick) {
+      const defaultCategory =
+        (filter?.category as GalleryCategory | undefined) ||
+        itemKindToGalleryCategory(itemKind) ||
+        ''
+      setCityPick(filter?.city || '')
+      setCategoryPick(defaultCategory)
+    }
+    setOpen(true)
+  }
   const preview = pendingSrc || resolvePhotoSrc(photoId, photos)
 
   async function onPc(file: File | undefined) {
@@ -144,7 +218,7 @@ export function ImagePicker({
           PC에서 선택
         </button>
       ) : null}
-      <button className="btn ghost" type="button" disabled={disabled || busy} onClick={() => setOpen(true)}>
+      <button className="btn ghost" type="button" disabled={disabled || busy} onClick={openPicker}>
         갤러리에서 선택
       </button>
     </div>
@@ -190,7 +264,44 @@ export function ImagePicker({
         <div className="modal-back" onClick={() => setOpen(false)} role="presentation">
           <div className="modal image-picker-modal" role="dialog" onClick={(e) => e.stopPropagation()}>
             <h3>갤러리에서 선택</h3>
-            {filter && (filter.city || filter.category) ? (
+            {galleryFilterPick ? (
+              <>
+                <div className="gallery-list-filters image-picker-filters">
+                  <label>
+                    지역
+                    <select value={cityPick} onChange={(e) => setCityPick(e.target.value)}>
+                      <option value="">전체</option>
+                      {cityOptions.map((row) => (
+                        <option key={row.slug} value={row.slug}>
+                          {row.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    분류
+                    <select
+                      value={categoryPick}
+                      onChange={(e) => setCategoryPick(e.target.value as GalleryCategory | '')}
+                      disabled={!categoryOptions.length}
+                    >
+                      <option value="">전체</option>
+                      {categoryOptions.map((row) => (
+                        <option key={row.slug} value={row.slug}>
+                          {row.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {cityPick && !categoryPick && categoryOptions.length > 1 ? (
+                  <p className="muted gallery-filter-hint">지역을 고른 뒤 분류를 선택하면 목록이 더 줄어듭니다.</p>
+                ) : null}
+                {relaxed ? (
+                  <p className="muted image-picker-filter-note">맞는 사진이 적어 범위를 넓혔습니다.</p>
+                ) : null}
+              </>
+            ) : filter && (filter.city || filter.category) ? (
               <p className="muted image-picker-filter-note">
                 {relaxed ? '맞는 사진이 적어 범위를 넓혔습니다. ' : '추천: '}
                 {filter.city ? galleryCityLabel(filter.city) : '전체 도시'}
