@@ -1,6 +1,6 @@
 import type { GalleryCategory, GalleryPhoto, SightType, User } from '../types'
 import { GALLERY_PHOTOS } from '../data/galleryCatalog.js'
-import { hasDisplayableGallerySrc } from '../data/galleryPhotos'
+import { hasDisplayableGallerySrc, mergeGallery } from '../data/galleryPhotos'
 import { compressImage } from './imageFile'
 import { apiUrl } from './remote'
 import type { GalleryFilter } from './galleryFilter'
@@ -22,8 +22,13 @@ export function invalidateGalleryCache() {
 
 export async function loadGalleryPhotos(): Promise<GalleryPhoto[]> {
   if (!cache) {
-    const { listGallery } = await import('./community')
-    cache = await listGallery()
+    try {
+      const { listGallery } = await import('./community')
+      cache = await listGallery()
+    } catch {
+      // API 실패 시에도 로컬 카탈로그는 선택할 수 있게 유지
+      cache = mergeGallery([])
+    }
   }
   return cache
 }
@@ -48,9 +53,8 @@ export function pickableGalleryPhotos(
   user?: User | null,
   scope: 'default' | 'mine' | 'all' = 'default',
 ): GalleryPhoto[] {
-  const visible = photos.filter(
-    (row) => hasDisplayableGallerySrc(row) && !row.mediaMissing,
-  )
+  // src가 있으면 선택 가능 (mediaMissing은 썸네일만 빈 칸 처리)
+  const visible = photos.filter((row) => hasDisplayableGallerySrc(row))
   if (scope === 'all') return visible
   if (scope === 'mine' && user) return visible.filter((row) => !row.catalog && row.ownerId === user.id)
   if (!user) return visible.filter((row) => row.catalog)

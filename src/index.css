@@ -2638,6 +2638,13 @@ p {
   margin-top: 4px;
 }
 
+.image-picker-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
 .image-picker-modal .gallery-filter-hint {
   margin: 0 0 10px;
 }

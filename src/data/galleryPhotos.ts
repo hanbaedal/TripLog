@@ -44,13 +44,20 @@ function enrichGalleryPhoto(photo: GalleryPhoto): GalleryPhoto {
     (category === 'sight' ? guessSightType(photo.title || seed?.title || '') : '')
   const sightType = normalizeSightType(guessedSight, category) as SightType | undefined
 
+  const src = resolveGallerySrc(photo, seed)
+  // 카탈로그 /samples·외부 URL이 있으면 깨진 업로드 표시를 덮어쓰지 않음
+  const mediaMissing = src.startsWith('/samples/') || /^(https?:|data:)/i.test(src)
+    ? false
+    : Boolean(photo.mediaMissing)
+
   return {
     ...seed,
     ...photo,
     city,
     category,
     sightType: sightType || undefined,
-    src: resolveGallerySrc(photo, seed),
+    src,
+    mediaMissing,
     title: photo.title || seed?.title || photo.id,
     catalog: Boolean(photo.catalog ?? seed?.catalog),
   }

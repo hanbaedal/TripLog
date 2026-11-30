@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ItemKind } from '../types'
 import {
   buildGalleryFilter,
   filteredPickablePhotos,
+  invalidateGalleryCache,
   loadGalleryPhotos,
   galleryMediaSrc,
   resolvePhotoSrc,
@@ -11,7 +13,7 @@ import {
   type GalleryUploadMeta,
 } from '../lib/galleryResolve'
 import { compressImage } from '../lib/imageFile'
-import { itemKindToGalleryCategory, photoTaxonomyLabel } from '../lib/galleryFilter'
+import { photoTaxonomyLabel } from '../lib/galleryFilter'
 import { galleryPhotoMarket } from '../lib/market'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import {
@@ -75,6 +77,7 @@ export function ImagePicker({
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [loadingPhotos, setLoadingPhotos] = useState(false)
   const [error, setError] = useState('')
   const [cityPick, setCityPick] = useState('')
   const [categoryPick, setCategoryPick] = useState<GalleryCategory | ''>('')
@@ -97,8 +100,20 @@ export function ImagePicker({
     [filterProp, itemKind, tripDestination, place, itemTitle, sightType, tripMarket],
   )
 
+  async function refreshPhotos(force = false) {
+    setLoadingPhotos(true)
+    try {
+      if (force) invalidateGalleryCache()
+      setPhotos(await loadGalleryPhotos())
+    } catch {
+      setPhotos([])
+    } finally {
+      setLoadingPhotos(false)
+    }
+  }
+
   useEffect(() => {
-    void loadGalleryPhotos().then(setPhotos)
+    void refreshPhotos()
   }, [])
 
   useEffect(() => {
@@ -125,8 +140,8 @@ export function ImagePicker({
   const cityOptions = useMemo(() => {
     const slugs = new Set(marketPhotos.map((photo) => photo.city || (market === 'kr' ? 'kr-seoul' : 'dalian')))
     const options: { slug: string; label: string }[] = []
+    // 사진 유무와 관계없이 해당 시장 지역 목록 표시
     for (const city of cities) {
-      if (!slugs.has(city.slug)) continue
       options.push({ slug: city.slug, label: city.label })
       slugs.delete(city.slug)
     }
@@ -149,22 +164,30 @@ export function ImagePicker({
 
   const { items: choices, relaxed } = useMemo(
     () =>
-      filteredPickablePhotos(photos, user, scope, activeFilter, tripMarket, {
+      filteredPickablePhotos(photos, user, scope, activeFilter, market, {
         relax: galleryFilterPick ? false : undefined,
       }),
-    [photos, user, scope, activeFilter, tripMarket, galleryFilterPick],
+    [photos, user, scope, activeFilter, market, galleryFilterPick],
   )
 
   function openPicker() {
     if (galleryFilterPick) {
-      const defaultCategory =
-        (filter?.category as GalleryCategory | undefined) ||
-        itemKindToGalleryCategory(itemKind) ||
-        ''
-      setCityPick(filter?.city || '')
-      setCategoryPick(defaultCategory)
+      // 전체·전체로 열어 사진이 바로 보이게 함
+      setCityPick('')
+      setCategoryPick('')
     }
     setOpen(true)
+    void refreshPhotos(true)
+  }
+
+  function applySuggestedFilter() {
+    setCityPick(filter?.city || '')
+    setCategoryPick((filter?.category as GalleryCategory | undefined) || '')
+  }
+
+  function clearPickerFilter() {
+    setCityPick('')
+    setCategoryPick('')
   }
   const preview = pendingSrc || resolvePhotoSrc(photoId, photos)
 
@@ -258,83 +281,101 @@ export function ImagePicker({
         <p className="muted">PC 업로드 전에 도시와 분류를 선택해 주세요.</p>
       ) : null}
 
-      {open ? (
-        <div className="modal-back" onClick={() => setOpen(false)} role="presentation">
-          <div className="modal image-picker-modal" role="dialog" onClick={(e) => e.stopPropagation()}>
-            <h3>갤러리에서 선택</h3>
-            {galleryFilterPick ? (
-              <>
-                <div className="gallery-list-filters image-picker-filters">
-                  <label>
-                    지역
-                    <select value={cityPick} onChange={(e) => setCityPick(e.target.value)}>
-                      <option value="">전체</option>
-                      {cityOptions.map((row) => (
-                        <option key={row.slug} value={row.slug}>
-                          {row.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    분류
-                    <select
-                      value={categoryPick}
-                      onChange={(e) => setCategoryPick(e.target.value as GalleryCategory | '')}
-                    >
-                      <option value="">전체</option>
-                      {categoryOptions.map((row) => (
-                        <option key={row.slug} value={row.slug}>
-                          {row.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <p className="muted gallery-filter-hint">
-                  지역·분류를 각각 고르거나 전체로 둘 수 있습니다.
-                </p>
-                {!choices.length ? (
-                  <p className="muted image-picker-filter-note">선택한 조건에 맞는 사진이 없습니다.</p>
+      {open
+        ? createPortal(
+            <div className="modal-back" onClick={() => setOpen(false)} role="presentation">
+              <div className="modal image-picker-modal" role="dialog" onClick={(e) => e.stopPropagation()}>
+                <h3>갤러리에서 선택</h3>
+                {galleryFilterPick ? (
+                  <>
+                    <div className="gallery-list-filters image-picker-filters">
+                      <label>
+                        지역
+                        <select value={cityPick} onChange={(e) => setCityPick(e.target.value)}>
+                          <option value="">전체</option>
+                          {cityOptions.map((row) => (
+                            <option key={row.slug} value={row.slug}>
+                              {row.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        분류
+                        <select
+                          value={categoryPick}
+                          onChange={(e) => setCategoryPick(e.target.value as GalleryCategory | '')}
+                        >
+                          <option value="">전체</option>
+                          {categoryOptions.map((row) => (
+                            <option key={row.slug} value={row.slug}>
+                              {row.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="image-picker-filter-actions">
+                      {(filter?.city || filter?.category) && (cityPick || categoryPick) ? (
+                        <button className="btn ghost" type="button" onClick={clearPickerFilter}>
+                          전체 보기
+                        </button>
+                      ) : null}
+                      {filter?.city || filter?.category ? (
+                        <button className="btn ghost" type="button" onClick={applySuggestedFilter}>
+                          여행지 기준으로
+                        </button>
+                      ) : null}
+                    </div>
+                    <p className="muted gallery-filter-hint">
+                      지역·분류를 각각 고르거나 전체로 둘 수 있습니다.
+                      {choices.length ? ` · ${choices.length}장` : ''}
+                    </p>
+                    {loadingPhotos ? (
+                      <p className="muted image-picker-filter-note">사진을 불러오는 중…</p>
+                    ) : !choices.length ? (
+                      <p className="muted image-picker-filter-note">선택한 조건에 맞는 사진이 없습니다.</p>
+                    ) : null}
+                  </>
+                ) : filter && (filter.city || filter.category) ? (
+                  <p className="muted image-picker-filter-note">
+                    {relaxed ? '맞는 사진이 적어 범위를 넓혔습니다. ' : '추천: '}
+                    {filter.city ? galleryCityLabel(filter.city) : '전체 도시'}
+                    {' · '}
+                    {filter.category ? galleryCategoryLabel(filter.category) : '전체 분류'}
+                    {filter.sightType ? ` · ${sightTypeLabel(filter.sightType)}` : ''}
+                  </p>
                 ) : null}
-              </>
-            ) : filter && (filter.city || filter.category) ? (
-              <p className="muted image-picker-filter-note">
-                {relaxed ? '맞는 사진이 적어 범위를 넓혔습니다. ' : '추천: '}
-                {filter.city ? galleryCityLabel(filter.city) : '전체 도시'}
-                {' · '}
-                {filter.category ? galleryCategoryLabel(filter.category) : '전체 분류'}
-                {filter.sightType ? ` · ${sightTypeLabel(filter.sightType)}` : ''}
-              </p>
-            ) : null}
-            <div className="image-picker-grid">
-              {choices.map((photo) => (
-                <button
-                  key={photo.id}
-                  type="button"
-                  className={photo.id === photoId ? 'image-picker-cell on' : 'image-picker-cell'}
-                  onClick={() => pick(photo.id)}
-                >
-                  <div className="image-picker-cell-thumb">
-                    {photo.mediaMissing ? (
-                      <div className="safe-image-missing" />
-                    ) : (
-                      <img src={galleryMediaSrc(photo.src)} alt={photo.title} />
-                    )}
-                  </div>
-                  <span>{photo.title}</span>
-                  <small>{photoTaxonomyLabel(photo)}</small>
-                </button>
-              ))}
-            </div>
-            <div className="nav-actions">
-              <button className="btn ghost" type="button" onClick={() => setOpen(false)}>
-                닫기
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                <div className="image-picker-grid">
+                  {choices.map((photo) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      className={photo.id === photoId ? 'image-picker-cell on' : 'image-picker-cell'}
+                      onClick={() => pick(photo.id)}
+                    >
+                      <div className="image-picker-cell-thumb">
+                        {photo.mediaMissing ? (
+                          <div className="safe-image-missing" />
+                        ) : (
+                          <img src={galleryMediaSrc(photo.src)} alt={photo.title} />
+                        )}
+                      </div>
+                      <span>{photo.title}</span>
+                      <small>{photoTaxonomyLabel(photo)}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="nav-actions">
+                  <button className="btn ghost" type="button" onClick={() => setOpen(false)}>
+                    닫기
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }
