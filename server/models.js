@@ -144,6 +144,19 @@ export const Trip = mongoose.models.Trip || mongoose.model('Trip', tripSchema)
 export const FlightSnap = mongoose.models.FlightSnap || mongoose.model('FlightSnap', flightSnapSchema)
 export const Sample = mongoose.models.Sample || mongoose.model('Sample', sampleSchema)
 export const GalleryPhoto = mongoose.models.GalleryPhoto || mongoose.model('GalleryPhoto', gallerySchema)
+
+/** 카탈로그 사진 삭제 기록 — seedGallery가 다시 넣지 않도록 */
+const galleryCatalogRemovalSchema = new mongoose.Schema(
+  {
+    photoId: { type: String, required: true, unique: true },
+    at: { type: Date, default: Date.now },
+  },
+  { versionKey: false },
+)
+export const GalleryCatalogRemoval =
+  mongoose.models.GalleryCatalogRemoval ||
+  mongoose.model('GalleryCatalogRemoval', galleryCatalogRemovalSchema)
+
 export const BoardPost = mongoose.models.BoardPost || mongoose.model('BoardPost', boardSchema)
 export const Inquiry = mongoose.models.Inquiry || mongoose.model('Inquiry', inquirySchema)
 export const TravelInfo = mongoose.models.TravelInfo || mongoose.model('TravelInfo', travelInfoSchema)

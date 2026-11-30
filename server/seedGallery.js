@@ -1,4 +1,4 @@
-import { GalleryPhoto } from './models.js'
+import { GalleryCatalogRemoval, GalleryPhoto } from './models.js'
 import { FOOD_PHOTOS, GALLERY_PHOTOS } from '../src/data/galleryCatalog.js'
 import { KR_GALLERY_PHOTOS } from '../src/data/krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from '../src/data/krSpotGalleryCatalog.js'
@@ -42,6 +42,9 @@ export async function purgeEmptyGalleryPhotos() {
 export async function seedGallery() {
   await purgeEmptyGalleryPhotos()
 
+  const removedRows = await GalleryCatalogRemoval.find({}, { photoId: 1 }).lean()
+  const removed = new Set(removedRows.map((row) => row.photoId))
+
   for (const row of [
     ...GALLERY_PHOTOS,
     ...FOOD_PHOTOS,
@@ -49,6 +52,7 @@ export async function seedGallery() {
     ...KR_SPOT_GALLERY_PHOTOS,
     ...KR_SUBWAY_GALLERY_PHOTOS,
   ]) {
+    if (removed.has(row.id)) continue
     await upsertCatalogPhoto(row)
   }
 

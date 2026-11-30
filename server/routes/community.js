@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import crypto from 'node:crypto'
-import { BoardPost, GalleryPhoto, Inquiry } from '../models.js'
+import { BoardPost, GalleryCatalogRemoval, GalleryPhoto, Inquiry } from '../models.js'
 import { optionalUser, requireSupervisor, requireUser } from '../auth.js'
 import { parseGalleryMeta } from '../galleryMeta.js'
 import {
@@ -162,6 +162,9 @@ galleryRouter.post('/', requireUser, async (req, res) => {
     catalog: asCatalog,
     at: new Date(),
   })
+  if (asCatalog) {
+    await GalleryCatalogRemoval.deleteOne({ photoId })
+  }
   res.json({ photo: toPhoto(doc) })
 })
 
@@ -215,8 +218,18 @@ galleryRouter.delete('/:id', requireUser, async (req, res) => {
     res.status(404).json({ error: '사진을 찾지 못했습니다.' })
     return
   }
+  const wasCatalog = Boolean(doc.catalog)
+  const photoId = doc.photoId
   await deleteGalleryFile(doc.photoId, doc.src)
   await doc.deleteOne()
+  // 카탈로그는 seed·클라이언트 merge가 다시 살리지 못하게 삭제 기록
+  if (wasCatalog) {
+    await GalleryCatalogRemoval.updateOne(
+      { photoId },
+      { $set: { photoId, at: new Date() } },
+      { upsert: true },
+    )
+  }
   res.json({ ok: true })
 })
 

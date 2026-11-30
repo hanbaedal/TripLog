@@ -70,14 +70,18 @@ export function galleryPhotoById(id?: string | null): GalleryPhoto | undefined {
 
 export function mergeGallery(userPhotos: GalleryPhoto[]): GalleryPhoto[] {
   const byId = new Map<string, GalleryPhoto>()
+  // 서버에 목록이 있으면 서버가 기준(삭제된 카탈로그를 시드가 다시 붙이지 않음)
+  if (userPhotos.length) {
+    for (const row of userPhotos) {
+      const enriched = enrichGalleryPhoto(row)
+      if (!hasDisplayableGallerySrc(enriched)) continue
+      const seed = CATALOG_BY_ID.get(enriched.id)
+      byId.set(enriched.id, seed ? { ...seed, ...enriched, src: enriched.src } : enriched)
+    }
+    return [...byId.values()]
+  }
   for (const row of CATALOG_PHOTOS) {
     if (hasDisplayableGallerySrc(row)) byId.set(row.id, enrichGalleryPhoto(row))
-  }
-  for (const row of userPhotos) {
-    const enriched = enrichGalleryPhoto(row)
-    if (!hasDisplayableGallerySrc(enriched)) continue
-    const seed = byId.get(enriched.id)
-    byId.set(enriched.id, seed ? { ...seed, ...enriched } : enriched)
   }
   return [...byId.values()]
 }

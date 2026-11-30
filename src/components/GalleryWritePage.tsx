@@ -162,10 +162,15 @@ export function GalleryWritePage({ editPhotoId, pageMode = 'upload', onEditClose
 
   async function remove(id: string) {
     if (!window.confirm('이 사진을 삭제할까요?')) return
-    await removeGalleryPhoto(id)
-    await refreshPhotos()
-    if (editing?.id === id) closeEdit()
-    if (slideActiveId === id) backFromSlide()
+    try {
+      await removeGalleryPhoto(id)
+      setPhotos((cur) => cur.filter((row) => row.id !== id))
+      await refreshPhotos()
+      if (editing?.id === id) closeEdit()
+      if (slideActiveId === id) backFromSlide()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '삭제하지 못했습니다.')
+    }
   }
 
   return (
