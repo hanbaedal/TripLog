@@ -239,9 +239,6 @@ export function Planner({
         return true
       }
       if (open) {
-        setEditing(null)
-        setPreset(null)
-        setChipMenu(null)
         return true
       }
       if (chipMenu) {

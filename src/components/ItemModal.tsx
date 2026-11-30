@@ -318,7 +318,7 @@ export function ItemModal({
 
   return (
     <>
-      <div className="modal-back" onClick={onClose} role="presentation">
+      <div className="modal-back" role="presentation">
         <form
           className="modal item-modal"
           role="dialog"
