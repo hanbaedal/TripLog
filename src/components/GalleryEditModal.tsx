@@ -58,7 +58,7 @@ export function GalleryEditModal({ photo, photos, user, market, catalogMode = fa
   }
 
   return (
-    <div className="modal-back" onClick={onClose} role="presentation">
+    <div className="modal-back" role="presentation">
       <div
         className="modal gallery-edit-modal gallery-write-compact-modal"
         role="dialog"
