@@ -16,6 +16,7 @@ import { PageShell } from './PageShell'
 import { FlightSearch } from './FlightSearch'
 import { HotelSearch } from './HotelSearch'
 import { ItemModal } from './ItemModal'
+import { ImportDayModal } from './ImportDayModal'
 import { attachFlight, attachHotel } from '../lib/connect/attach'
 import {
   BUDGET_KINDS,
@@ -38,11 +39,14 @@ import {
   resolveItemPhoto,
 } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
+import { uid } from '../lib/id'
 import type { SiteNav } from '../lib/siteNav'
 
 type Props = {
   trip: Trip
   user: User | null
+  /** 내 여행 목록 (다른 일정에서 항목 가져오기용) */
+  ownTrips?: Trip[]
   copyingSample?: boolean
   saveStatus?: 'idle' | 'saving' | 'saved' | 'error'
   onChange: (trip: Trip) => void
@@ -193,6 +197,7 @@ function tripDestinationFromTitle(title: string, fallback: string): string {
 export function Planner({
   trip,
   user,
+  ownTrips = [],
   copyingSample,
   saveStatus = 'idle',
   onChange,
@@ -212,10 +217,12 @@ export function Planner({
   const [chipMenu, setChipMenu] = useState<null | 'meal' | 'sight' | 'transport' | 'shopping'>(null)
   const [search, setSearch] = useState<null | 'flight' | 'hotel'>(null)
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
-  const overlayOpen = open || chipMenu !== null || search !== null || lightbox !== null
+  const overlayOpen =
+    open || chipMenu !== null || search !== null || lightbox !== null || importOpen
 
   async function refreshGalleryPhotos() {
     invalidateGalleryCache()
@@ -247,6 +254,10 @@ export function Planner({
         setSearch(null)
         return true
       }
+      if (importOpen) {
+        setImportOpen(false)
+        return true
+      }
       if (open) {
         return true
       }
@@ -256,7 +267,7 @@ export function Planner({
       }
       return false
     })
-  }, [chipMenu, lightbox, open, search])
+  }, [chipMenu, importOpen, lightbox, open, search])
 
   const summary = useMemo(() => summarize(trip), [trip])
   const selected = Math.min(day, Math.max(0, days - 1))
@@ -324,6 +335,16 @@ export function Planner({
     onChange(next)
     setEditing(null)
     setPreset(null)
+    if (onPersistTrip) void onPersistTrip(next)
+  }
+
+  /** 다른 일정에서 고른 항목을 현재 일차에 새 항목으로 추가한다 (기존 항목은 유지) */
+  function importItems(items: TripItem[]) {
+    if (locked || items.length === 0) return
+    const added = items.map((item) => ({ ...item, id: uid('item'), dayIndex: selected }))
+    const next = { ...trip, items: [...trip.items, ...added] }
+    onChange(next)
+    if (added.some((item) => item.photoId || item.photo)) void refreshGalleryPhotos()
     if (onPersistTrip) void onPersistTrip(next)
   }
 
@@ -554,6 +575,11 @@ export function Planner({
                   </button>
                 ))
               )}
+              {!chipMenu ? (
+                <button className="chip" type="button" onClick={() => setImportOpen(true)}>
+                  + 다른 일정 가져오기
+                </button>
+              ) : null}
             </div>
           ) : null}
           {dayItems.length === 0 ? null : (
@@ -883,6 +909,20 @@ export function Planner({
           onPick={(offer, checkIn, checkOut) => {
             onChange(attachHotel(trip, offer, checkIn, checkOut))
             setSearch(null)
+          }}
+        />
+      ) : null}
+      {importOpen && !locked ? (
+        <ImportDayModal
+          currentTripId={trip.id}
+          targetDayLabel={`${selected + 1}일차`}
+          tripAdults={trip.adults}
+          tripChildren={trip.children}
+          ownTrips={ownTrips}
+          onClose={() => setImportOpen(false)}
+          onImport={(items) => {
+            importItems(items)
+            setImportOpen(false)
           }}
         />
       ) : null}

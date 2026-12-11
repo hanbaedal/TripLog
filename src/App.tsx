@@ -751,6 +751,7 @@ export default function App() {
         <Planner
           trip={trip}
           user={user}
+          ownTrips={trips}
           copyingSample={samplePreview && !sampleEditId}
           saveStatus={saveStatus}
           onChange={handleTripChange}
