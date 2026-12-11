@@ -61,14 +61,16 @@ export function cloneSampleTrip(sample: SampleRecord): Trip {
   const embedded = sample.trip
   const span = tripNightsFromDates(embedded.startDate, embedded.endDate)
   const nights = span > 0 ? span : Math.max(0, sample.nights)
-  const start = todayIso()
+  const keepDates = Boolean((sample.ownerId || sample.sourceTripId) && embedded.startDate && embedded.endDate)
+  const start = keepDates ? embedded.startDate : todayIso()
+  const end = keepDates ? embedded.endDate : addDays(start, nights)
   return {
     ...embedded,
     id: uid('trip'),
     title: sample.title || embedded.title,
     destination: sample.destination || sample.place || embedded.destination,
     startDate: start,
-    endDate: addDays(start, nights),
+    endDate: end,
     items: (sample.trip.items || []).map((entry) => ({
       ...entry,
       id: uid('item'),

@@ -115,6 +115,24 @@ samplesRouter.post('/', requireUser, async (req, res) => {
     res.status(400).json({ error: '샘플 아이디가 필요합니다.' })
     return
   }
+  // 같은 여행(sourceTripId)을 중복 클릭해 여러 번 공개해도 기존 샘플을 갱신한다
+  if (doc.sourceTripId) {
+    const ownerFilter = doc.ownerId ? { ownerId: doc.ownerId } : { ownerId: ownerKey(req.user) }
+    const existing = await Sample.findOne({ sourceTripId: doc.sourceTripId, ...ownerFilter })
+    if (existing) {
+      const updated = await Sample.findOneAndUpdate(
+        { sampleId: existing.sampleId },
+        { ...doc, sampleId: existing.sampleId },
+        { new: true },
+      )
+      await Trip.updateOne(
+        { ownerId: req.user._id, tripId: doc.sourceTripId },
+        { publishedSampleId: existing.sampleId },
+      )
+      res.json({ sample: toSample(updated) })
+      return
+    }
+  }
   const created = await Sample.create(doc)
   if (created.sourceTripId && created.ownerId) {
     await Trip.updateOne(

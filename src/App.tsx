@@ -78,6 +78,7 @@ export default function App() {
   const skipRouteSync = useRef(false)
   const authIntent = useRef<null | 'newTrip' | 'claimSample' | 'trips' | 'galleryWrite'>(null)
   const saveSeq = useRef(0)
+  const publishingRef = useRef<Set<string>>(new Set())
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [tripDirty, setTripDirty] = useState(false)
   const [guideTrip, setGuideTrip] = useState<Trip | null>(null)
@@ -416,21 +417,28 @@ export default function App() {
 
   async function publishTrip(target: Trip) {
     if (!user || isBlankDraft(target)) return
-    const owned = { ...target, savedByUser: true, market: target.market || market }
-    if (!(await persistTrip(owned, true))) return
-    const saved = await saveSample(
-      sampleFromTrip(owned, {
-        id: owned.publishedSampleId || '',
-        sort: 80,
-        ownerId: user.id,
-        ownerName: user.name,
-        sourceTripId: owned.id,
-        market: owned.market,
-      }),
-    )
-    const linked = { ...owned, publishedSampleId: saved.id }
-    setTrip((cur) => (cur.id === linked.id ? linked : cur))
-    setTripDirty(false)
+    if (publishingRef.current.has(target.id)) return
+    publishingRef.current.add(target.id)
+    try {
+      const owned = { ...target, savedByUser: true, market: target.market || market }
+      if (!(await persistTrip(owned, true))) return
+      const saved = await saveSample(
+        sampleFromTrip(owned, {
+          id: owned.publishedSampleId || '',
+          sort: 80,
+          ownerId: user.id,
+          ownerName: user.name,
+          sourceTripId: owned.id,
+          market: owned.market,
+        }),
+      )
+      const linked = { ...owned, publishedSampleId: saved.id }
+      setTrip((cur) => (cur.id === linked.id ? linked : cur))
+      setTrips((list) => list.map((row) => (row.id === linked.id ? linked : row)))
+      setTripDirty(false)
+    } finally {
+      publishingRef.current.delete(target.id)
+    }
   }
 
   async function unpublishTrip(target: Trip) {
@@ -438,6 +446,7 @@ export default function App() {
     await removeSample(target.publishedSampleId)
     const owned = { ...target, savedByUser: true, publishedSampleId: undefined }
     setTrip((cur) => (cur.id === owned.id ? owned : cur))
+    setTrips((list) => list.map((row) => (row.id === owned.id ? owned : row)))
     if (await persistTrip(owned, true)) setTripDirty(false)
   }
 
