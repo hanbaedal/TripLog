@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { requireAuth, requireSupervisor } from '../auth.js'
+import { requireSupervisor, requireUser } from '../auth.js'
 import { TaxonomyOption } from '../models.js'
 
 const KINDS = ['city', 'category', 'sightType', 'foodType']
@@ -47,7 +47,7 @@ taxonomyRouter.get('/', async (req, res) => {
   res.json(groupRows(rows))
 })
 
-taxonomyRouter.post('/', requireAuth, async (req, res) => {
+taxonomyRouter.post('/', requireUser, async (req, res) => {
   const kind = String(req.body?.kind || '').trim()
   const market = parseMarket(req.body?.market)
   const slug = String(req.body?.slug || '').trim().toLowerCase()
