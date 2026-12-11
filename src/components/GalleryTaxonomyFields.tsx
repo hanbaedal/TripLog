@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { GalleryCategory, Market, SightType } from '../types'
 import {
   loadTaxonomy,
@@ -6,7 +6,12 @@ import {
   removeTaxonomyRow,
   saveTaxonomyRow,
   type TaxonomyBundle,
+  type TaxonomyRow,
 } from '../lib/taxonomy'
+
+function sortByLabel(rows: TaxonomyRow[]): TaxonomyRow[] {
+  return [...rows].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
+}
 
 type Props = {
   market?: Market
@@ -55,8 +60,9 @@ export function GalleryTaxonomyFields({
     void loadTaxonomy(market).then(setTaxonomy)
   }, [market])
 
-  const cities = taxonomy?.cities ?? []
-  const categories = taxonomy?.categories ?? []
+  // 등록 화면의 도시·분류는 가나다순으로 보여준다 (서버 정렬 번호와 무관)
+  const cities = useMemo(() => sortByLabel(taxonomy?.cities ?? []), [taxonomy])
+  const categories = useMemo(() => sortByLabel(taxonomy?.categories ?? []), [taxonomy])
   const sightTypes = taxonomy?.sightTypes ?? []
 
   function openAdd(kind: 'city' | 'category') {
