@@ -76,11 +76,14 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
     for (const slug of slugs) {
       options.push({ slug, label: galleryCityLabel(slug) || slug })
     }
-    return options
+    return options.sort((a, b) => a.label.localeCompare(b.label, 'ko'))
   }, [photos, nav.market, cities])
 
-  /** 전체 지역에서도 관광·음식·호텔·교통·항공을 고를 수 있게 전체 분류 유지 */
-  const categoryOptions = useMemo(() => categories, [categories])
+  /** 전체 지역에서도 관광·음식·호텔·교통·항공을 고를 수 있게 전체 분류 유지 (가나다순) */
+  const categoryOptions = useMemo(
+    () => [...categories].sort((a, b) => a.label.localeCompare(b.label, 'ko')),
+    [categories],
+  )
 
   const filtered = useMemo(() => {
     return photos.filter((photo) => {
@@ -117,7 +120,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
       })
     }
 
-    return groups
+    return groups.sort((a, b) => a.label.localeCompare(b.label, 'ko'))
   }, [filtered, cities])
 
   const slideItems = useMemo(() => {

@@ -148,18 +148,20 @@ export function ImagePicker({
     for (const slug of slugs) {
       options.push({ slug, label: galleryCityLabel(slug) || slug })
     }
-    return options
+    return options.sort((a, b) => a.label.localeCompare(b.label, 'ko'))
   }, [marketPhotos, cities, market])
 
-  /** 지역(전체 포함)과 무관하게 관광·음식·호텔·교통·항공 전체 표시 */
+  /** 지역(전체 포함)과 무관하게 관광·음식·호텔·교통·항공 전체 표시 (가나다순) */
   const categoryOptions = useMemo(() => {
-    if (categories.length) return categories
-    return GALLERY_CATEGORIES.map((row, index) => ({
-      slug: row.slug,
-      label: row.label,
-      labelZh: row.labelZh || '',
-      sort: index + 1,
-    }))
+    const base = categories.length
+      ? categories
+      : GALLERY_CATEGORIES.map((row, index) => ({
+          slug: row.slug,
+          label: row.label,
+          labelZh: row.labelZh || '',
+          sort: index + 1,
+        }))
+    return [...base].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
   }, [categories])
 
   const { items: choices, relaxed } = useMemo(
