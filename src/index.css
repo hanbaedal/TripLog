@@ -2570,6 +2570,15 @@ p {
   font-size: 0.82rem;
 }
 
+.day-city-bar {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.day-city-bar strong {
+  color: var(--ink);
+}
+
 .travel-spot-form .travel-spot-field {
   display: grid;
   gap: 4px;

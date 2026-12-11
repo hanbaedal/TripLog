@@ -37,6 +37,10 @@ type Props = {
       destination?: string
       note?: string
     }
+    hotelDraft?: {
+      place?: string
+      note?: string
+    }
   }
   user?: User | null
   tripDestination?: string
@@ -143,9 +147,11 @@ export function ItemModal({
     initial?.time ?? defaultTime(startKind, preset?.mealSlot),
   )
   const [title, setTitle] = useState(initial?.title ?? '')
-  const [place, setPlace] = useState(initial?.place ?? '')
+  const [place, setPlace] = useState(initial?.place ?? preset?.hotelDraft?.place ?? '')
   const [subtitle, setSubtitle] = useState(initial?.subtitle ?? '')
-  const [note, setNote] = useState(initial?.note ?? preset?.flightDraft?.note ?? '')
+  const [note, setNote] = useState(
+    initial?.note ?? preset?.flightDraft?.note ?? preset?.hotelDraft?.note ?? '',
+  )
   const [photoId, setPhotoId] = useState(initial?.photoId ?? '')
   const [photoSrc, setPhotoSrc] = useState(initial?.photo ?? '')
   const [budgetCost, setBudgetCost] = useState(() =>
@@ -515,7 +521,7 @@ export function ItemModal({
                 <input
                   value={place}
                   onChange={(e) => setPlace(e.target.value)}
-                  placeholder="주소, 역, 공항 코드"
+                  placeholder={tripDestination ? `${tripDestination} 안의 주소·역·공항` : '주소, 역, 공항 코드'}
                 />
               </label>
               <label>

@@ -11,6 +11,7 @@ import {
   type FlightLeg,
 } from '../lib/connect/engine'
 import { krw } from '../lib/costs'
+import { resolveDayCity } from '../lib/dayCity'
 
 export type FlightManualDraft = {
   from: string
@@ -125,33 +126,6 @@ function airportLabelFromGroups(
   return code
 }
 
-/** 이전 일정(현재 일차 이하)에 등록된 마지막 항공편의 도착 공항 코드를 찾는다 */
-function lastArrivedChinaAirport(trip: Trip, focusDayIndex?: number): string | undefined {
-  const flights = (trip.items || [])
-    .filter((item) => item.kind === 'flight' && (focusDayIndex == null || item.dayIndex <= focusDayIndex))
-    .sort((a, b) => a.dayIndex - b.dayIndex || a.time.localeCompare(b.time))
-
-  for (let i = flights.length - 1; i >= 0; i -= 1) {
-    const item = flights[i]
-    const candidates = [
-      item.flight?.destination || '',
-      item.place?.includes('→') ? item.place.split('→').slice(1).join('→') : '',
-      item.title?.includes('→') ? item.title.split('→').slice(1).join('→') : '',
-      item.place || '',
-      item.title || '',
-    ]
-    for (const text of candidates) {
-      const codes = [...text.matchAll(/\b([A-Z]{3})\b/g)].map((m) => m[1])
-      for (let c = codes.length - 1; c >= 0; c -= 1) {
-        if (hasCode(CHINA_LOCAL_AIRPORTS, codes[c])) return codes[c]
-      }
-      const hit = matchAirport(text, CHINA_LOCAL_AIRPORTS)
-      if (hit) return hit.code
-    }
-  }
-  return undefined
-}
-
 function defaultsFor(
   leg: FlightLeg,
   trip: Trip,
@@ -175,8 +149,11 @@ function defaultsFor(
     }
   }
 
+  // 현재 일차의 체류 도시(마지막 도착 항공)가 중국 허브면 그 공항에서 환승
+  const arrivedCode = resolveDayCity(trip, focusDayIndex ?? 0).stop?.arrive.code
+  const arrived = arrivedCode && hasCode(CHINA_LOCAL_AIRPORTS, arrivedCode) ? arrivedCode : undefined
+
   if (leg === 'transfer') {
-    const arrived = lastArrivedChinaAirport(trip, focusDayIndex)
     const from =
       arrived ||
       (hasCode(CHINA_LOCAL_AIRPORTS, prevTo)
@@ -190,7 +167,6 @@ function defaultsFor(
     return { from, to, date: focusDate || trip.startDate }
   }
 
-  const arrived = lastArrivedChinaAirport(trip, focusDayIndex)
   const from =
     arrived ||
     (hasCode(CHINA_LOCAL_AIRPORTS, prevFrom)

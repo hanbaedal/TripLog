@@ -30,6 +30,7 @@ import {
 import { itemActual, itemBudget } from '../lib/tripItem'
 import { rescaleConnectItems } from '../lib/pax'
 import { dateOn, dayCount, formatShort } from '../lib/dates'
+import { resolveDayCity } from '../lib/dayCity'
 import {
   hasItemPhoto,
   isUploadMediaSrc,
@@ -64,6 +65,10 @@ type ItemPreset = {
   transportMode?: TransportMode
   flightDraft?: {
     destination?: string
+    note?: string
+  }
+  hotelDraft?: {
+    place?: string
     note?: string
   }
 }
@@ -255,6 +260,9 @@ export function Planner({
 
   const summary = useMemo(() => summarize(trip), [trip])
   const selected = Math.min(day, Math.max(0, days - 1))
+  // 선택한 일차의 체류 도시: 그 날까지 도착한 마지막 항공편 도시, 없으면 여행 목적지
+  const dayCity = useMemo(() => resolveDayCity(trip, selected), [trip, selected])
+  const dayCityLabel = dayCity.label || trip.destination || ''
   const dayItems = useMemo(
     () =>
       trip.items
@@ -446,6 +454,11 @@ export function Planner({
 
       <div className="planner-grid">
         <section className="timeline">
+          <p className="muted day-city-bar">
+            {selected + 1}일차 · {formatShort(dateOn(trip.startDate, selected))} · 체류 도시{' '}
+            <strong>{dayCityLabel || '미정'}</strong>
+            {dayCity.stop ? ' (항공 도착 기준)' : ''}
+          </p>
           {!locked ? (
             <div className="chips">
               {chipMenu ? (
@@ -546,7 +559,7 @@ export function Planner({
           {dayItems.length === 0 ? null : (
             dayItems.map((item) => {
               const destination =
-                trip.destination || tripDestinationFromTitle(trip.title, '')
+                dayCityLabel || tripDestinationFromTitle(trip.title, '')
               const fallback = hasItemPhoto(item.kind)
                 ? kindPhotoFallback(item.kind, {
                     transportMode: item.transportMode,
@@ -808,7 +821,7 @@ export function Planner({
           initial={editing ?? undefined}
           preset={editing ? undefined : preset ?? undefined}
           user={user}
-          tripDestination={trip.destination}
+          tripDestination={dayCityLabel}
           tripMarket={trip.market}
           tripAdults={trip.adults}
           tripChildren={trip.children}
@@ -850,10 +863,22 @@ export function Planner({
       {search === 'hotel' && !locked ? (
         <HotelSearch
           trip={trip}
+          focusDate={dateOn(trip.startDate, selected)}
+          focusDayIndex={selected}
           onClose={() => setSearch(null)}
-          onManual={() => {
+          onManual={(draft) => {
+            if (draft.checkIn && draft.checkIn >= trip.startDate && draft.checkIn <= trip.endDate) {
+              const idx = dayCount(trip.startDate, draft.checkIn) - 1
+              if (idx >= 0 && idx < days) setDay(idx)
+            }
             setSearch(null)
-            setPreset({ kind: 'hotel' })
+            setPreset({
+              kind: 'hotel',
+              hotelDraft: {
+                place: draft.city,
+                note: `${draft.checkIn} ~ ${draft.checkOut}`,
+              },
+            })
           }}
           onPick={(offer, checkIn, checkOut) => {
             onChange(attachHotel(trip, offer, checkIn, checkOut))
