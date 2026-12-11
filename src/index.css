@@ -2467,6 +2467,16 @@ p {
   gap: 6px;
 }
 
+.gallery-taxonomy-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gallery-taxonomy-del-btn {
+  color: var(--stamp, #b33);
+}
+
 .gallery-taxonomy-add-btn {
   border: 0;
   background: transparent;

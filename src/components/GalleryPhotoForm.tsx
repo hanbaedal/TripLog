@@ -96,6 +96,7 @@ export function GalleryPhotoForm({
               onChange({ category, sightType: category === 'sight' ? values.sightType : '' })
             }}
             onSightType={(sightType) => onChange({ sightType })}
+            canDelete={supervisor}
             disabled={busy}
           />
           <label className="gallery-write-title">

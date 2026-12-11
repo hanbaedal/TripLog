@@ -3,6 +3,7 @@ import type { GalleryCategory, Market, SightType } from '../types'
 import {
   loadTaxonomy,
   nextTaxonomySort,
+  removeTaxonomyRow,
   saveTaxonomyRow,
   type TaxonomyBundle,
 } from '../lib/taxonomy'
@@ -15,6 +16,7 @@ type Props = {
   onCity: (value: string) => void
   onCategory: (value: GalleryCategory | '') => void
   onSightType: (value: SightType | '') => void
+  canDelete?: boolean
   disabled?: boolean
   compact?: boolean
 }
@@ -39,6 +41,7 @@ export function GalleryTaxonomyFields({
   onCity,
   onCategory,
   onSightType,
+  canDelete = false,
   disabled,
   compact = false,
 }: Props) {
@@ -102,20 +105,52 @@ export function GalleryTaxonomyFields({
     }
   }
 
+  async function handleDelete(kind: 'city' | 'category', slug: string) {
+    if (!slug || saving) return
+    const rows = kind === 'city' ? cities : categories
+    const label = rows.find((row) => row.slug === slug)?.label || slug
+    const kindName = kind === 'city' ? '도시' : '분류'
+    if (!window.confirm(`"${label}" ${kindName}를 삭제할까요?`)) return
+    setSaving(true)
+    setAddError('')
+    try {
+      const next = await removeTaxonomyRow(market, kind, slug)
+      setTaxonomy(next)
+      if (kind === 'city') onCity('')
+      else onCategory('')
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : '삭제하지 못했습니다.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <div className={compact ? 'gallery-taxonomy-compact' : 'gallery-taxonomy-stack'}>
       <div className="gallery-taxonomy-row">
         <label>
           <span className="gallery-taxonomy-field-head">
             <span>도시</span>
-            <button
-              type="button"
-              className="gallery-taxonomy-add-btn"
-              onClick={() => openAdd('city')}
-              disabled={disabled || saving}
-            >
-              {adding === 'city' ? '닫기' : '+ 도시 추가'}
-            </button>
+            <span className="gallery-taxonomy-head-actions">
+              {canDelete && city ? (
+                <button
+                  type="button"
+                  className="gallery-taxonomy-add-btn gallery-taxonomy-del-btn"
+                  onClick={() => void handleDelete('city', city)}
+                  disabled={disabled || saving}
+                >
+                  삭제
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="gallery-taxonomy-add-btn"
+                onClick={() => openAdd('city')}
+                disabled={disabled || saving}
+              >
+                {adding === 'city' ? '닫기' : '+ 도시 추가'}
+              </button>
+            </span>
           </span>
           <select value={city} onChange={(e) => onCity(e.target.value)} required disabled={disabled}>
             <option value="">선택</option>
@@ -129,14 +164,26 @@ export function GalleryTaxonomyFields({
         <label>
           <span className="gallery-taxonomy-field-head">
             <span>분류</span>
-            <button
-              type="button"
-              className="gallery-taxonomy-add-btn"
-              onClick={() => openAdd('category')}
-              disabled={disabled || saving}
-            >
-              {adding === 'category' ? '닫기' : '+ 분류 추가'}
-            </button>
+            <span className="gallery-taxonomy-head-actions">
+              {canDelete && category ? (
+                <button
+                  type="button"
+                  className="gallery-taxonomy-add-btn gallery-taxonomy-del-btn"
+                  onClick={() => void handleDelete('category', category)}
+                  disabled={disabled || saving}
+                >
+                  삭제
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="gallery-taxonomy-add-btn"
+                onClick={() => openAdd('category')}
+                disabled={disabled || saving}
+              >
+                {adding === 'category' ? '닫기' : '+ 분류 추가'}
+              </button>
+            </span>
           </span>
           <select
             value={category}
