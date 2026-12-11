@@ -143,12 +143,31 @@ export function foodTypeLabel(slug, market = 'cn') {
   return list.find((row) => row.slug === slug)?.label || slug || ''
 }
 
+const DYNAMIC_CITY_LABELS = new Map()
+const DYNAMIC_CATEGORY_LABELS = new Map()
+
+/** DB에서 불러온 커스텀 도시·분류 라벨을 런타임 조회표에 등록 */
+export function registerDynamicTaxonomy(bundle) {
+  for (const row of bundle?.cities || []) {
+    if (row?.slug && row?.label) DYNAMIC_CITY_LABELS.set(row.slug, row.label)
+  }
+  for (const row of bundle?.categories || []) {
+    if (row?.slug && row?.label) DYNAMIC_CATEGORY_LABELS.set(row.slug, row.label)
+  }
+}
+
 export function galleryCategoryLabel(slug) {
-  return GALLERY_CATEGORIES.find((row) => row.slug === slug)?.label || slug || ''
+  return (
+    DYNAMIC_CATEGORY_LABELS.get(slug) ||
+    GALLERY_CATEGORIES.find((row) => row.slug === slug)?.label ||
+    slug ||
+    ''
+  )
 }
 
 export function galleryCityLabel(slug) {
   return (
+    DYNAMIC_CITY_LABELS.get(slug) ||
     GALLERY_CITIES.find((row) => row.slug === slug)?.label ||
     KR_GALLERY_CITIES.find((row) => row.slug === slug)?.label ||
     slug ||

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { photoManageCardDisplay } from '../lib/galleryFilter'
+import { loadTaxonomy } from '../lib/taxonomy'
 import type { GalleryPhoto } from '../types'
 import { SafeImage } from './SafeImage'
 
@@ -19,6 +21,18 @@ export function GalleryManageCardList({
   onEdit,
   onRemove,
 }: Props) {
+  const [, setTaxonomyTick] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    void Promise.all([loadTaxonomy('cn'), loadTaxonomy('kr')]).then(() => {
+      if (alive) setTaxonomyTick((n) => n + 1)
+    })
+    return () => {
+      alive = false
+    }
+  }, [photos])
+
   if (!photos.length) return null
 
   return (

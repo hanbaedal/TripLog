@@ -4,6 +4,7 @@ import {
   GALLERY_CITIES,
   KR_FOOD_TYPES,
   SIGHT_TYPES,
+  registerDynamicTaxonomy,
 } from '../data/galleryTaxonomy.js'
 import { KR_GALLERY_CITIES } from '../data/krGalleryCatalog.js'
 import type { Market } from '../types'
@@ -96,6 +97,7 @@ export async function loadTaxonomy(market: Market = 'cn'): Promise<TaxonomyBundl
       sightTypes: data.sightTypes || [],
       foodTypes: data.foodTypes || [],
     }
+    registerDynamicTaxonomy(bundle)
     cache.set(market, bundle)
     return bundle
   } catch {
