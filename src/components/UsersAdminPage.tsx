@@ -80,6 +80,10 @@ export function UsersAdminPage(nav: SiteNav) {
 
   if (!isSupervisor(nav.user)) return null
 
+  const sortedRows = [...rows].sort((a, b) =>
+    (a.name || a.email).localeCompare(b.name || b.email, 'ko'),
+  )
+
   return (
     <PageShell {...nav}>
       <section className="wrap section">
@@ -129,7 +133,7 @@ export function UsersAdminPage(nav: SiteNav) {
           </div>
         ) : null}
         <div className="admin-table users-table">
-          {rows.map((user) => (
+          {sortedRows.map((user) => (
             <div className="admin-row" key={user.id}>
               <span>{user.name}</span>
               <span className="admin-row-email">{user.email}</span>

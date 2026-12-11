@@ -36,7 +36,7 @@ export function InfoPage(nav: SiteNav) {
     () =>
       [...items]
         .filter((row) => travelInfoMarket(row) === nav.market && row.id !== 'info-kr-subway')
-        .sort((a, b) => (a.sort || 80) - (b.sort || 80) || a.place.localeCompare(b.place, 'ko')),
+        .sort((a, b) => (a.title || a.place).localeCompare(b.title || b.place, 'ko')),
     [items, nav.market],
   )
 
@@ -151,8 +151,18 @@ export function InfoPage(nav: SiteNav) {
 
         {writing ? (
           <form className="board-form" onSubmit={(e) => void submit(e)}>
-            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="도시·관광지" required />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목" required />
+            <input
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              placeholder={nav.market === 'cn' ? '중문 도시명 (예: 大连)' : '도시·관광지'}
+              required
+            />
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={nav.market === 'cn' ? '한글 도시명 (예: 대련)' : '제목'}
+              required
+            />
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="설명" required />
             <ImagePicker
               photoId={photoId}

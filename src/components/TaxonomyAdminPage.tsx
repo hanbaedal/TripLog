@@ -212,10 +212,15 @@ function TaxonomySection({
 }
 
 function rowsForKind(bundle: TaxonomyBundle, kind: TaxonomyKind): TaxonomyRow[] {
-  if (kind === 'city') return bundle.cities
-  if (kind === 'category') return bundle.categories
-  if (kind === 'sightType') return bundle.sightTypes
-  return bundle.foodTypes
+  const list =
+    kind === 'city'
+      ? bundle.cities
+      : kind === 'category'
+        ? bundle.categories
+        : kind === 'sightType'
+          ? bundle.sightTypes
+          : bundle.foodTypes
+  return [...list].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
 }
 
 export function TaxonomyAdminPage({ kind, ...nav }: SiteNav & { kind: TaxonomyKind }) {

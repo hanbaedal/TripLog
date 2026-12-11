@@ -86,12 +86,14 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
   )
 
   const filtered = useMemo(() => {
-    return photos.filter((photo) => {
-      if (galleryPhotoMarket(photo) !== nav.market) return false
-      if (categoryFilter && photo.category !== categoryFilter) return false
-      if (cityFilter && (photo.city || 'dalian') !== cityFilter) return false
-      return true
-    })
+    return photos
+      .filter((photo) => {
+        if (galleryPhotoMarket(photo) !== nav.market) return false
+        if (categoryFilter && photo.category !== categoryFilter) return false
+        if (cityFilter && (photo.city || 'dalian') !== cityFilter) return false
+        return true
+      })
+      .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'))
   }, [photos, categoryFilter, cityFilter, nav.market])
 
   const cityGroups = useMemo((): CityGroup[] => {
