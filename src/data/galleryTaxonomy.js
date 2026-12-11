@@ -165,17 +165,24 @@ export function sightTypeLabel(slug) {
 }
 
 export function normalizeGalleryCategory(value) {
-  const slug = String(value || '').trim()
+  const slug = String(value || '').trim().toLowerCase()
+  if (!slug || slug === 'other') return 'sight'
   if (GALLERY_CATEGORIES.some((row) => row.slug === slug)) return slug
+  if (/^[a-z0-9][a-z0-9_-]*$/.test(slug)) return slug
   return 'sight'
 }
 
 export function normalizeCity(value) {
-  const slug = String(value || '').trim()
+  const raw = String(value || '').trim()
+  const slug = raw.toLowerCase()
+  if (!slug || slug === 'other') return GALLERY_CITIES[0]?.slug || 'dalian'
   if (GALLERY_CITIES.some((row) => row.slug === slug)) return slug
   if (KR_GALLERY_CITIES.some((row) => row.slug === slug)) return slug
   if (slug.startsWith('kr-')) return slug
-  return citySlugFromPlace(slug) || GALLERY_CITIES[0]?.slug || 'dalian'
+  const mapped = citySlugFromPlace(raw)
+  if (mapped) return mapped
+  if (/^[a-z0-9][a-z0-9_-]*$/.test(slug)) return slug
+  return GALLERY_CITIES[0]?.slug || 'dalian'
 }
 
 export function normalizeSightType(value, category) {

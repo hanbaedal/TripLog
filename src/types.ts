@@ -100,7 +100,7 @@ export type User = {
   authProvider?: AuthProvider
 }
 
-export type GalleryCategory = 'sight' | 'meal' | 'hotel' | 'transport' | 'flight'
+export type GalleryCategory = 'sight' | 'meal' | 'hotel' | 'transport' | 'flight' | (string & {})
 
 export type FoodType =
   | 'beijingkaoya'
