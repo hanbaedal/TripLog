@@ -5,6 +5,7 @@ type Props = {
   label?: string
 }
 
+/** 24시간제 HH:MM 파싱. 잘못된 값이면 09:00 */
 function parseHm(value: string): { hour24: number; minute: number } {
   const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || '').trim())
   if (!match) return { hour24: 9, minute: 0 }
@@ -19,37 +20,12 @@ function toValue(hour24: number, minute: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-function to12(hour24: number): { period: 'am' | 'pm'; hour12: number } {
-  const period = hour24 >= 12 ? 'pm' : 'am'
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12
-  return { period, hour12 }
-}
-
-function from12(period: 'am' | 'pm', hour12: number): number {
-  const h = Math.min(12, Math.max(1, hour12))
-  if (period === 'am') return h === 12 ? 0 : h
-  return h === 12 ? 12 : h + 12
-}
-
+/** 24시간제 시각 입력 (00:00 ~ 23:59, 분은 5분 단위) */
 export function TimeStepper({ value, onChange, label }: Props) {
   const { hour24, minute } = parseHm(value)
-  const { period, hour12 } = to12(hour24)
-
-  function setPeriod(next: 'am' | 'pm') {
-    onChange(toValue(from12(next, hour12), minute))
-  }
 
   function bumpHour(delta: number) {
-    let next12 = hour12 + delta
-    let nextPeriod = period
-    if (next12 > 12) {
-      next12 = 1
-      nextPeriod = period === 'am' ? 'pm' : 'am'
-    } else if (next12 < 1) {
-      next12 = 12
-      nextPeriod = period === 'am' ? 'pm' : 'am'
-    }
-    onChange(toValue(from12(nextPeriod, next12), minute))
+    onChange(toValue(hour24 + delta, minute))
   }
 
   function bumpMinute(delta: number) {
@@ -69,19 +45,11 @@ export function TimeStepper({ value, onChange, label }: Props) {
     <div className="time-stepper">
       {label ? <span className="time-stepper-label">{label}</span> : null}
       <div className="time-stepper-row" role="group" aria-label={label || '시간'}>
-        <div className="time-stepper-period" role="group" aria-label="오전 오후">
-          <button type="button" className={period === 'am' ? 'on' : ''} onClick={() => setPeriod('am')}>
-            오전
-          </button>
-          <button type="button" className={period === 'pm' ? 'on' : ''} onClick={() => setPeriod('pm')}>
-            오후
-          </button>
-        </div>
         <div className="stepper time-stepper-unit">
           <button type="button" aria-label="시간 감소" onClick={() => bumpHour(-1)}>
             −
           </button>
-          <strong aria-live="polite">{hour12}</strong>
+          <strong aria-live="polite">{String(hour24).padStart(2, '0')}</strong>
           <button type="button" aria-label="시간 증가" onClick={() => bumpHour(1)}>
             +
           </button>
