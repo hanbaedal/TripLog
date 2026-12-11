@@ -12,11 +12,21 @@ import {
 } from '../lib/connect/engine'
 import { krw } from '../lib/costs'
 
+export type FlightManualDraft = {
+  from: string
+  to: string
+  fromLabel: string
+  toLabel: string
+  date: string
+  leg: FlightLeg
+}
+
 type Props = {
   trip: Trip
   focusDate?: string
+  focusDayIndex?: number
   onClose: () => void
-  onManual: () => void
+  onManual: (draft: FlightManualDraft) => void
   onPick: (offer: FlightOffer) => void
 }
 
@@ -102,10 +112,51 @@ function hasCode(list: Airport[], code: string) {
   return list.some((a) => a.code === code)
 }
 
+function airportLabelFromGroups(
+  code: string,
+  groupsList: ReturnType<typeof groupedOrigins>[],
+): string {
+  for (const groups of groupsList) {
+    for (const [, list] of groups) {
+      const hit = list.find((a) => a.code === code)
+      if (hit) return `${hit.city} ${hit.name} (${hit.code})`
+    }
+  }
+  return code
+}
+
+/** 이전 일정(현재 일차 이하)에 등록된 마지막 항공편의 도착 공항 코드를 찾는다 */
+function lastArrivedChinaAirport(trip: Trip, focusDayIndex?: number): string | undefined {
+  const flights = (trip.items || [])
+    .filter((item) => item.kind === 'flight' && (focusDayIndex == null || item.dayIndex <= focusDayIndex))
+    .sort((a, b) => a.dayIndex - b.dayIndex || a.time.localeCompare(b.time))
+
+  for (let i = flights.length - 1; i >= 0; i -= 1) {
+    const item = flights[i]
+    const candidates = [
+      item.flight?.destination || '',
+      item.place?.includes('→') ? item.place.split('→').slice(1).join('→') : '',
+      item.title?.includes('→') ? item.title.split('→').slice(1).join('→') : '',
+      item.place || '',
+      item.title || '',
+    ]
+    for (const text of candidates) {
+      const codes = [...text.matchAll(/\b([A-Z]{3})\b/g)].map((m) => m[1])
+      for (let c = codes.length - 1; c >= 0; c -= 1) {
+        if (hasCode(CHINA_LOCAL_AIRPORTS, codes[c])) return codes[c]
+      }
+      const hit = matchAirport(text, CHINA_LOCAL_AIRPORTS)
+      if (hit) return hit.code
+    }
+  }
+  return undefined
+}
+
 function defaultsFor(
   leg: FlightLeg,
   trip: Trip,
   focusDate: string | undefined,
+  focusDayIndex: number | undefined,
   prevFrom: string,
   prevTo: string,
 ) {
@@ -125,26 +176,32 @@ function defaultsFor(
   }
 
   if (leg === 'transfer') {
-    const from = hasCode(CHINA_LOCAL_AIRPORTS, prevTo)
-      ? prevTo
-      : hasCode(CHINA_LOCAL_AIRPORTS, prevFrom)
-        ? prevFrom
-        : localHit?.code || 'PVG'
+    const arrived = lastArrivedChinaAirport(trip, focusDayIndex)
+    const from =
+      arrived ||
+      (hasCode(CHINA_LOCAL_AIRPORTS, prevTo)
+        ? prevTo
+        : hasCode(CHINA_LOCAL_AIRPORTS, prevFrom)
+          ? prevFrom
+          : localHit?.code || 'PVG')
     const toCandidate =
       hasCode(CHINA_LOCAL_AIRPORTS, prevTo) && prevTo !== from ? prevTo : otherChina(from)
     const to = toCandidate === from ? otherChina(from) : toCandidate
     return { from, to, date: focusDate || trip.startDate }
   }
 
-  const from = hasCode(CHINA_LOCAL_AIRPORTS, prevFrom)
-    ? prevFrom
-    : hasCode(CHINA_LOCAL_AIRPORTS, prevTo)
-      ? prevTo
-      : localHit?.code || 'PVG'
+  const arrived = lastArrivedChinaAirport(trip, focusDayIndex)
+  const from =
+    arrived ||
+    (hasCode(CHINA_LOCAL_AIRPORTS, prevFrom)
+      ? prevFrom
+      : hasCode(CHINA_LOCAL_AIRPORTS, prevTo)
+        ? prevTo
+        : localHit?.code || 'PVG')
   return { from, to: 'ICN', date: trip.endDate }
 }
 
-export function FlightSearch({ trip, focusDate, onClose, onManual, onPick }: Props) {
+export function FlightSearch({ trip, focusDate, focusDayIndex, onClose, onManual, onPick }: Props) {
   const isKr = trip.market === 'kr'
   const [leg, setLeg] = useState<FlightLeg>(isKr ? 'domestic' : 'outbound')
   const [domesticReturn, setDomesticReturn] = useState(false)
@@ -196,12 +253,23 @@ export function FlightSearch({ trip, focusDate, onClose, onManual, onPick }: Pro
       return
     }
     if (next === leg) return
-    const nextVals = defaultsFor(next, trip, focusDate, from, to)
+    const nextVals = defaultsFor(next, trip, focusDate, focusDayIndex, from, to)
     setLeg(next)
     setFrom(nextVals.from)
     setTo(nextVals.to)
     setDate(nextVals.date)
     setOut(null)
+  }
+
+  function openManual() {
+    onManual({
+      from,
+      to,
+      fromLabel: airportLabelFromGroups(from, [fromGroups, origins, chinaLocal]),
+      toLabel: airportLabelFromGroups(to, [toGroups, dests, chinaLocal, origins]),
+      date,
+      leg: isKr ? 'domestic' : leg,
+    })
   }
 
   async function submit(e: FormEvent) {
@@ -282,10 +350,10 @@ export function FlightSearch({ trip, focusDate, onClose, onManual, onPick }: Pro
 
         {notice ? <p className="muted flight-notice">{notice}</p> : null}
 
-        {out ? <ResultList title={copy.results} offers={out} onPick={onPick} /> : null}
+        {out ? <ResultList title={copy.results} offers={out} onPick={onPick} onManual={openManual} /> : null}
 
         <div className="modal-actions">
-          <button className="btn ghost" type="button" onClick={onManual}>
+          <button className="btn ghost" type="button" onClick={openManual}>
             직접 입력
           </button>
           <button className="btn ghost" type="button" onClick={onClose}>
@@ -301,12 +369,23 @@ function ResultList({
   title,
   offers,
   onPick,
+  onManual,
 }: {
   title: string
   offers: FlightOffer[]
   onPick: (offer: FlightOffer) => void
+  onManual: () => void
 }) {
-  if (offers.length === 0) return null
+  if (offers.length === 0) {
+    return (
+      <div className="result-block">
+        <p className="muted">검색된 항공편이 없습니다. 선택한 구간·날짜 그대로 직접 입력할 수 있습니다.</p>
+        <button className="btn ghost" type="button" onClick={onManual}>
+          이 조건으로 직접 입력
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="result-block">
       <div className="kicker">{title}</div>

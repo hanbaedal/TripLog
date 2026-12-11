@@ -62,6 +62,10 @@ type ItemPreset = {
   sightType?: SightType | ''
   shoppingType?: ShoppingType
   transportMode?: TransportMode
+  flightDraft?: {
+    destination?: string
+    note?: string
+  }
 }
 
 const MAIN_CHIPS: {
@@ -821,10 +825,21 @@ export function Planner({
         <FlightSearch
           trip={trip}
           focusDate={dateOn(trip.startDate, selected)}
+          focusDayIndex={selected}
           onClose={() => setSearch(null)}
-          onManual={() => {
+          onManual={(draft) => {
+            if (draft.date && draft.date >= trip.startDate && draft.date <= trip.endDate) {
+              const idx = dayCount(trip.startDate, draft.date) - 1
+              if (idx >= 0 && idx < days) setDay(idx)
+            }
             setSearch(null)
-            setPreset({ kind: 'flight' })
+            setPreset({
+              kind: 'flight',
+              flightDraft: {
+                destination: draft.toLabel,
+                note: `${draft.fromLabel} → ${draft.toLabel}`,
+              },
+            })
           }}
           onPick={(offer) => {
             onChange(attachFlight(trip, offer))

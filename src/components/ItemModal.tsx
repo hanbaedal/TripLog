@@ -33,6 +33,10 @@ type Props = {
     sightType?: SightType | ''
     shoppingType?: ShoppingType
     transportMode?: TransportMode
+    flightDraft?: {
+      destination?: string
+      note?: string
+    }
   }
   user?: User | null
   tripDestination?: string
@@ -141,7 +145,7 @@ export function ItemModal({
   const [title, setTitle] = useState(initial?.title ?? '')
   const [place, setPlace] = useState(initial?.place ?? '')
   const [subtitle, setSubtitle] = useState(initial?.subtitle ?? '')
-  const [note, setNote] = useState(initial?.note ?? '')
+  const [note, setNote] = useState(initial?.note ?? preset?.flightDraft?.note ?? '')
   const [photoId, setPhotoId] = useState(initial?.photoId ?? '')
   const [photoSrc, setPhotoSrc] = useState(initial?.photo ?? '')
   const [budgetCost, setBudgetCost] = useState(() =>
@@ -178,7 +182,9 @@ export function ItemModal({
 
   const parsed = parseFlightForm(initial?.kind === 'flight' ? initial : undefined)
   const [departTerminal, setDepartTerminal] = useState(parsed.departTerminal)
-  const [destination, setDestination] = useState(parsed.destination)
+  const [destination, setDestination] = useState(
+    parsed.destination || preset?.flightDraft?.destination || '',
+  )
   const [arriveTime, setArriveTime] = useState(parsed.arriveTime)
   const [arriveTerminal, setArriveTerminal] = useState(parsed.arriveTerminal)
   const [flightNo, setFlightNo] = useState(parsed.flightNo)
