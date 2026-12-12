@@ -18,6 +18,7 @@ import { UsersAdminPage } from './components/UsersAdminPage'
 import { VisitStatsPage } from './components/VisitStatsPage'
 import { TripList } from './components/TripList'
 import { emptyTrip } from './data/demo'
+import { addDays, dayCount, todayIso } from './lib/dates'
 import {
   cloneSampleTrip,
   isBlankDraft,
@@ -415,6 +416,14 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [saveStatus])
 
+  useEffect(() => {
+    if (view === 'planner' && samplePreview && trip.title) {
+      document.title = `${trip.title} — 해수의 여행일지`
+      return
+    }
+    document.title = '해수의 여행일지 — triplog.my'
+  }, [view, samplePreview, trip.title])
+
   async function publishTrip(target: Trip) {
     if (!user || isBlankDraft(target)) return
     if (publishingRef.current.has(target.id)) return
@@ -509,7 +518,15 @@ export default function App() {
 
   async function saveSampleCopy(actor: User | null = user) {
     if (!actor) return
-    const owned = { ...trip, savedByUser: true }
+    // 추천 일정의 날짜는 보기용으로 유지하고, 내 여행으로 저장할 때만 오늘부터 시작하게 맞춘다.
+    const nights = Math.max(0, dayCount(trip.startDate, trip.endDate) - 1)
+    const start = todayIso()
+    const owned = {
+      ...trip,
+      startDate: start,
+      endDate: addDays(start, nights),
+      savedByUser: true,
+    }
     setSamplePreview(false)
     setTrip(owned)
     const ok = await persistTrip(owned, true, actor)
@@ -762,6 +779,7 @@ export default function App() {
           user={user}
           ownTrips={trips}
           copyingSample={samplePreview && !sampleEditId}
+          previewSampleId={samplePreview && !sampleEditId ? previewSampleId : null}
           saveStatus={saveStatus}
           onChange={handleTripChange}
           onPersistTrip={

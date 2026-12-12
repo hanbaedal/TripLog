@@ -40,6 +40,7 @@ import {
 } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
+import { sampleShareUrl, shareLink } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 
 type Props = {
@@ -48,6 +49,8 @@ type Props = {
   /** 내 여행 목록 (다른 일정에서 항목 가져오기용) */
   ownTrips?: Trip[]
   copyingSample?: boolean
+  /** 추천 일정 미리보기일 때 공유 링크에 넣을 샘플 아이디 */
+  previewSampleId?: string | null
   saveStatus?: 'idle' | 'saving' | 'saved' | 'error'
   onChange: (trip: Trip) => void
   /** 일정 항목 저장 직 여행 DB에 바로 반영할 때 */
@@ -199,6 +202,7 @@ export function Planner({
   user,
   ownTrips = [],
   copyingSample,
+  previewSampleId = null,
   saveStatus = 'idle',
   onChange,
   onPersistTrip,
@@ -218,6 +222,7 @@ export function Planner({
   const [search, setSearch] = useState<null | 'flight' | 'hotel'>(null)
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [shareHint, setShareHint] = useState('')
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
@@ -415,13 +420,34 @@ export function Planner({
               </label>
             </div>
           </div>
-          {user ? (
           <div className="planner-actions">
-            {copyingSample && onSaveCopy ? (
+            {copyingSample && previewSampleId ? (
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  void shareLink({
+                    title: trip.title || '추천 일정',
+                    text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
+                    url: sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn'),
+                  }).then((result) => {
+                    if (result === 'copied') setShareHint('링크를 복사했습니다.')
+                    else if (result === 'shared') setShareHint('공유했습니다.')
+                    if (result !== 'cancelled') {
+                      window.setTimeout(() => setShareHint(''), 2000)
+                    }
+                  })
+                }}
+              >
+                공유
+              </button>
+            ) : null}
+            {shareHint ? <span className="planner-save-hint">{shareHint}</span> : null}
+            {user && copyingSample && onSaveCopy ? (
               <button className="btn stamp" type="button" onClick={onSaveCopy}>
                 내 여행에 저장
               </button>
-            ) : onSave ? (
+            ) : user && onSave ? (
               <button
                 className="btn stamp"
                 type="button"
@@ -439,7 +465,7 @@ export function Planner({
               <span className="planner-save-hint">여행 이름·일정을 입력한 뒤 다시 저장해 주세요.</span>
             ) : null}
             {guideHint ? <span className="planner-save-hint">{guideHint}</span> : null}
-            {!copyingSample && onPublish && onUnpublish ? (
+            {user && !copyingSample && onPublish && onUnpublish ? (
               <button
                 className="btn ghost"
                 type="button"
@@ -448,13 +474,12 @@ export function Planner({
                 {trip.publishedSampleId ? '공개 취소' : '추천 일정에 공개'}
               </button>
             ) : null}
-            {onViewGuide ? (
+            {user && onViewGuide ? (
               <button className="btn forest" type="button" onClick={onViewGuide}>
                 안내서 보기
               </button>
             ) : null}
           </div>
-          ) : null}
         </div>
       </header>
 

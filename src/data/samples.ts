@@ -61,9 +61,9 @@ export function cloneSampleTrip(sample: SampleRecord): Trip {
   const embedded = sample.trip
   const span = tripNightsFromDates(embedded.startDate, embedded.endDate)
   const nights = span > 0 ? span : Math.max(0, sample.nights)
-  const keepDates = Boolean((sample.ownerId || sample.sourceTripId) && embedded.startDate && embedded.endDate)
-  const start = keepDates ? embedded.startDate : todayIso()
-  const end = keepDates ? embedded.endDate : addDays(start, nights)
+  // 추천 일정은 저장된 시작일·종료일을 그대로 보여준다. 날짜가 없을 때만 오늘을 쓴다.
+  const start = embedded.startDate || todayIso()
+  const end = embedded.endDate || addDays(start, nights)
   return {
     ...embedded,
     id: uid('trip'),

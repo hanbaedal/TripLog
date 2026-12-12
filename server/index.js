@@ -22,6 +22,7 @@ import {
   purgeGalleryAndTripPhotoRefs,
   uploadRoot,
 } from './galleryStorage.js'
+import { renderAppHtml } from './lib/pageHtml.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -67,12 +68,25 @@ app.use('/api/admin', adminRouter)
 app.use('/api/visits', visitsRouter)
 
 const dist = path.join(__dirname, '..', 'dist')
-app.use(express.static(dist))
+const indexHtml = path.join(dist, 'index.html')
+app.use(
+  express.static(dist, {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+      }
+    },
+  }),
+)
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api')) return next()
-  res.sendFile(path.join(dist, 'index.html'), (err) => {
-    if (err) next()
-  })
+  void renderAppHtml(req, indexHtml)
+    .then((html) => {
+      res.setHeader('Cache-Control', 'no-store')
+      res.type('html').send(html)
+    })
+    .catch(next)
 })
 
 function assertJwtSecret() {
