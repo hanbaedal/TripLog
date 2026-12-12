@@ -30,27 +30,8 @@ export async function copyShareUrl(url: string): Promise<void> {
   await navigator.clipboard.writeText(url)
 }
 
-export type WebShareTarget = 'line' | 'facebook' | 'x' | 'telegram' | 'mail' | 'sms'
-
-/** 스토어 설치 화면을 거치지 않고, 각 서비스의 웹 공유 주소로 연다. */
-export function webShareHref(target: WebShareTarget, input: { title: string; text: string; url: string }): string {
-  const url = encodeURIComponent(input.url)
-  const text = encodeURIComponent(`${input.title}\n${input.text}`)
-  const subject = encodeURIComponent(input.title)
-  if (target === 'line') return `https://social-plugins.line.me/lineit/share?url=${url}`
-  if (target === 'facebook') return `https://www.facebook.com/sharer/sharer.php?u=${url}`
-  if (target === 'x') return `https://twitter.com/intent/tweet?url=${url}&text=${text}`
-  if (target === 'telegram') return `https://t.me/share/url?url=${url}&text=${text}`
-  if (target === 'mail') return `mailto:?subject=${subject}&body=${text}%0A${url}`
-  return `sms:?body=${text}%0A${url}`
-}
-
-export function openWebShare(target: WebShareTarget, input: { title: string; text: string; url: string }) {
-  const href = webShareHref(target, input)
-  if (target === 'mail' || target === 'sms') {
-    window.location.href = href
-    return
-  }
+export function openWebShare(input: { title: string; text: string; url: string }) {
+  const href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(input.url)}`
   window.open(href, '_blank', 'noopener,noreferrer')
 }
 

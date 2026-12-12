@@ -21,20 +21,31 @@ function requestOrigin(req) {
 
 function absoluteUrl(origin, src) {
   const value = String(src || '').trim()
-  if (!value) return `${origin}/brand/share-cover.png`
+  if (!value || value.startsWith('data:')) return `${origin}/brand/share-cover.png`
   if (/^https?:\/\//i.test(value)) return value
   return `${origin}${value.startsWith('/') ? value : `/${value}`}`
 }
 
+function shareablePhotoSrc(photo) {
+  const src = String(photo?.src || '').trim()
+  const id = String(photo?.photoId || '').trim()
+  if (!src) return ''
+  if (src.startsWith('data:') || /\/api\/gallery\/[^/?#]+\/media\/?$/i.test(src)) {
+    return id ? `/api/gallery/${encodeURIComponent(id)}/media` : ''
+  }
+  if (/^https?:\/\//i.test(src) || src.startsWith('/samples/') || src.startsWith('/brand/')) return src
+  return ''
+}
+
 async function coverSrc(sample) {
   const ids = []
-  if (sample.sampleId) ids.push(sample.sampleId)
   for (const item of sample.trip?.items || []) {
     if (item?.photoId) ids.push(String(item.photoId))
   }
   for (const id of ids) {
-    const photo = await GalleryPhoto.findOne({ photoId: id }).select('src').lean()
-    if (photo?.src) return photo.src
+    const photo = await GalleryPhoto.findOne({ photoId: id }).select('photoId src').lean()
+    const src = shareablePhotoSrc(photo)
+    if (src) return src
   }
   if (sample.market === 'kr') return '/samples/kr-seoul.jpg'
   return `/samples/${sample.sampleId}.jpg`
@@ -58,9 +69,7 @@ async function previewFor(req) {
     const start = shared.startDate || ''
     const end = shared.endDate || ''
     const title = `${shared.title || shared.destination || '여행 일정'} — 해수의 여행일지`
-    const description = [shared.destination, start && end ? `${start} – ${end}` : '']
-      .filter(Boolean)
-      .join(' · ')
+    const description = start && end ? `${start} – ${end}` : shared.destination || ''
     const url = `${origin}/?p=planner&m=${market}&share=${encodeURIComponent(shareId)}`
     return {
       title,
@@ -76,9 +85,7 @@ async function previewFor(req) {
   const start = trip.startDate || ''
   const end = trip.endDate || ''
   const title = `${sample.title || sample.place || '추천 일정'} — 해수의 여행일지`
-  const description = [sample.place, start && end ? `${start} – ${end}` : '', sample.destination]
-    .filter(Boolean)
-    .join(' · ')
+  const description = start && end ? `${start} – ${end}` : sample.place || sample.destination || ''
   const url = `${origin}/?p=planner&m=${market}&fromSample=${encodeURIComponent(sample.sampleId)}`
   return {
     title,
@@ -100,6 +107,7 @@ function metaTags(preview) {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:secure_url" content="${image}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${title}" />`,

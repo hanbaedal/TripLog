@@ -36,7 +36,7 @@ import { dayLines, syncInflightMeals } from '../lib/itinerary'
 import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
-import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl, type WebShareTarget } from '../lib/share'
+import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 import type { TripPrivateInfo } from '../types'
 
@@ -1047,7 +1047,7 @@ export function Planner({
                   const url = activeShareUrl
                   void shareToKakao({
                     title: trip.title || '추천 일정',
-                    text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
+                    text: trip.startDate && trip.endDate ? `${trip.startDate} – ${trip.endDate}` : trip.destination || '',
                     url,
                   }).then(async (opened) => {
                     if (opened) {
@@ -1063,33 +1063,21 @@ export function Planner({
               >
                 카카오톡
               </button>
-              {(
-                [
-                  ['line', 'LINE'],
-                  ['facebook', 'Facebook'],
-                  ['x', 'X'],
-                  ['telegram', 'Telegram'],
-                  ['mail', '메일'],
-                  ['sms', '문자'],
-                ] as [WebShareTarget, string][]
-              ).map(([target, label]) => (
-                <button
-                  key={target}
-                  className="btn ghost"
-                  type="button"
-                  onClick={() => {
-                    const url = activeShareUrl
-                    openWebShare(target, {
-                      title: trip.title || '추천 일정',
-                      text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
-                      url,
-                    })
-                    setShareOpen(false)
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  const url = activeShareUrl
+                  openWebShare({
+                    title: trip.title || '추천 일정',
+                    text: trip.startDate && trip.endDate ? `${trip.startDate} – ${trip.endDate}` : trip.destination || '',
+                    url,
+                  })
+                  setShareOpen(false)
+                }}
+              >
+                Facebook
+              </button>
               <button
                 className="btn ghost"
                 type="button"
