@@ -16,12 +16,24 @@ tripsRouter.get('/shared/:shareId', async (req, res) => {
     res.status(404).json({ error: '공유된 여행을 찾지 못했습니다.' })
     return
   }
-  res.json({ trip: toTrip(doc) })
+  res.json({ trip: toTrip(doc, false) })
 })
 
 tripsRouter.use(requireUser)
 
-function toTrip(doc) {
+function privateInfoOf(raw) {
+  const info = raw || {}
+  return {
+    passportName: String(info.passportName || ''),
+    passportNo: String(info.passportNo || ''),
+    passportExpiry: String(info.passportExpiry || ''),
+    birthDate: String(info.birthDate || ''),
+    nationality: String(info.nationality || ''),
+    emergencyContact: String(info.emergencyContact || ''),
+  }
+}
+
+function toTrip(doc, includePrivate = true) {
   return {
     id: doc.tripId,
     title: doc.title,
@@ -30,6 +42,8 @@ function toTrip(doc) {
     endDate: doc.endDate,
     adults: Math.max(1, Number(doc.adults) || 2),
     children: Math.max(0, Number(doc.children) || 0),
+    infants: Math.max(0, Number(doc.infants) || 0),
+    privateInfo: includePrivate ? privateInfoOf(doc.privateInfo) : undefined,
     items: doc.items || [],
     savedByUser: typeof doc.savedByUser === 'boolean' ? doc.savedByUser : undefined,
     publishedSampleId: doc.publishedSampleId || undefined,
@@ -64,6 +78,9 @@ tripsRouter.put('/:id', async (req, res) => {
     res.status(400).json({ error: '여행 날짜가 필요합니다.' })
     return
   }
+  const existing = await Trip.findOne({ ownerId: req.user._id, tripId })
+  const privateInfo =
+    body.privateInfo == null ? privateInfoOf(existing?.privateInfo) : privateInfoOf(body.privateInfo)
   const doc = await Trip.findOneAndUpdate(
     { ownerId: req.user._id, tripId },
     {
@@ -75,6 +92,8 @@ tripsRouter.put('/:id', async (req, res) => {
       endDate: body.endDate,
       adults: Math.max(1, Number(body.adults) || 2),
       children: Math.max(0, Number(body.children) || 0),
+      infants: Math.max(0, Number(body.infants) || 0),
+      privateInfo,
       items: Array.isArray(body.items) ? body.items : [],
       savedByUser: body.savedByUser === true,
       publishedSampleId: String(body.publishedSampleId || ''),

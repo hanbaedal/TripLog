@@ -16,14 +16,15 @@ type Props = SiteNav & {
 type MenuGroup = { title: string; ids: AppView[] }
 
 const MENU_GROUPS: MenuGroup[] = [
-  { title: '여행', ids: ['samples', 'trips'] },
-  { title: '정보', ids: ['subway', 'info', 'gallery'] },
-  { title: '커뮤니티', ids: ['board', 'inquiry', 'manual'] },
+  { title: '여행', ids: ['samples', 'trips', 'info'] },
+  { title: '정보', ids: ['subway', 'gallery'] },
+  { title: '커뮤니티', ids: ['board', 'inquiry'] },
 ]
 
 const ADMIN_GROUP: MenuGroup = {
   title: '관리',
   ids: [
+    'manual',
     'catalog',
     'taxonomyCity',
     'taxonomyCategory',

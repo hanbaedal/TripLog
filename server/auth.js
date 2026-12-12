@@ -56,19 +56,15 @@ export function publicUser(user) {
   }
 }
 
-export function supervisorRole(name = '', email = '') {
-  const names = String(process.env.SUPERVISOR_NAMES || '해수')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const emails = String(process.env.SUPERVISOR_EMAILS || '')
+const ADMIN_EMAIL = 'basic@paran.com'
+
+export function supervisorRole(_name = '', email = '') {
+  const extras = String(process.env.SUPERVISOR_EMAILS || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean)
-  if (names.includes(String(name).trim()) || emails.includes(String(email).trim().toLowerCase())) {
-    return 'supervisor'
-  }
-  return 'user'
+  const emails = new Set([ADMIN_EMAIL, ...extras])
+  return emails.has(String(email || '').trim().toLowerCase()) ? 'supervisor' : 'user'
 }
 
 export async function applySupervisorRole(user) {

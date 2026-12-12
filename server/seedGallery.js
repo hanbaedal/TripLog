@@ -55,6 +55,4 @@ export async function seedGallery() {
     if (removed.has(row.id)) continue
     await upsertCatalogPhoto(row)
   }
-
-  await GalleryPhoto.deleteMany({ photoId: /^spot-/ })
 }

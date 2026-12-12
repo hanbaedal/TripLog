@@ -102,6 +102,7 @@ export function InfoPage(nav: SiteNav) {
         title: title.trim(),
         body: body.trim(),
         photoId,
+        market: editing?.market || nav.market,
         sort: editing?.sort,
         ownerId: nav.user.id,
         ownerName: nav.user.name,

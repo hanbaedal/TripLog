@@ -19,7 +19,6 @@ import { tourbusRouter, seedTourBus } from './routes/tourbus.js'
 import {
   ensureGalleryUploadDir,
   migrateGalleryDataUrls,
-  purgeGalleryAndTripPhotoRefs,
   uploadRoot,
 } from './galleryStorage.js'
 import { renderAppHtml } from './lib/pageHtml.js'
@@ -107,7 +106,6 @@ async function start() {
   await mongoose.connect(mongoUri, { dbName: process.env.MONGODB_DB || 'triplog' })
   await ensureGalleryUploadDir()
   await migrateGalleryDataUrls()
-  await purgeGalleryAndTripPhotoRefs()
   await seedSamples()
   await seedGallery()
   await seedTravelInfo()

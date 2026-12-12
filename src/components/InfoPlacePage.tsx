@@ -23,6 +23,16 @@ type Props = SiteNav & {
   cityId: string
 }
 
+function lineInk(hex: string): string {
+  const raw = hex.replace('#', '')
+  if (raw.length !== 6) return '#fff'
+  const r = Number.parseInt(raw.slice(0, 2), 16)
+  const g = Number.parseInt(raw.slice(2, 4), 16)
+  const b = Number.parseInt(raw.slice(4, 6), 16)
+  const luminance = (r * 299 + g * 587 + b * 114) / 1000
+  return luminance > 155 ? '#1c1914' : '#fff'
+}
+
 export function InfoPlacePage({ cityId, ...nav }: Props) {
   const [city, setCity] = useState<TravelInfo | null>(null)
   const [spots, setSpots] = useState<TravelSpot[]>([])
@@ -414,8 +424,13 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
                     <button
                       key={line.id}
                       type="button"
-                      className={`subway-line-chip${subwayLine === line.id ? ' active' : ''}`}
-                      style={{ '--line-color': line.color } as CSSProperties}
+                      className={`subway-line-chip has-line${subwayLine === line.id ? ' active' : ''}`}
+                      style={
+                        {
+                          '--line-color': line.color,
+                          '--line-ink': lineInk(line.color),
+                        } as CSSProperties
+                      }
                       onClick={() => setSubwayLine(line.id)}
                     >
                       {line.label}

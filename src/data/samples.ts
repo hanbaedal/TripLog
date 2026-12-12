@@ -66,6 +66,7 @@ export function cloneSampleTrip(sample: SampleRecord): Trip {
   const end = embedded.endDate || addDays(start, nights)
   return {
     ...embedded,
+    privateInfo: undefined,
     id: uid('trip'),
     title: sample.title || embedded.title,
     destination: sample.destination || sample.place || embedded.destination,
@@ -133,6 +134,7 @@ export function sampleFromTrip(trip: Trip, previous?: Partial<SampleRecord>): Sa
     region: previous?.region,
     trip: {
       ...trip,
+      privateInfo: undefined,
       startDate: trip.startDate,
       endDate: trip.endDate,
       market,

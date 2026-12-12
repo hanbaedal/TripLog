@@ -14,7 +14,7 @@ import { isSupervisor } from '../lib/auth'
 import { canEditGallery, listGallery, removeGalleryPhoto, saveGalleryPhoto } from '../lib/community'
 import { galleryPhotoMarket, MARKET_SHORT } from '../lib/market'
 import { galleryCityLabel } from '../lib/galleryFilter'
-import { loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
+import { loadGalleryPhotos } from '../lib/galleryResolve'
 import type { GalleryPhoto } from '../types'
 import type { SiteNav } from '../lib/siteNav'
 
@@ -122,8 +122,8 @@ export function GalleryWritePage({ editPhotoId, pageMode = 'upload', onEditClose
     setBusy(true)
     setError('')
     try {
-      const src = values.pendingSrc?.trim() || resolvePhotoSrc(values.photoId, photos)
-      if (!src) {
+      const src = values.pendingSrc?.trim() || ''
+      if (!target && !src) {
         setError('갤러리에서 사진을 선택해 주세요.')
         return
       }

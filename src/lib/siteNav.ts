@@ -1,3 +1,4 @@
+import { isSupervisor } from './auth'
 import type { Market, User } from '../types'
 
 export type AppView =
@@ -98,7 +99,11 @@ export function isTaxonomyAdminView(view: AppView): view is TaxonomyAdminView {
 }
 
 export function visibleSiteLinks(user: User | null) {
-  return SITE_LINKS.filter((link) => link.id !== 'trips' || Boolean(user))
+  return SITE_LINKS.filter((link) => {
+    if (link.id === 'trips') return Boolean(user)
+    if (link.id === 'gallery') return isSupervisor(user)
+    return true
+  })
 }
 
 export function goSite(nav: SiteNav, id: AppView) {

@@ -1,7 +1,8 @@
 import type { GalleryPhoto } from '../types'
 import { GALLERY_PHOTOS } from './galleryCatalog.js'
 import { galleryPhotoById } from './galleryPhotos'
-import { galleryMediaSrc, resolvePhotoSrc } from '../lib/galleryResolve'
+import { findGalleryPhotoForTitle } from '../lib/galleryMatch'
+import { galleryMediaSrc } from '../lib/galleryResolve'
 
 const CATALOG = GALLERY_PHOTOS as GalleryPhoto[]
 
@@ -266,47 +267,13 @@ const CITY_PHOTO: Record<string, string> = {
   전주: '/samples/kr-jeonju.jpg',
 }
 
-function lookupTitle(title: string): string | undefined {
-  if (BY_TITLE[title]) return BY_TITLE[title]
-  const stripped = title.replace(/\s*(산책|당일|자전거|찻집|해안)$/u, '').trim()
-  if (stripped && BY_TITLE[stripped]) return BY_TITLE[stripped]
-  return undefined
-}
-
 function cityPhoto(place?: string): string | undefined {
   const city = (place || '').split(/[·,]/)[0].trim()
   const url = (city && CITY_PHOTO[city]) || undefined
   return url ? galleryMediaSrc(url) : undefined
 }
 
-const MEAL_KEYS: { keys: string[]; url: string }[] = [
-  { keys: ['샤오롱바오', '난샹'], url: wm('Xiaolongbao.jpg') },
-  { keys: ['카오야'], url: wm('Peking duck.jpg') },
-  { keys: ['딤섬'], url: wm('Dim sum.jpg') },
-  { keys: ['훠궈', '화궈', '마라'], url: wm('Hot pot.jpg') },
-  { keys: ['양육파', '육협모'], url: wm('Roujiamo.jpg') },
-  { keys: ['마파두부'], url: wm('Mapo tofu.jpg') },
-  { keys: ['단단면'], url: wm('Dan dan noodles.jpg') },
-  { keys: ['과교미선'], url: wm('Crossing-the-bridge noodles.jpg') },
-  { keys: ['해산물', '해물', '생선'], url: wm('Chinese seafood.jpg') },
-  { keys: ['만두'], url: wm('Jiaozi.jpg') },
-  { keys: ['냉면'], url: wm('Naengmyeon.jpg') },
-  { keys: ['맥주'], url: wm('Tsingtao beer.jpg') },
-  { keys: ['와인'], url: wm('Red wine.jpg') },
-  { keys: ['브런치', '카페'], url: wm('Brunch.jpg') },
-  { keys: ['산채', '농가채', '소채', '산차이'], url: wm('Chinese vegetarian dish.jpg') },
-  { keys: ['국수', '수타면', '새우면', '해물면', '면'], url: wm('Chinese noodles.jpg') },
-  { keys: ['훠', '요리', '모둠', '코스', '정식', '석식', '안주'], url: wm('Chinese cuisine.jpg') },
-]
-
-/** 일정표 폴백은 외부(위키미디어) 대신 항상 호스팅되는 /samples 를 쓴다. */
 const HOTEL_PHOTO = '/samples/kr-seoul.jpg'
-const HOTEL_KEYS: { keys: string[]; url: string }[] = [
-  { keys: ['온천'], url: '/samples/kr-gangwon.jpg' },
-  { keys: ['객잔'], url: '/samples/kr-jeonju.jpg' },
-  { keys: ['산장'], url: '/samples/kr-seorak.jpg' },
-  { keys: ['호텔', '마리엇', '샹그릴라', '쉐라톤', '펜인슐라', '하버뷰'], url: HOTEL_PHOTO },
-]
 
 const TRANSPORT_BY_MODE: Record<string, string> = {
   train: '/samples/kr-gyeongju.jpg',
@@ -321,15 +288,6 @@ const TRANSPORT_BY_MODE: Record<string, string> = {
   other: '/samples/kr-nami.jpg',
 }
 
-const TRANSPORT_KEYS: { keys: string[]; url: string }[] = [
-  { keys: ['리무진', '공항'], url: '/samples/kr-jeju.jpg' },
-  { keys: ['기차', 'KTX'], url: '/samples/kr-gyeongju.jpg' },
-  { keys: ['버스', '이동', '복귀'], url: '/samples/kr-gyeonggi.jpg' },
-  { keys: ['페리', '여객'], url: '/samples/kr-udo.jpg' },
-  { keys: ['렌터', '자차'], url: '/samples/kr-jeju.jpg' },
-  { keys: ['도보', '산책'], url: '/samples/kr-heiri.jpg' },
-]
-
 const KIND_FALLBACK: Record<string, string> = {
   meal: '/samples/kr-jeonju.jpg',
   hotel: HOTEL_PHOTO,
@@ -340,18 +298,6 @@ const KIND_FALLBACK: Record<string, string> = {
 
 function isFragileRemote(url: string): boolean {
   return /wikimedia\.org|Special:FilePath/i.test(url)
-}
-
-function hostedOrFallback(url: string | undefined, fallback: string): string {
-  if (url && !isFragileRemote(url)) return url
-  return fallback
-}
-
-function matchKeys(text: string, groups: { keys: string[]; url: string }[]): string | undefined {
-  for (const group of groups) {
-    if (group.keys.some((key) => text.includes(key))) return group.url
-  }
-  return undefined
 }
 
 export const PHOTO_KINDS = ['sight', 'meal', 'hotel', 'transport', 'shopping'] as const
@@ -376,16 +322,6 @@ const SHOPPING_BY_TYPE: Record<string, string> = {
   street: '/samples/kr-heiri.jpg',
 }
 
-const SHOPPING_KEYS: { keys: string[]; url: string }[] = [
-  { keys: ['면세'], url: SHOPPING_BY_TYPE.dutyfree },
-  { keys: ['아울렛', 'outlet'], url: SHOPPING_BY_TYPE.outlet },
-  { keys: ['야시장'], url: SHOPPING_BY_TYPE.nightmarket },
-  { keys: ['마트', '이마트', '홈플러스', '코스트코'], url: SHOPPING_BY_TYPE.supermarket },
-  { keys: ['시장', '동문', '남대문', '광장시장'], url: SHOPPING_BY_TYPE.market },
-  { keys: ['거리', '명동', '홍대', '가로수'], url: SHOPPING_BY_TYPE.street },
-  { keys: ['몰', '쇼핑몰', '백화점', '롯데', '신세계', '현대'], url: SHOPPING_BY_TYPE.mall },
-]
-
 export function resolveItemPhoto(
   item: {
     kind?: string
@@ -396,73 +332,25 @@ export function resolveItemPhoto(
     transportMode?: string
     shoppingType?: string
   },
-  destination?: string,
+  _destination?: string,
   photos?: GalleryPhoto[],
 ): string | undefined {
   const photoId = item.photoId?.trim()
-  const custom = item.photo?.trim()
+  const pool = (photos || CATALOG).filter((entry) => entry.src && !entry.mediaMissing)
   if (photoId) {
-    const row = photos?.find((entry) => entry.id === photoId)
-    if (row?.src && !row.mediaMissing) return galleryMediaSrc(row.src)
-    const fromResolve = resolvePhotoSrc(
-      photoId,
-      (photos || CATALOG).filter((entry) => !entry.mediaMissing),
-      custom && !isFragileRemote(custom) && !/^\/uploads\//i.test(custom) ? custom : undefined,
-    )
-    if (fromResolve) return fromResolve
+    const row = pool.find((entry) => entry.id === photoId)
+    if (row?.src) return galleryMediaSrc(row.src)
     const seed = galleryPhotoById(photoId)
-    if (seed?.src) return galleryMediaSrc(seed.src)
-    // photoId에 URL·업로드 경로가 직접 저장된 경우 (유실된 /uploads 는 제외)
-    if (/^(data:|https?:|\/)/i.test(photoId) && !/^\/uploads\//i.test(photoId)) {
-      return galleryMediaSrc(photoId)
-    }
+    if (seed?.src && !isFragileRemote(seed.src)) return galleryMediaSrc(seed.src)
+    return undefined
   }
-  if (custom && !isFragileRemote(custom) && !/^\/uploads\//i.test(custom)) {
+  const match = findGalleryPhotoForTitle(item.title || '', pool)
+  if (match?.src) return galleryMediaSrc(match.src)
+  const custom = item.photo?.trim()
+  if (custom && !isFragileRemote(custom) && !/^\/uploads\//i.test(custom) && !/\/api\/gallery\//i.test(custom)) {
     return galleryMediaSrc(custom)
   }
-  const title = (item.title || '').trim()
-  const hay = `${title} ${item.place || ''}`
-  if (title) {
-    const exact = lookupTitle(title)
-    if (exact) return exact
-    for (const part of title.split(/[·,]/).map((bit) => bit.trim()).filter(Boolean)) {
-      const found = lookupTitle(part)
-      if (found) return found
-    }
-    for (const [key, url] of Object.entries(BY_TITLE)) {
-      if (title.includes(key)) return url
-    }
-  }
-  if (item.kind === 'meal') {
-    const url = hostedOrFallback(matchKeys(hay, MEAL_KEYS), KIND_FALLBACK.meal)
-    return galleryMediaSrc(url)
-  }
-  if (item.kind === 'hotel') {
-    const url = hostedOrFallback(matchKeys(hay, HOTEL_KEYS), KIND_FALLBACK.hotel)
-    return galleryMediaSrc(url)
-  }
-  if (item.kind === 'transport') {
-    const modePhoto = item.transportMode ? TRANSPORT_BY_MODE[item.transportMode] : undefined
-    const url = hostedOrFallback(
-      matchKeys(hay, TRANSPORT_KEYS) || modePhoto,
-      KIND_FALLBACK.transport,
-    )
-    return galleryMediaSrc(url)
-  }
-  if (item.kind === 'shopping') {
-    const typePhoto = item.shoppingType ? SHOPPING_BY_TYPE[item.shoppingType] : undefined
-    const url = hostedOrFallback(
-      matchKeys(hay, SHOPPING_KEYS) || typePhoto || cityPhoto(destination) || cityPhoto(item.place),
-      KIND_FALLBACK.shopping,
-    )
-    return galleryMediaSrc(url)
-  }
-  return (
-    cityPhoto(destination) ||
-    cityPhoto(item.place) ||
-    cityPhoto(title) ||
-    galleryMediaSrc(KIND_FALLBACK.sight)
-  )
+  return undefined
 }
 
 /** 업로드 파일이 사라졌을 때 일정 카드가 빈칸이 되지 않도록 종류별 안전한 폴백 */

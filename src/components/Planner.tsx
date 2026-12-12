@@ -32,16 +32,13 @@ import { itemActual, itemBudget } from '../lib/tripItem'
 import { rescaleConnectItems } from '../lib/pax'
 import { dateOn, dayCount, formatShort } from '../lib/dates'
 import { resolveDayCity } from '../lib/dayCity'
-import {
-  hasItemPhoto,
-  isUploadMediaSrc,
-  kindPhotoFallback,
-  resolveItemPhoto,
-} from '../data/sightPhotos'
+import { dayLines, syncInflightMeals } from '../lib/itinerary'
+import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
 import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl, type WebShareTarget } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
+import type { TripPrivateInfo } from '../types'
 
 type Props = {
   trip: Trip
@@ -63,6 +60,8 @@ type Props = {
   onViewGuide?: () => void
   onPublish?: () => void
   onUnpublish?: () => void
+  /** 작성자에게만 출국 개인정보를 보여준다 */
+  showPrivateInfo?: boolean
 }
 
 type ItemPreset = {
@@ -217,6 +216,7 @@ export function Planner({
   onViewGuide,
   onPublish,
   onUnpublish,
+  showPrivateInfo = false,
 }: Props) {
   const days = dayCount(trip.startDate, trip.endDate)
   const [day, setDay] = useState(0)
@@ -228,10 +228,19 @@ export function Planner({
   const [importOpen, setImportOpen] = useState(false)
   const [shareHint, setShareHint] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
+  const [privateOpen, setPrivateOpen] = useState(false)
   const [activeShareUrl, setActiveShareUrl] = useState('')
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
+
+  useEffect(() => {
+    if (locked || copyingSample) return
+    const next = syncInflightMeals(trip)
+    if (JSON.stringify(next.items) === JSON.stringify(trip.items)) return
+    if (onPersistTrip) onPersistTrip(next)
+    else onChange(next)
+  }, [copyingSample, locked, onChange, onPersistTrip, trip])
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
 
@@ -285,13 +294,6 @@ export function Planner({
   // 선택한 일차의 체류 도시: 그 날까지 도착한 마지막 항공편 도시, 없으면 여행 목적지
   const dayCity = useMemo(() => resolveDayCity(trip, selected), [trip, selected])
   const dayCityLabel = dayCity.label || trip.destination || ''
-  const dayItems = useMemo(
-    () =>
-      trip.items
-        .filter((item) => item.dayIndex === selected)
-        .sort((a, b) => a.time.localeCompare(b.time)),
-    [trip.items, selected],
-  )
 
   const maxBarActual = Math.max(1, ...Object.values(summary.byKindActual))
   const maxMealActual = Math.max(1, ...Object.values(summary.byMealActual))
@@ -309,13 +311,22 @@ export function Planner({
     onChange(next)
   }
 
-  function setPax(nextAdults: number, nextChildren: number) {
+  function setPax(nextAdults: number, nextChildren: number, nextInfants = trip.infants || 0) {
     if (locked) return
     const adults = Math.max(1, Math.min(99, nextAdults))
     const children = Math.max(0, Math.min(99, nextChildren))
-    if (adults === trip.adults && children === trip.children) return
-    const items = rescaleConnectItems(trip.items, trip.adults, trip.children, adults, children)
-    onChange({ ...trip, adults, children, items })
+    const infants = Math.max(0, Math.min(99, nextInfants))
+    if (adults === trip.adults && children === trip.children && infants === (trip.infants || 0)) return
+    const items = rescaleConnectItems(
+      trip.items,
+      trip.adults,
+      trip.children,
+      adults,
+      children,
+      trip.infants || 0,
+      infants,
+    )
+    onChange({ ...trip, adults, children, infants, items })
   }
 
   function openItem(item: TripItem) {
@@ -327,12 +338,13 @@ export function Planner({
   function saveItem(item: TripItem) {
     if (locked) return
     const exists = trip.items.some((it) => it.id === item.id)
-    const next = {
+    const draft = {
       ...trip,
       items: exists
         ? trip.items.map((it) => (it.id === item.id ? item : it))
         : [...trip.items, item],
     }
+    const next = item.kind === 'flight' || item.kind === 'meal' ? syncInflightMeals(draft) : draft
     onChange(next)
     setEditing(null)
     setPreset(null)
@@ -342,7 +354,9 @@ export function Planner({
 
   function deleteItem(id: string) {
     if (locked) return
-    const next = { ...trip, items: trip.items.filter((it) => it.id !== id) }
+    const removed = trip.items.find((it) => it.id === id)
+    const draft = { ...trip, items: trip.items.filter((it) => it.id !== id) }
+    const next = removed?.kind === 'flight' ? syncInflightMeals(draft) : draft
     onChange(next)
     setEditing(null)
     setPreset(null)
@@ -420,7 +434,18 @@ export function Planner({
                   min={0}
                   max={99}
                   value={trip.children}
-                  onChange={(e) => setPax(trip.adults, Number(e.target.value) || 0)}
+                  onChange={(e) => setPax(trip.adults, Number(e.target.value) || 0, trip.infants || 0)}
+                  disabled={locked}
+                />
+              </label>
+              <label className="field field-pax">
+                <span>유아</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={trip.infants || 0}
+                  onChange={(e) => setPax(trip.adults, trip.children, Number(e.target.value) || 0)}
                   disabled={locked}
                 />
               </label>
@@ -489,6 +514,11 @@ export function Planner({
                 onClick={trip.publishedSampleId ? onUnpublish : onPublish}
               >
                 {trip.publishedSampleId ? '공개 취소' : '추천 일정에 공개'}
+              </button>
+            ) : null}
+            {showPrivateInfo ? (
+              <button className="btn ghost" type="button" onClick={() => setPrivateOpen(true)}>
+                출국 정보
               </button>
             ) : null}
             {user && onViewGuide ? (
@@ -628,28 +658,38 @@ export function Planner({
               ) : null}
             </div>
           ) : null}
-          {dayItems.length === 0 ? null : (
-            dayItems.map((item) => {
+          {dayLines(trip, selected).map((line) => {
+            if (line.type === 'heading') {
+              return (
+                <h3 key={line.key} className="day-section-title">
+                  {line.title}
+                </h3>
+              )
+            }
+            if (line.type === 'placeholder') {
+              return (
+                <button
+                  key={line.key}
+                  type="button"
+                  className="day-placeholder"
+                  disabled={locked}
+                  onClick={() => {
+                    setEditing(null)
+                    setPreset({ kind: 'meal', mealSlot: line.slot })
+                  }}
+                >
+                  {line.time} {line.label} 추가
+                </button>
+              )
+            }
+            const item = line.item
+            return (() => {
               const destination =
                 dayCityLabel || tripDestinationFromTitle(trip.title, '')
-              const fallback = hasItemPhoto(item.kind)
-                ? kindPhotoFallback(item.kind, {
-                    transportMode: item.transportMode,
-                    shoppingType: item.shoppingType,
-                    destination,
-                  })
-                : ''
-              const resolved = hasItemPhoto(item.kind)
+              const photo = hasItemPhoto(item.kind)
                 ? resolveItemPhoto(item, destination, galleryPhotos)
                 : undefined
-              // 업로드 경로가 깨진 경우(재배포 후 파일 유실) 처음부터 안전한 폴백을 쓴다
-              const photo =
-                resolved && isUploadMediaSrc(resolved)
-                  ? resolved
-                  : resolved || (fallback || undefined)
-              const photoFallback =
-                resolved && isUploadMediaSrc(resolved) ? fallback || resolved : fallback || resolved || ''
-              const pictured = Boolean(photo || photoFallback)
+              const pictured = Boolean(photo)
               const copy = (
                 <>
                   <span className={`badge ${item.kind}`}>{badgeText(item)}</span>
@@ -690,7 +730,7 @@ export function Planner({
                 </button>
               )
               return (
-                <div key={item.id} className="item-row">
+                <div key={line.key} className={`item-row day-depth-${line.depth}`}>
                   <div className="item-time">{item.time}</div>
                   <div className="rail">
                     <div className={`dot ${item.kind}`} />
@@ -699,8 +739,8 @@ export function Planner({
                     {body}
                     {pictured ? (
                       <SightThumb
-                        src={photo || photoFallback}
-                        fallbackSrc={photoFallback || photo || ''}
+                        src={photo || ''}
+                        fallbackSrc={photo || ''}
                         label={item.title}
                         onOpen={(src) => setLightbox({ src, title: item.title })}
                       />
@@ -708,8 +748,8 @@ export function Planner({
                   </article>
                 </div>
               )
-            })
-          )}
+            })()
+          })}
         </section>
 
         <aside className="side-col">
@@ -744,6 +784,7 @@ export function Planner({
             <p className="muted budget-meta">
               성인 {trip.adults}
               {trip.children ? ` · 소아 ${trip.children}` : ''}
+              {trip.infants ? ` · 유아 ${trip.infants}` : ''}
               <br />
               1인당 예산 {krw(summary.perPerson)}
               {summary.actualItemCount ? (
@@ -860,10 +901,19 @@ export function Planner({
           <section>
             <div className="kicker">Today’s path</div>
             <h3 style={{ fontFamily: 'var(--serif)', margin: '6px 0 12px' }}>이날 동선</h3>
-            {dayItems.length === 0 ? null : (
-              <div className="route-list">
-                {dayItems.map((item) => (
-                  <div className="route-item" key={item.id}>
+            <div className="route-list">
+              {dayLines(trip, selected).map((line) => {
+                if (line.type === 'heading') {
+                  return (
+                    <div className="kicker" key={line.key}>
+                      {line.title}
+                    </div>
+                  )
+                }
+                if (line.type === 'placeholder') return null
+                const item = line.item
+                return (
+                  <div className={`route-item day-depth-${line.depth}`} key={line.key}>
                     <i style={{ background: KIND_COLOR[item.kind] }} />
                     <div>
                       <b>{item.title}</b>
@@ -873,9 +923,9 @@ export function Planner({
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+                )
+              })}
+            </div>
           </section>
           {onViewGuide ? (
             <section>
@@ -972,6 +1022,16 @@ export function Planner({
           }}
         />
       ) : null}
+      {privateOpen && showPrivateInfo ? (
+        <PrivateInfoModal
+          initial={trip.privateInfo}
+          onClose={() => setPrivateOpen(false)}
+          onSave={(info) => {
+            patch({ privateInfo: info })
+            setPrivateOpen(false)
+          }}
+        />
+      ) : null}
       {shareOpen && user && activeShareUrl ? (
         <div className="modal-back" role="presentation">
           <div className="modal share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
@@ -1064,5 +1124,70 @@ export function Planner({
       ) : null}
     </div>
     </PageShell>
+  )
+}
+
+function PrivateInfoModal({
+  initial,
+  onClose,
+  onSave,
+}: {
+  initial?: TripPrivateInfo
+  onClose: () => void
+  onSave: (info: TripPrivateInfo) => void
+}) {
+  const [info, setInfo] = useState<TripPrivateInfo>({
+    passportName: initial?.passportName || '',
+    passportNo: initial?.passportNo || '',
+    passportExpiry: initial?.passportExpiry || '',
+    birthDate: initial?.birthDate || '',
+    nationality: initial?.nationality || '',
+    emergencyContact: initial?.emergencyContact || '',
+  })
+  return (
+    <div className="modal-back" role="presentation">
+      <form
+        className="modal"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSave(info)
+        }}
+      >
+        <h2>출국 정보</h2>
+        <p className="muted">작성자에게만 보입니다. 추천 일정과 공유 링크에는 포함되지 않습니다.</p>
+        <label className="gallery-write-title">
+          여권 영문 이름
+          <input value={info.passportName} onChange={(e) => setInfo({ ...info, passportName: e.target.value })} />
+        </label>
+        <label className="gallery-write-title">
+          여권 번호
+          <input value={info.passportNo} onChange={(e) => setInfo({ ...info, passportNo: e.target.value })} />
+        </label>
+        <label className="gallery-write-title">
+          여권 만료일
+          <input type="date" value={info.passportExpiry} onChange={(e) => setInfo({ ...info, passportExpiry: e.target.value })} />
+        </label>
+        <label className="gallery-write-title">
+          생년월일
+          <input type="date" value={info.birthDate} onChange={(e) => setInfo({ ...info, birthDate: e.target.value })} />
+        </label>
+        <label className="gallery-write-title">
+          국적
+          <input value={info.nationality} onChange={(e) => setInfo({ ...info, nationality: e.target.value })} />
+        </label>
+        <label className="gallery-write-title">
+          비상연락처
+          <input value={info.emergencyContact} onChange={(e) => setInfo({ ...info, emergencyContact: e.target.value })} />
+        </label>
+        <div className="modal-actions">
+          <button className="btn ghost" type="button" onClick={onClose}>
+            취소
+          </button>
+          <button className="btn" type="submit">
+            저장
+          </button>
+        </div>
+      </form>
+    </div>
   )
 }

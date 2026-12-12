@@ -199,7 +199,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
                   카탈로그
                 </button>
               ) : null}
-              {nav.user ? (
+              {supervisor ? (
                 <button className="btn ghost" type="button" onClick={() => nav.go.galleryWrite()}>
                   사진 올리기
                 </button>

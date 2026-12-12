@@ -33,7 +33,7 @@ type Props = {
 
 const LEGS_CN: { id: FlightLeg; label: string }[] = [
   { id: 'outbound', label: '출국' },
-  { id: 'transfer', label: '환승' },
+  { id: 'transfer', label: '도시 이동' },
   { id: 'return', label: '귀국' },
 ]
 
@@ -54,7 +54,7 @@ const COPY: Record<
   },
   transfer: {
     dateLabel: '타는 날',
-    results: '환승 시간표',
+    results: '도시 이동 시간표',
     fromLabel: '출발',
     toLabel: '도착',
   },

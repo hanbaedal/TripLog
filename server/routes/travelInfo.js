@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import crypto from 'node:crypto'
-import { GalleryPhoto, TravelInfo, TravelSpot } from '../models.js'
+import { GalleryPhoto, TaxonomyOption, TravelInfo, TravelSpot } from '../models.js'
 import { requireUser, isSupervisorUser } from '../auth.js'
 import { TRAVEL_INFO_CATALOG } from '../../src/data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../../src/data/travelSpotCatalog.js'
@@ -20,8 +20,13 @@ function infoMarket(infoId) {
   return String(infoId || '').startsWith('info-kr-') ? 'kr' : 'cn'
 }
 
+function marketOf(doc) {
+  if (doc?.market === 'kr' || doc?.market === 'cn') return doc.market
+  return infoMarket(doc?.infoId)
+}
+
 function toInfo(doc) {
-  const market = infoMarket(doc.infoId)
+  const market = marketOf(doc)
   return {
     id: doc.infoId,
     place: doc.place,
@@ -39,7 +44,7 @@ function toInfo(doc) {
   }
 }
 
-function toSpot(doc) {
+function toSpot(doc, market) {
   return {
     id: doc.spotId,
     cityId: doc.cityId,
@@ -57,7 +62,7 @@ function toSpot(doc) {
     src: doc.src || '',
     sort: doc.sort,
     catalog: Boolean(doc.catalog),
-    market: infoMarket(doc.cityId),
+    market: market === 'kr' || market === 'cn' ? market : infoMarket(doc.cityId),
     ownerId: doc.ownerId ? String(doc.ownerId) : undefined,
     ownerName: doc.ownerName || '',
     at: doc.at?.toISOString?.() ?? new Date().toISOString(),
@@ -84,7 +89,12 @@ async function upsertInfoRow(row) {
   await TravelInfo.updateOne(
     { infoId: row.id },
     {
-      $set: { place: row.place, title: row.title, spotCount: row.spotCount },
+      $set: {
+        place: row.place,
+        title: row.title,
+        spotCount: row.spotCount,
+        market: row.market === 'kr' || String(row.id || '').startsWith('info-kr-') ? 'kr' : 'cn',
+      },
       $setOnInsert: {
         infoId: row.id,
         body: row.body,
@@ -150,6 +160,28 @@ export async function seedTravelInfo() {
   for (const row of KR_SUBWAY_SPOT_CATALOG) {
     await upsertSpotRow(row)
   }
+  await relocatePocheon()
+}
+
+async function relocatePocheon() {
+  await TravelInfo.updateMany(
+    {
+      catalog: { $ne: true },
+      $or: [{ title: /^포천/ }, { place: /^포천/ }],
+    },
+    { $set: { market: 'kr' } },
+  )
+  const cities = await TaxonomyOption.find({ kind: 'city', market: 'cn', label: /^포천/ })
+  for (const city of cities) {
+    const nextSlug = city.slug.startsWith('kr-') ? city.slug : `kr-${city.slug}`
+    const clash = await TaxonomyOption.findOne({ market: 'kr', kind: 'city', slug: nextSlug })
+    if (clash) continue
+    const oldSlug = city.slug
+    city.market = 'kr'
+    city.slug = nextSlug
+    await city.save()
+    await GalleryPhoto.updateMany({ city: oldSlug }, { $set: { city: nextSlug } })
+  }
 }
 
 travelInfoRouter.get('/', async (_req, res) => {
@@ -166,7 +198,8 @@ travelInfoRouter.post('/spots/enrich', requireUser, async (req, res) => {
     res.status(400).json({ error: '이름과 도시가 필요합니다.' })
     return
   }
-  if (infoMarket(cityId) !== 'cn') {
+  const city = await TravelInfo.findOne({ infoId: cityId }).select('infoId market')
+  if (marketOf(city || { infoId: cityId }) !== 'cn') {
     res.status(400).json({ error: '중국 여행지 관광지만 자동 번역·주소를 지원합니다.' })
     return
   }
@@ -216,8 +249,10 @@ travelInfoRouter.post('/spots/enrich-catalog', requireUser, async (req, res) => 
 })
 
 travelInfoRouter.get('/:cityId/spots', async (req, res) => {
+  const city = await TravelInfo.findOne({ infoId: req.params.cityId }).select('infoId market')
+  const market = marketOf(city || { infoId: req.params.cityId })
   const rows = await TravelSpot.find({ cityId: req.params.cityId }).sort({ sort: 1, at: -1 })
-  res.json({ spots: rows.map(toSpot) })
+  res.json({ spots: rows.map((row) => toSpot(row, market)) })
 })
 
 travelInfoRouter.post('/:cityId/spots', requireUser, async (req, res) => {
@@ -248,7 +283,8 @@ travelInfoRouter.post('/:cityId/spots', requireUser, async (req, res) => {
     ownerName: req.user.name,
     at: new Date(),
   })
-  res.json({ spot: toSpot(doc) })
+  const city = await TravelInfo.findOne({ infoId: cityId }).select('infoId market')
+  res.json({ spot: toSpot(doc, marketOf(city || { infoId: cityId })) })
 })
 
 travelInfoRouter.put('/spots/:id', requireUser, async (req, res) => {
@@ -307,6 +343,7 @@ travelInfoRouter.post('/', requireUser, async (req, res) => {
     src: photo.src,
     sort: Number(req.body?.sort) || 80,
     catalog: false,
+    market: req.body?.market === 'kr' ? 'kr' : 'cn',
     ownerId: req.user._id,
     ownerName: req.user.name,
     at: new Date(),
@@ -334,6 +371,7 @@ travelInfoRouter.put('/:id', requireUser, async (req, res) => {
   doc.photoId = photo.photoId
   doc.src = photo.src
   if (req.body?.sort != null) doc.sort = Number(req.body.sort) || doc.sort
+  if (req.body?.market === 'kr' || req.body?.market === 'cn') doc.market = req.body.market
   await doc.save()
   res.json({ item: toInfo(doc) })
 })

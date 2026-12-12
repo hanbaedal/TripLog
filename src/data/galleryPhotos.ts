@@ -74,7 +74,7 @@ export function mergeGallery(userPhotos: GalleryPhoto[]): GalleryPhoto[] {
   if (userPhotos.length) {
     for (const row of userPhotos) {
       const enriched = enrichGalleryPhoto(row)
-      if (!hasDisplayableGallerySrc(enriched)) continue
+      if (!hasDisplayableGallerySrc(enriched) && !enriched.mediaMissing) continue
       const seed = CATALOG_BY_ID.get(enriched.id)
       byId.set(enriched.id, seed ? { ...seed, ...enriched, src: enriched.src } : enriched)
     }

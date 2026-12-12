@@ -147,7 +147,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
   const days = dayCount(trip.startDate, trip.endDate)
   const nights = days - 1
   const summary = summarize(trip)
-  const peopleText = `성인 ${trip.adults}명${trip.children ? ` · 소아 ${trip.children}명` : ''} · 총 ${summary.people}명`
+  const peopleText = `성인 ${trip.adults}명${trip.children ? ` · 소아 ${trip.children}명` : ''}${trip.infants ? ` · 유아 ${trip.infants}명` : ''} · 총 ${summary.people}명`
 
   const overview: string[] = [
     `${trip.destination || '여행지'} ${nights}박 ${days}일 일정입니다. ${peopleText}`,

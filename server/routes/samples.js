@@ -5,6 +5,13 @@ import { SAMPLE_CATALOG } from '../../src/data/sampleCatalog.js'
 
 export const samplesRouter = Router()
 
+function publicTrip(trip) {
+  if (!trip || typeof trip !== 'object') return trip
+  const copy = { ...trip }
+  delete copy.privateInfo
+  return copy
+}
+
 function toSample(doc) {
   return {
     id: doc.sampleId,
@@ -13,7 +20,7 @@ function toSample(doc) {
     place: doc.place,
     title: doc.title,
     destination: doc.destination,
-    trip: doc.trip,
+    trip: publicTrip(doc.trip),
     ownerId: doc.ownerId || undefined,
     ownerName: doc.ownerName || undefined,
     sourceTripId: doc.sourceTripId || undefined,
@@ -89,7 +96,7 @@ function payload(body, fallbackId, user) {
     place,
     title: String(body.title || trip.title || place).trim(),
     destination: String(body.destination || trip.destination || place).trim(),
-    trip,
+    trip: publicTrip(trip),
     ownerId,
     ownerName: String(body.ownerName || user?.name || '').trim(),
     sourceTripId: String(body.sourceTripId || trip.id || '').trim(),

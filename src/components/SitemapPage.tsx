@@ -9,13 +9,14 @@ type SitemapGroup = {
 }
 
 const GROUPS: SitemapGroup[] = [
-  { title: '여행', tone: 'travel', ids: ['samples', 'trips'] },
-  { title: '정보', tone: 'info', ids: ['subway', 'info', 'gallery'] },
-  { title: '커뮤니티', tone: 'community', ids: ['board', 'inquiry', 'manual'] },
+  { title: '여행', tone: 'travel', ids: ['samples', 'trips', 'info'] },
+  { title: '정보', tone: 'info', ids: ['subway', 'gallery'] },
+  { title: '커뮤니티', tone: 'community', ids: ['board', 'inquiry'] },
   {
     title: '관리',
     tone: 'admin',
     ids: [
+      'manual',
       'catalog',
       'taxonomyCity',
       'taxonomyCategory',
@@ -81,13 +82,15 @@ export function SitemapPage(nav: SiteNav) {
               <h3>내 계정</h3>
               <div className="sitemap-card-links">
                 {isSupervisor(nav.user) ? (
-                  <button className="sitemap-link" type="button" onClick={() => nav.go.catalog()}>
-                    카탈로그
-                  </button>
+                  <>
+                    <button className="sitemap-link" type="button" onClick={() => nav.go.catalog()}>
+                      카탈로그
+                    </button>
+                    <button className="sitemap-link" type="button" onClick={() => nav.go.galleryWrite()}>
+                      갤러리 등록
+                    </button>
+                  </>
                 ) : null}
-                <button className="sitemap-link" type="button" onClick={() => nav.go.galleryWrite()}>
-                  갤러리 등록
-                </button>
                 <button className="sitemap-link" type="button" onClick={nav.go.profile}>
                   내정보수정
                 </button>

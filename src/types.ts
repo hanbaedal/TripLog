@@ -33,6 +33,21 @@ export type FlightFields = {
   arriveTerminal?: string
   flightNo?: string
   airline?: string
+  departDate?: string
+  arriveDate?: string
+  /** 출국·귀국·여행 중 도시 이동 */
+  journey?: 'outbound' | 'return' | 'city'
+  /** 직항·경유(같은 편명)·환승(다른 편명) */
+  journeyKind?: 'direct' | 'layover' | 'connection'
+}
+
+export type TripPrivateInfo = {
+  passportName: string
+  passportNo: string
+  passportExpiry: string
+  birthDate: string
+  nationality: string
+  emergencyContact: string
 }
 
 export type TripItem = {
@@ -67,6 +82,9 @@ export type Trip = {
   endDate: string
   adults: number
   children: number
+  infants?: number
+  /** 작성자만 보는 출국 정보. 추천 일정·공유 링크에는 넣지 않는다. */
+  privateInfo?: TripPrivateInfo
   items: TripItem[]
   market?: Market
   updatedAt?: string

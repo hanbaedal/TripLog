@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { saveGalleryPhoto } from '../lib/community'
-import { resolvePhotoSrc } from '../lib/galleryResolve'
 import { isSupervisor } from '../lib/auth'
 import { GalleryPhotoForm, photoToFormValues, type PhotoFormValues } from './GalleryPhotoForm'
 import type { GalleryPhoto, Market, User } from '../types'
@@ -16,7 +15,7 @@ type Props = {
   onSaved: () => void
 }
 
-export function GalleryEditModal({ photo, photos, user, market, catalogMode = false, onClose, onSaved }: Props) {
+export function GalleryEditModal({ photo, user, market, catalogMode = false, onClose, onSaved }: Props) {
   const supervisor = isSupervisor(user)
   const [form, setForm] = useState<PhotoFormValues>(() => photoToFormValues(photo))
   const [busy, setBusy] = useState(false)
@@ -31,11 +30,7 @@ export function GalleryEditModal({ photo, photos, user, market, catalogMode = fa
     setBusy(true)
     setError('')
     try {
-      const src = form.pendingSrc?.trim() || resolvePhotoSrc(form.photoId, photos)
-      if (!src) {
-        setError('갤러리에서 사진을 선택해 주세요.')
-        return
-      }
+      const src = form.pendingSrc?.trim() || ''
       await saveGalleryPhoto({
         id: photo.id,
         title: form.title.trim(),

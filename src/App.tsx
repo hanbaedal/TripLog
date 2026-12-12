@@ -11,6 +11,7 @@ import { InquiryPage } from './components/InquiryPage'
 import { UserManualPage } from './components/UserManualPage'
 import { Landing } from './components/Landing'
 import { Planner } from './components/Planner'
+import { TripSetupWizard } from './components/TripSetupWizard'
 import { SampleGallery } from './components/SampleGallery'
 import { SitemapPage } from './components/SitemapPage'
 import { TaxonomyAdminPage } from './components/TaxonomyAdminPage'
@@ -67,6 +68,7 @@ export default function App() {
   const [trips, setTrips] = useState<Trip[]>([])
   const [trip, setTrip] = useState<Trip>(() => emptyTrip())
   const [authOpen, setAuthOpen] = useState(false)
+  const [setupOpen, setSetupOpen] = useState(false)
   const [sampleEditId, setSampleEditId] = useState<string | null>(
     () => (bootRoute?.view === 'planner' ? bootRoute.sampleEditId ?? null : null),
   )
@@ -321,13 +323,13 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!routeReady) return
     if ((view === 'trips' || view === 'profile') && !user) setView('home')
-    if (view === 'galleryWrite' && !user) setView('home')
-    if (view === 'catalog' && (!user || !isSupervisor(user))) setView('home')
-    if (view === 'usersAdmin' && (!user || !isSupervisor(user))) setView('home')
-    if (view === 'visitStats' && (!user || !isSupervisor(user))) setView('home')
-    if (isTaxonomyAdminView(view) && (!user || !isSupervisor(user))) setView('home')
-  }, [view, user])
+    if ((view === 'gallery' || view === 'galleryWrite' || view === 'catalog') && !isSupervisor(user)) setView('home')
+    if (view === 'usersAdmin' && !isSupervisor(user)) setView('home')
+    if (view === 'visitStats' && !isSupervisor(user)) setView('home')
+    if (isTaxonomyAdminView(view) && !isSupervisor(user)) setView('home')
+  }, [routeReady, user, view])
 
   useEffect(() => {
     if (view === 'visitStats') return
@@ -553,7 +555,7 @@ export default function App() {
       askAuth('newTrip')
       return
     }
-    openPlanner(emptyForMarket())
+    setSetupOpen(true)
   }
 
   async function saveSampleCopy(actor: User | null = user) {
@@ -581,7 +583,7 @@ export default function App() {
     setAuthOpen(false)
     setTrips(onlyPersonalTrips(await purgeSampleCopies(await listTrips())))
     if (intent === 'newTrip') {
-      openPlanner(emptyTrip())
+      setSetupOpen(true)
       return
     }
     if (intent === 'trips') {
@@ -785,7 +787,7 @@ export default function App() {
       {view === 'profile' && user ? (
         <ProfilePage {...nav} onSaved={setUser} />
       ) : null}
-      {view === 'gallery' ? (
+      {view === 'gallery' && isSupervisor(user) ? (
         <GalleryPage {...nav} focusId={galleryFocus} returnToHome={galleryReturnTo === 'home'} />
       ) : null}
       {view === 'catalog' && user && isSupervisor(user) ? (
@@ -796,7 +798,7 @@ export default function App() {
           onEditClose={clearGalleryEdit}
         />
       ) : null}
-      {view === 'galleryWrite' && user ? (
+      {view === 'galleryWrite' && isSupervisor(user) ? (
         <GalleryWritePage
           pageMode="upload"
           {...nav}
@@ -848,10 +850,21 @@ export default function App() {
           }
           onPublish={user && !samplePreview && !sampleEditId ? () => void publishTrip(trip) : undefined}
           onUnpublish={user && !samplePreview && !sampleEditId ? () => void unpublishTrip(trip) : undefined}
+          showPrivateInfo={Boolean(user && !samplePreview && !sampleEditId)}
         />
       ) : null}
       {view === 'guide' && user && guideTrip ? (
         <Guidebook {...nav} trip={guideTrip} onBack={() => setView('planner')} />
+      ) : null}
+      {setupOpen && user ? (
+        <TripSetupWizard
+          market={market}
+          onClose={() => setSetupOpen(false)}
+          onDone={(next) => {
+            setSetupOpen(false)
+            openPlanner(next)
+          }}
+        />
       ) : null}
       {authOpen ? (
         <AuthModal

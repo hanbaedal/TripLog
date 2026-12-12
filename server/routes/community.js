@@ -33,9 +33,7 @@ function toPhoto(doc) {
 }
 
 function canManageGallery(user, doc) {
-  if (!doc) return false
-  if (doc.catalog) return isSupervisor(user)
-  return canManageOwned(user, doc.ownerId)
+  return Boolean(doc) && isSupervisor(user)
 }
 
 function toComment(row) {
@@ -88,18 +86,23 @@ function isSupervisor(user) {
 
 export const galleryRouter = Router()
 
+function isGalleryMediaAlias(src) {
+  return /\/api\/gallery\/[^/?#]+\/media\/?$/i.test(String(src || '').trim())
+}
+
 galleryRouter.get('/', async (_req, res) => {
   const rows = await GalleryPhoto.find().sort({ at: 1 })
   const photos = []
   for (const doc of rows) {
     const photo = toPhoto(doc)
-    if (!photo.src?.trim()) continue
-    // /uploads 경로만 있고 실제 파일이 없으면 목록에서 깨진 썸네일 대신 표시 가능하게 표시
-    if (isStoredUploadUrl(doc.src)) {
-      const media = await readGalleryMedia(doc)
-      photo.mediaMissing = !media
-    } else {
+    const stored = String(doc.src || '').trim()
+    if (!stored) continue
+    if (isDataUrl(stored) || /^(https?:|\/samples\/)/i.test(stored)) {
       photo.mediaMissing = false
+    } else if (isStoredUploadUrl(stored)) {
+      photo.mediaMissing = !(await readGalleryMedia(doc))
+    } else {
+      photo.mediaMissing = true
     }
     photos.push(photo)
   }
@@ -125,7 +128,7 @@ galleryRouter.get('/:id/media', async (req, res) => {
   }
 })
 
-galleryRouter.post('/', requireUser, async (req, res) => {
+galleryRouter.post('/', requireSupervisor, async (req, res) => {
   const title = String(req.body?.title || '').trim()
   const src = String(req.body?.src || '').trim()
   const meta = parseGalleryMeta(req.body)
@@ -168,12 +171,12 @@ galleryRouter.post('/', requireUser, async (req, res) => {
   res.json({ photo: toPhoto(doc) })
 })
 
-galleryRouter.put('/:id', requireUser, async (req, res) => {
+galleryRouter.put('/:id', requireSupervisor, async (req, res) => {
   const title = String(req.body?.title || '').trim()
   const src = String(req.body?.src || '').trim()
   const meta = parseGalleryMeta(req.body)
-  if (!title || !src) {
-    res.status(400).json({ error: '제목과 사진이 필요합니다.' })
+  if (!title) {
+    res.status(400).json({ error: '제목이 필요합니다.' })
     return
   }
   if (!req.body?.city || !req.body?.category) {
@@ -189,12 +192,18 @@ galleryRouter.put('/:id', requireUser, async (req, res) => {
     res.status(404).json({ error: '사진을 찾지 못했습니다.' })
     return
   }
-  let storedSrc
-  try {
-    storedSrc = await resolveGallerySrc(doc.photoId, src, doc.src)
-  } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : '사진을 저장하지 못했습니다.' })
+  if (!src && !String(doc.src || '').trim()) {
+    res.status(400).json({ error: '사진이 필요합니다.' })
     return
+  }
+  let storedSrc = doc.src
+  if (src && !isGalleryMediaAlias(src)) {
+    try {
+      storedSrc = await resolveGallerySrc(doc.photoId, src, doc.src)
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : '사진을 저장하지 못했습니다.' })
+      return
+    }
   }
   doc.title = title
   doc.src = storedSrc
@@ -212,7 +221,7 @@ galleryRouter.put('/:id', requireUser, async (req, res) => {
   res.json({ photo: toPhoto(doc) })
 })
 
-galleryRouter.delete('/:id', requireUser, async (req, res) => {
+galleryRouter.delete('/:id', requireSupervisor, async (req, res) => {
   const doc = await GalleryPhoto.findOne({ photoId: req.params.id })
   if (!doc || !canManageGallery(req.user, doc)) {
     res.status(404).json({ error: '사진을 찾지 못했습니다.' })
@@ -365,7 +374,7 @@ inquiryRouter.get('/', optionalUser, async (req, res) => {
   res.json({ inquiries: rows.map(toInquiry) })
 })
 
-inquiryRouter.post('/', optionalUser, async (req, res) => {
+inquiryRouter.post('/', requireUser, async (req, res) => {
   const name = String(req.user?.name || req.body?.name || '').trim()
   const email = String(req.user?.email || req.body?.email || '').trim()
   const message = String(req.body?.message || '').trim()

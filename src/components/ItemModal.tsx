@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { FormEvent } from 'react'
 import type {
+  GalleryPhoto,
   ItemKind,
   MealSlot,
   ShoppingType,
@@ -14,6 +15,7 @@ import { ImagePicker } from './ImagePicker'
 import { TimeStepper } from './TimeStepper'
 import { SIGHT_TYPES } from '../data/galleryTaxonomy.js'
 import { buildGalleryFilter } from '../lib/galleryFilter'
+import { findGalleryPhotoForTitle } from '../lib/galleryMatch'
 import { loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import { KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, SHOPPING_TYPES, TRANSPORT_LABEL } from '../lib/costs'
@@ -155,6 +157,8 @@ export function ItemModal({
   )
   const [photoId, setPhotoId] = useState(initial?.photoId ?? '')
   const [photoSrc, setPhotoSrc] = useState(initial?.photo ?? '')
+  const [photoManual, setPhotoManual] = useState(Boolean(initial?.photoId))
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const [budgetCost, setBudgetCost] = useState(() =>
     initial ? String(itemBudget(initial) || '') : '',
   )
@@ -173,6 +177,19 @@ export function ItemModal({
       if (bundle.sightTypes.length) setSightTypes(bundle.sightTypes)
     })
   }, [tripMarket])
+
+  useEffect(() => {
+    void loadGalleryPhotos().then(setGalleryPhotos)
+  }, [])
+
+  useEffect(() => {
+    const canPhoto =
+      kind === 'sight' || kind === 'meal' || kind === 'hotel' || kind === 'transport' || kind === 'shopping'
+    if (!canPhoto || photoManual) return
+    const match = findGalleryPhotoForTitle(title, galleryPhotos)
+    setPhotoId(match?.id || '')
+    setPhotoSrc('')
+  }, [galleryPhotos, kind, photoManual, title])
 
   const galleryPickFilter = useMemo(
     () =>
@@ -222,6 +239,7 @@ export function ItemModal({
 
   function applyTourBusPick(pick: TourBusPick) {
     setTitle(pick.title)
+    setPhotoManual(false)
     setTime(pick.time)
     setPlace(pick.place)
     setNote(pick.note)
@@ -284,8 +302,9 @@ export function ItemModal({
       kind === 'hotel' ||
       kind === 'transport' ||
       kind === 'shopping'
-    const nextPhotoId = canPhoto ? photoId.trim() || undefined : undefined
-    let nextPhoto = canPhoto ? photoSrc.trim() || undefined : undefined
+    const matched = canPhoto && !photoManual ? findGalleryPhotoForTitle(trimmed, galleryPhotos) : undefined
+    const nextPhotoId = canPhoto ? (photoManual ? photoId.trim() || undefined : matched?.id) : undefined
+    let nextPhoto = canPhoto && photoManual ? photoSrc.trim() || undefined : undefined
     if (nextPhotoId) {
       try {
         const rows = await loadGalleryPhotos()
@@ -500,7 +519,10 @@ export function ItemModal({
                 제목
                 <input
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value)
+                    setPhotoManual(false)
+                  }}
                   placeholder={
                     kind === 'hotel'
                       ? '예: 난바 오리엔탈 호텔'
@@ -595,6 +617,7 @@ export function ItemModal({
                 allowUpload={false}
                 linkHint="새 사진은 갤러리 → 사진 올리기에서 먼저 등록한 뒤, 여기서 갤러리에서 선택하세요."
                 onChange={(id, pending) => {
+                  setPhotoManual(true)
                   setPhotoId(id)
                   if (pending?.src) {
                     setPhotoSrc(pending.src)

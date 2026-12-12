@@ -1,5 +1,6 @@
 import type { FlightOffer, HotelOffer, Trip, TripItem } from '../../types'
 import { addDays, dayCount, dayIndexOn } from '../dates'
+import { syncInflightMeals } from '../itinerary'
 import { uid } from '../id'
 import { withItemBudget } from '../tripItem'
 
@@ -18,21 +19,29 @@ export function ensureDate(trip: Trip, date: string): { trip: Trip; dayIndex: nu
   return { trip: next, dayIndex: dayIndexOn(next.startDate, date) }
 }
 
-function paxCost(unit: number, adults: number, children: number): number {
-  return unit * adults + Math.round(unit * 0.75) * children
+function paxCost(unit: number, adults: number, children: number, infants = 0): number {
+  return unit * adults + Math.round(unit * 0.75) * children + Math.round(unit * 0.1) * infants
 }
 
 export function attachFlight(trip: Trip, offer: FlightOffer): Trip {
-  const placed = ensureDate(trip, offer.date)
+  const arriveDate = addDays(offer.date, offer.plusDay || 0)
+  const placed = ensureDate(ensureDate(trip, offer.date).trip, arriveDate)
   let next = placed.trip
+  const departDay = dayIndexOn(next.startDate, offer.date)
   const koreaBound = offer.to === 'ICN' || offer.to === 'GMP'
   if (!next.destination && !koreaBound) next = { ...next, destination: offer.toCity }
   if (next.title === '새로운 여행' && !koreaBound) next = { ...next, title: `${offer.toCity} 여행` }
 
+  const journey =
+    offer.to === 'ICN' || offer.to === 'GMP'
+      ? 'return'
+      : offer.from === 'ICN' || offer.from === 'GMP'
+        ? 'outbound'
+        : 'city'
   const item: TripItem = {
     id: uid('flight'),
-    dayIndex: placed.dayIndex,
-    time: koreaBound ? offer.arrive : offer.depart,
+    dayIndex: departDay,
+    time: offer.depart,
     kind: 'flight',
     title: `${offer.airlineCode}${offer.flightNo} ${offer.fromCity} → ${offer.toCity}`,
     subtitle: offer.airline,
@@ -52,12 +61,18 @@ export function attachFlight(trip: Trip, offer: FlightOffer): Trip {
       arriveTerminal: koreaBound ? offer.terminal || undefined : undefined,
       flightNo: `${offer.airlineCode}${offer.flightNo}`,
       airline: offer.airline,
+      departDate: offer.date,
+      arriveDate: addDays(offer.date, offer.plusDay || 0),
+      journey,
     },
   }
-  return {
+  return syncInflightMeals({
     ...next,
-    items: [...next.items, withItemBudget(item, paxCost(offer.price, trip.adults, trip.children))],
-  }
+    items: [
+      ...next.items,
+      withItemBudget(item, paxCost(offer.price, trip.adults, trip.children, trip.infants || 0)),
+    ],
+  })
 }
 
 export function attachHotel(

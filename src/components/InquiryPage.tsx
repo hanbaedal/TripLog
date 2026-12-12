@@ -90,6 +90,7 @@ export function InquiryPage(nav: SiteNav) {
         <div className="section-head">
           <h2>문의사항</h2>
         </div>
+        {nav.user ? (
         <form className="board-form" onSubmit={(e) => void submit(e)}>
           {nav.user ? null : (
             <>
@@ -104,6 +105,9 @@ export function InquiryPage(nav: SiteNav) {
           {done ? <p className="muted">접수했습니다.</p> : null}
           {error ? <p className="muted">{error}</p> : null}
         </form>
+        ) : (
+          <p className="muted board-readonly-note">문의는 로그인 후 보낼 수 있습니다.</p>
+        )}
 
         <div className="board-list">
           {rows.map((row) => (
