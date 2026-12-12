@@ -36,6 +36,7 @@ export type AppRoute = {
   galleryEditId?: string
   sampleEditId?: string
   previewSampleId?: string
+  shareId?: string
 }
 
 function isAppView(value: string): value is AppView {
@@ -57,6 +58,7 @@ export function readAppRoute(search = window.location.search): AppRoute | null {
     galleryEditId: params.get('edit') || undefined,
     sampleEditId: params.get('sample') || undefined,
     previewSampleId: params.get('fromSample') || undefined,
+    shareId: params.get('share') || undefined,
   }
 }
 
@@ -70,6 +72,7 @@ export type AppRouteInput = {
   galleryEditId?: string | null
   sampleEditId?: string | null
   previewSampleId?: string | null
+  shareId?: string | null
 }
 
 export function buildAppRouteQuery(input: AppRouteInput): string {
@@ -91,6 +94,7 @@ export function buildAppRouteQuery(input: AppRouteInput): string {
   if (input.view === 'planner') {
     if (input.sampleEditId) params.set('sample', input.sampleEditId)
     if (input.previewSampleId) params.set('fromSample', input.previewSampleId)
+    if (input.shareId) params.set('share', input.shareId)
   }
 
   return params.toString()

@@ -1,8 +1,24 @@
+import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { Sample, Trip } from '../models.js'
 import { requireUser } from '../auth.js'
 
 export const tripsRouter = Router()
+
+tripsRouter.get('/shared/:shareId', async (req, res) => {
+  const shareId = String(req.params.shareId || '').trim()
+  if (!shareId) {
+    res.status(400).json({ error: '공유 주소가 필요합니다.' })
+    return
+  }
+  const doc = await Trip.findOne({ shareId })
+  if (!doc) {
+    res.status(404).json({ error: '공유된 여행을 찾지 못했습니다.' })
+    return
+  }
+  res.json({ trip: toTrip(doc) })
+})
+
 tripsRouter.use(requireUser)
 
 function toTrip(doc) {
@@ -17,6 +33,7 @@ function toTrip(doc) {
     items: doc.items || [],
     savedByUser: typeof doc.savedByUser === 'boolean' ? doc.savedByUser : undefined,
     publishedSampleId: doc.publishedSampleId || undefined,
+    shareId: doc.shareId || undefined,
     market: doc.market === 'kr' ? 'kr' : 'cn',
     updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
   }
@@ -25,6 +42,19 @@ function toTrip(doc) {
 tripsRouter.get('/', async (req, res) => {
   const rows = await Trip.find({ ownerId: req.user._id }).sort({ updatedAt: -1 })
   res.json({ trips: rows.map(toTrip) })
+})
+
+tripsRouter.post('/:id/share', async (req, res) => {
+  const doc = await Trip.findOne({ ownerId: req.user._id, tripId: req.params.id })
+  if (!doc) {
+    res.status(404).json({ error: '여행을 먼저 저장해 주세요.' })
+    return
+  }
+  if (!doc.shareId) {
+    doc.shareId = `share-${randomUUID()}`
+    await doc.save()
+  }
+  res.json({ shareId: doc.shareId, trip: toTrip(doc) })
 })
 
 tripsRouter.put('/:id', async (req, res) => {

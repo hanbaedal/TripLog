@@ -38,7 +38,7 @@ import {
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
 import { trackVisit } from './lib/visits'
-import { deleteTrip, filterTripsByMarket, listTrips, onlyPersonalTrips, purgeSampleCopies, upsertTrip } from './lib/trips'
+import { createTripShare, deleteTrip, filterTripsByMarket, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, upsertTrip } from './lib/trips'
 import { readMarket, writeMarket } from './lib/market'
 import type { AppView, SiteNav } from './lib/siteNav'
 import { isTaxonomyAdminView, taxonomyViewToKind } from './lib/siteNav'
@@ -71,7 +71,10 @@ export default function App() {
     () => (bootRoute?.view === 'planner' ? bootRoute.sampleEditId ?? null : null),
   )
   const [editingSample, setEditingSample] = useState<SampleRecord | null>(null)
-  const [samplePreview, setSamplePreview] = useState(() => Boolean(bootRoute?.previewSampleId))
+  const [samplePreview, setSamplePreview] = useState(() =>
+    Boolean(bootRoute?.previewSampleId || bootRoute?.shareId),
+  )
+  const [previewShareId, setPreviewShareId] = useState<string | null>(() => bootRoute?.shareId ?? null)
   const [routeReady, setRouteReady] = useState(false)
   const [previewSampleId, setPreviewSampleId] = useState<string | null>(
     () => bootRoute?.previewSampleId ?? null,
@@ -129,6 +132,7 @@ export default function App() {
       sampleEditId: view === 'planner' && sampleEditId ? sampleEditId : undefined,
       previewSampleId:
         view === 'planner' && samplePreview && previewSampleId ? previewSampleId : undefined,
+      shareId: view === 'planner' && samplePreview && previewShareId ? previewShareId : undefined,
     }
   }, [
     view,
@@ -141,6 +145,7 @@ export default function App() {
     sampleEditId,
     samplePreview,
     previewSampleId,
+    previewShareId,
   ])
 
   useEffect(() => {
@@ -220,6 +225,22 @@ export default function App() {
             writeMarket(route.market)
           }
           previewRestored = true
+        }
+      } else if (route?.shareId) {
+        try {
+          const shared = await loadSharedTrip(route.shareId)
+          setPreviewShareId(route.shareId)
+          setPreviewSampleId(null)
+          setSamplePreview(true)
+          setTrip({ ...shared, savedByUser: false })
+          setView('planner')
+          if (route.market) {
+            setMarketState(route.market)
+            writeMarket(route.market)
+          }
+          previewRestored = true
+        } catch {
+          previewRestored = false
         }
       }
 
@@ -482,6 +503,7 @@ export default function App() {
     setEditingSample(null)
     setSamplePreview(mode === 'preview')
     setPreviewSampleId(mode === 'preview' ? fromSampleId ?? null : null)
+    setPreviewShareId(null)
     setTripDirty(false)
     setGuideHint('')
     setSaveStatus('idle')
@@ -798,6 +820,16 @@ export default function App() {
           ownTrips={trips}
           copyingSample={samplePreview && !sampleEditId}
           previewSampleId={samplePreview && !sampleEditId ? previewSampleId : null}
+          onPrepareTripShare={
+            user && !samplePreview && !sampleEditId
+              ? async () => {
+                  const saved = trip.savedByUser ? trip : await upsertTrip({ ...trip, savedByUser: true, market: trip.market || market })
+                  const shared = saved.shareId ? saved : await createTripShare(saved.id)
+                  setTrip((cur) => (cur.id === shared.id ? { ...cur, shareId: shared.shareId } : cur))
+                  return shared.shareId || ''
+                }
+              : undefined
+          }
           saveStatus={saveStatus}
           onChange={handleTripChange}
           onPersistTrip={

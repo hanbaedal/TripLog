@@ -8,6 +8,14 @@ export function sampleShareUrl(sampleId: string, market: 'kr' | 'cn'): string {
   return `${window.location.origin}/?${params.toString()}`
 }
 
+export function tripShareUrl(shareId: string, market: 'kr' | 'cn'): string {
+  const params = new URLSearchParams()
+  params.set('p', 'planner')
+  params.set('m', market)
+  params.set('share', shareId)
+  return `${window.location.origin}/?${params.toString()}`
+}
+
 export async function copyShareUrl(url: string): Promise<void> {
   await navigator.clipboard.writeText(url)
 }

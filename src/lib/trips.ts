@@ -29,6 +29,18 @@ export async function listTrips(): Promise<Trip[]> {
   return data.trips || []
 }
 
+export async function createTripShare(tripId: string): Promise<Trip> {
+  const data = await api<{ trip: Trip }>(`/trips/${encodeURIComponent(tripId)}/share`, {
+    method: 'POST',
+  })
+  return data.trip
+}
+
+export async function loadSharedTrip(shareId: string): Promise<Trip> {
+  const data = await api<{ trip: Trip }>(`/trips/shared/${encodeURIComponent(shareId)}`)
+  return data.trip
+}
+
 export async function upsertTrip(trip: Trip): Promise<Trip> {
   const list = onlyPersonalTrips(await listTrips())
   const duplicate = findMatchingTrip(list, trip)

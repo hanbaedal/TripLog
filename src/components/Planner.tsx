@@ -40,7 +40,7 @@ import {
 } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
-import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, type WebShareTarget } from '../lib/share'
+import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl, type WebShareTarget } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 
 type Props = {
@@ -51,6 +51,7 @@ type Props = {
   copyingSample?: boolean
   /** 추천 일정 미리보기일 때 공유 링크에 넣을 샘플 아이디 */
   previewSampleId?: string | null
+  onPrepareTripShare?: () => Promise<string>
   saveStatus?: 'idle' | 'saving' | 'saved' | 'error'
   onChange: (trip: Trip) => void
   /** 일정 항목 저장 직 여행 DB에 바로 반영할 때 */
@@ -203,6 +204,7 @@ export function Planner({
   ownTrips = [],
   copyingSample,
   previewSampleId = null,
+  onPrepareTripShare,
   saveStatus = 'idle',
   onChange,
   onPersistTrip,
@@ -224,6 +226,7 @@ export function Planner({
   const [importOpen, setImportOpen] = useState(false)
   const [shareHint, setShareHint] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
+  const [activeShareUrl, setActiveShareUrl] = useState('')
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
@@ -423,7 +426,34 @@ export function Planner({
           </div>
           <div className="planner-actions">
             {user && copyingSample && previewSampleId ? (
-              <button className="btn ghost" type="button" onClick={() => setShareOpen(true)}>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  setActiveShareUrl(sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn'))
+                  setShareOpen(true)
+                }}
+              >
+                공유
+              </button>
+            ) : null}
+            {user && !copyingSample && onPrepareTripShare ? (
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  void onPrepareTripShare()
+                    .then((shareId) => {
+                      if (!shareId) throw new Error('공유 링크를 만들지 못했습니다.')
+                      setActiveShareUrl(tripShareUrl(shareId, trip.market === 'kr' ? 'kr' : 'cn'))
+                      setShareOpen(true)
+                    })
+                    .catch((err) => {
+                      setShareHint(err instanceof Error ? err.message : '공유 링크를 만들지 못했습니다.')
+                      window.setTimeout(() => setShareHint(''), 3000)
+                    })
+                }}
+              >
                 공유
               </button>
             ) : null}
@@ -936,10 +966,10 @@ export function Planner({
           }}
         />
       ) : null}
-      {shareOpen && user && previewSampleId ? (
+      {shareOpen && user && activeShareUrl ? (
         <div className="modal-back" role="presentation">
           <div className="modal share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
-            <h2 id="share-sheet-title">추천 일정 공유</h2>
+            <h2 id="share-sheet-title">일정 공유</h2>
             <p className="muted">
               {trip.title || trip.destination} · {trip.startDate} – {trip.endDate}
             </p>
@@ -948,7 +978,7 @@ export function Planner({
                 className="btn"
                 type="button"
                 onClick={() => {
-                  const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                  const url = activeShareUrl
                   void shareToKakao({
                     title: trip.title || '추천 일정',
                     text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
@@ -982,7 +1012,7 @@ export function Planner({
                   className="btn ghost"
                   type="button"
                   onClick={() => {
-                    const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                    const url = activeShareUrl
                     openWebShare(target, {
                       title: trip.title || '추천 일정',
                       text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
@@ -998,7 +1028,7 @@ export function Planner({
                 className="btn ghost"
                 type="button"
                 onClick={() => {
-                  const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                  const url = activeShareUrl
                   void copyShareUrl(url).then(() => {
                     setShareHint('링크를 복사했습니다.')
                     setShareOpen(false)

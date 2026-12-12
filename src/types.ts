@@ -72,6 +72,7 @@ export type Trip = {
   updatedAt?: string
   savedByUser?: boolean
   publishedSampleId?: string
+  shareId?: string
 }
 
 export type SampleRecord = {

@@ -50,6 +50,25 @@ async function previewFor(req) {
     image: absoluteUrl(origin, '/brand/apple-touch-icon.png'),
     url: `${origin}${req.originalUrl || '/'}`,
   }
+  const shareId = String(req.query?.share || '').trim()
+  if (!sampleId && shareId) {
+    const { Trip } = await import('../models.js')
+    const shared = await Trip.findOne({ shareId }).lean()
+    if (!shared) return fallback
+    const start = shared.startDate || ''
+    const end = shared.endDate || ''
+    const title = `${shared.title || shared.destination || '여행 일정'} — 해수의 여행일지`
+    const description = [shared.destination, start && end ? `${start} – ${end}` : '']
+      .filter(Boolean)
+      .join(' · ')
+    const url = `${origin}/?p=planner&m=${market}&share=${encodeURIComponent(shareId)}`
+    return {
+      title,
+      description: description || DEFAULT_DESCRIPTION,
+      image: absoluteUrl(origin, await coverSrc({ sampleId: '', market: shared.market, trip: shared })),
+      url,
+    }
+  }
   if (!sampleId) return fallback
   const sample = await Sample.findOne({ sampleId }).lean()
   if (!sample) return fallback
