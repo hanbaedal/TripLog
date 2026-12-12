@@ -202,6 +202,10 @@ export type TravelInfo = {
 export type TravelSpot = {
   id: string
   cityId: string
+  /** 국내 관광지가 속한 권역. 권역 페이지는 이 값으로 관광지를 모은다. */
+  provinceId?: string
+  /** 관광지가 걸친 도시. 없으면 cityId만 쓴다. */
+  cityIds?: string[]
   name: string
   nameZh?: string
   addressZh?: string

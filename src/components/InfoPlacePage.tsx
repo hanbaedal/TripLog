@@ -112,12 +112,12 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
       nav.market,
     )
     const spotPhotoId = spot.photoId || cityPhotoId
-    const spotPhoto = isSubwayGuide ? resolvePhotoSrc(spotPhotoId, photos, spot.src) : ''
+    const spotPhoto = resolvePhotoSrc(spotPhotoId, photos, spot.src)
     const access = isSubwayGuide ? subwayAccessLabel(spot) : ''
 
     return (
-      <article className={`travel-card${isSubwayGuide && spotPhoto ? '' : ' travel-card-text'}`} key={spot.id}>
-        {isSubwayGuide && spotPhoto ? <img src={spotPhoto} alt="" /> : null}
+      <article className={`travel-card${spotPhoto ? '' : ' travel-card-text'}`} key={spot.id}>
+        {spotPhoto ? <img src={spotPhoto} alt="" /> : null}
         <div className="travel-card-body">
           <h3>{formatSpotLabel(spot, nav.market)}</h3>
           {access ? <p className="subway-access">{access}</p> : null}

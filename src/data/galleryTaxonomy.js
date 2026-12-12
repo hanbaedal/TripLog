@@ -119,6 +119,10 @@ export function citySlugFromPlace(place) {
     if (!bit || seen.has(bit)) continue
     seen.add(bit)
     if (CITY_BY_LABEL[bit]) return CITY_BY_LABEL[bit]
+    const cityHit = [...GALLERY_CITIES, ...KR_GALLERY_CITIES]
+      .filter((row) => bit.includes(row.label))
+      .sort((a, b) => b.label.length - a.label.length)[0]
+    if (cityHit) return cityHit.slug
     if (CITY_LEGACY[bit]) return CITY_LEGACY[bit]
     if (GALLERY_CITIES.some((row) => row.slug === bit)) return bit
     if (KR_GALLERY_CITIES.some((row) => row.slug === bit)) return bit

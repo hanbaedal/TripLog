@@ -1,6 +1,8 @@
 /** 한국관광100선(2025·2026) 권역별 — 문화체육관광부·한국관광공사 */
 
+import { KR_ATTRACTION_CITIES, krCityInfoId } from './krAttractionCities.js'
 import { KR_GALLERY_PHOTOS } from './krGalleryCatalog.js'
+import { KR_TRAVEL_SPOT_CATALOG } from './krTravelSpotCatalog.js'
 
 function gallerySrc(photoId) {
   return KR_GALLERY_PHOTOS.find((row) => row.id === photoId)?.src || ''
@@ -92,3 +94,30 @@ export const KR_TRAVEL_INFO_CATALOG = [
     spotCount: 6,
   },
 ]
+
+function cityCover(slug) {
+  const spot = KR_TRAVEL_SPOT_CATALOG.find((row) => row.cityIds?.includes(krCityInfoId(slug)) || row.cityId === krCityInfoId(slug))
+  return {
+    photoId: spot?.photoId || spot?.id || slug,
+    src: spot?.id ? `/samples/spots/${spot.id}.jpg` : gallerySrc(slug),
+  }
+}
+
+export const KR_CITY_TRAVEL_INFO = KR_ATTRACTION_CITIES.map((city, index) => {
+  const names = KR_TRAVEL_SPOT_CATALOG.filter((row) => row.cityIds?.includes(krCityInfoId(city.slug))).map((row) => row.name)
+  const cover = cityCover(city.slug)
+  return {
+    id: krCityInfoId(city.slug),
+    market: 'kr',
+    place: city.provinceLabel,
+    title: city.label,
+    body: `${city.provinceLabel} ${city.label} 관광지입니다. ${names.slice(0, 3).join(' · ')}`,
+    photoId: cover.photoId,
+    src: cover.src,
+    catalog: true,
+    sort: 20 + index,
+    spotCount: names.length,
+  }
+})
+
+KR_TRAVEL_INFO_CATALOG.push(...KR_CITY_TRAVEL_INFO)

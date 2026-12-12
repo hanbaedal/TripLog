@@ -3,6 +3,7 @@ import { invalidateGalleryCache } from './galleryResolve'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../data/travelSpotCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
+import { spotBelongsToPlace } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_SPOT_CATALOG } from '../data/krTravelSpotCatalog.js'
 import { KR_SUBWAY_SPOT_CATALOG } from '../data/krSubwayTravelCatalog.js'
 import type { BoardPost, GalleryPhoto, Inquiry, Market, TravelInfo, TravelSpot, User } from '../types'
@@ -24,7 +25,7 @@ function catalogSpots(cityId: string): TravelSpot[] {
     .filter((row) => row.cityId === cityId)
     .map((row) => ({ ...row, market: 'cn' as const, catalog: true }))
   const kr = (KR_TRAVEL_SPOT_CATALOG as TravelSpot[])
-    .filter((row) => row.cityId === cityId)
+    .filter((row) => spotBelongsToPlace(row, cityId))
     .map((row) => ({ ...row, catalog: true }))
   const subway = (KR_SUBWAY_SPOT_CATALOG as TravelSpot[])
     .filter((row) => row.cityId === cityId)
@@ -72,10 +73,16 @@ function rememberGuestInquiry(id: string) {
 }
 
 export async function listGallery(market?: Market): Promise<GalleryPhoto[]> {
-  const data = await api<{ photos: GalleryPhoto[] }>('/gallery')
-  const rows = mergeGallery(data.photos || [])
-  if (!market) return rows
-  return rows.filter((row) => galleryPhotoMarket(row) === market)
+  try {
+    const data = await api<{ photos: GalleryPhoto[] }>('/gallery')
+    const rows = mergeGallery(data.photos || [])
+    if (!market) return rows
+    return rows.filter((row) => galleryPhotoMarket(row) === market)
+  } catch {
+    const rows = mergeGallery([])
+    if (!market) return rows
+    return rows.filter((row) => galleryPhotoMarket(row) === market)
+  }
 }
 
 export async function saveGalleryPhoto(photo: GalleryPhoto): Promise<GalleryPhoto> {

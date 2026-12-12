@@ -1,3 +1,5 @@
+import { KR_ATTRACTION_CITIES } from './krAttractionCities.js'
+
 /** 국내 갤러리 — /public/samples 자체 호스팅 (중국 갤러리와 동일 방식) */
 
 function sampleSrc(id) {
@@ -36,4 +38,5 @@ export const KR_GALLERY_CITIES = [
   { slug: 'kr-gyeongsang', label: '경상' },
   { slug: 'kr-jeolla', label: '전라' },
   { slug: 'kr-jeju', label: '제주' },
+  ...KR_ATTRACTION_CITIES.map((row) => ({ slug: row.slug, label: row.label })),
 ]

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { PageShell } from './PageShell'
 import { ImagePicker } from './ImagePicker'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
+import { KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
 import { travelInfoMarket } from '../lib/market'
 import { cityGalleryId } from '../data/galleryCatalog.js'
@@ -38,6 +39,11 @@ export function InfoPage(nav: SiteNav) {
         .filter((row) => travelInfoMarket(row) === nav.market && row.id !== 'info-kr-subway')
         .sort((a, b) => (a.title || a.place).localeCompare(b.title || b.place, 'ko')),
     [items, nav.market],
+  )
+  const provinceIds = useMemo(() => new Set(KR_PROVINCE_INFO.map((row) => row.id)), [])
+  const cityIds = useMemo(
+    () => new Set(cards.filter((row) => row.catalog && row.market === 'kr' && !provinceIds.has(row.id)).map((row) => row.id)),
+    [cards, provinceIds],
   )
 
   const uploadMeta = useMemo((): GalleryUploadMeta | undefined => {
@@ -128,6 +134,47 @@ export function InfoPage(nav: SiteNav) {
     if (editing?.id === id) reset()
   }
 
+  function renderCard(item: TravelInfo) {
+    return (
+      <article className="travel-card" key={item.id}>
+        <button type="button" className="travel-card-open" onClick={() => nav.go.infoPlace(item.id)}>
+          <img src={resolvePhotoSrc(item.photoId || cityGalleryId(item.id), photos, item.src)} alt="" />
+          <div className="travel-card-body">
+            <p className="kicker">{item.place}</p>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            {item.spotCount ? <p className="muted">한국관광100선 {item.spotCount}곳</p> : null}
+          </div>
+        </button>
+        {item.ownerName && !item.catalog ? <p className="muted travel-card-meta">{item.ownerName}</p> : null}
+        {canEditTravelInfo(item, nav.user) ? (
+          <div className="nav-actions travel-card-actions">
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                startEdit(item)
+              }}
+            >
+              수정
+            </button>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                void remove(item.id)
+              }}
+            >
+              삭제
+            </button>
+          </div>
+        ) : null}
+      </article>
+    )
+  }
+
   return (
     <PageShell {...nav}>
       <section className="wrap section">
@@ -185,46 +232,33 @@ export function InfoPage(nav: SiteNav) {
           </form>
         ) : null}
 
-        <div className="travel-cards">
-          {cards.map((item) => (
-            <article className="travel-card" key={item.id}>
-              <button type="button" className="travel-card-open" onClick={() => nav.go.infoPlace(item.id)}>
-                <img src={resolvePhotoSrc(item.photoId || cityGalleryId(item.id), photos, item.src)} alt="" />
-                <div className="travel-card-body">
-                  <p className="kicker">{item.place}</p>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                  {item.spotCount ? <p className="muted">한국관광100선 {item.spotCount}곳</p> : null}
-                </div>
-              </button>
-              {item.ownerName && !item.catalog ? <p className="muted travel-card-meta">{item.ownerName}</p> : null}
-              {canEditTravelInfo(item, nav.user) ? (
-                <div className="nav-actions travel-card-actions">
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      startEdit(item)
-                    }}
-                  >
-                    수정
-                  </button>
-                  <button
-                    className="btn ghost"
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      void remove(item.id)
-                    }}
-                  >
-                    삭제
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
+        {nav.market === 'kr' ? (
+          <>
+            {KR_PROVINCE_INFO.map((province) => {
+              const provinceCard = cards.find((row) => row.id === province.id)
+              const cities = cards
+                .filter((row) => cityIds.has(row.id) && row.place === province.label)
+                .sort((a, b) => a.title.localeCompare(b.title, 'ko'))
+              return (
+                <section className="travel-region" key={province.id}>
+                  <h3>{province.label}</h3>
+                  <div className="travel-cards">
+                    {provinceCard ? renderCard(provinceCard) : null}
+                    {cities.map((item) => renderCard(item))}
+                  </div>
+                </section>
+              )
+            })}
+            {cards.some((row) => !row.catalog) ? (
+              <section className="travel-region">
+                <h3>직접 등록</h3>
+                <div className="travel-cards">{cards.filter((row) => !row.catalog).map((item) => renderCard(item))}</div>
+              </section>
+            ) : null}
+          </>
+        ) : (
+          <div className="travel-cards">{cards.map((item) => renderCard(item))}</div>
+        )}
       </section>
     </PageShell>
   )

@@ -1,6 +1,7 @@
 import type { GalleryPhoto, Market } from '../types'
 import { galleryMediaSrc } from '../lib/galleryResolve'
 import { GALLERY_PHOTOS } from './galleryCatalog.js'
+import { KR_ATTRACTION_CITIES } from './krAttractionCities.js'
 import { KR_GALLERY_CITIES } from './krGalleryCatalog.js'
 
 const BY_PLACE: Record<string, string> = {
@@ -63,6 +64,7 @@ const KR_FALLBACK: Record<string, string> = {
   'kr-gyeongsang': '/samples/kr-gyeongsang.jpg',
   'kr-jeolla': '/samples/kr-jeolla.jpg',
   'kr-jeju': '/samples/kr-jeju.jpg',
+  ...Object.fromEntries(KR_ATTRACTION_CITIES.map((row) => [row.slug, `/samples/${row.province}.jpg`])),
 }
 
 const CATALOG = GALLERY_PHOTOS as GalleryPhoto[]
