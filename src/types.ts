@@ -104,6 +104,8 @@ export type Trip = {
   coverPhotoId?: string
   /** 여행 중 참고사항. 줄마다 번호가 붙는다. */
   notes?: string
+  /** 국내 새 여행에서 먼저 고른 교통편 */
+  setupTransport?: 'car' | 'subway' | 'bus' | 'train' | 'flight'
 }
 
 export type SampleRecord = {

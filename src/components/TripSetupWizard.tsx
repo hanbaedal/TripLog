@@ -5,10 +5,15 @@ import { KR_GALLERY_CITIES } from '../data/krGalleryCatalog.js'
 import { addDays, todayIso } from '../lib/dates'
 import {
   applyFlightSetup,
+  applyGroundSetup,
   flightDraftsFromTrip,
+  groundLegsFromTrip,
+  SETUP_TRANSPORT_LABEL,
+  type GroundLeg,
   type JourneyRole,
   type LayoverStop,
   type SegmentDraft,
+  type SetupTransport,
 } from '../lib/itinerary'
 import type { SiteNav } from '../lib/siteNav'
 import type { Market, Trip, TripPrivateInfo, User } from '../types'
@@ -27,7 +32,9 @@ type Props = {
   onDone: (trip: Trip) => void
 }
 
-type Panel = 'title' | 'cover' | 'outbound' | 'inbound' | 'passport' | 'notes' | null
+type Panel = 'transport' | 'title' | 'cover' | 'outbound' | 'inbound' | 'passport' | 'notes' | null
+
+const SETUP_TRANSPORTS: SetupTransport[] = ['car', 'subway', 'bus', 'train', 'flight']
 type RouteKind = 'round' | 'multi'
 
 const EMPTY_PRIVATE: TripPrivateInfo = {
@@ -72,9 +79,10 @@ function blankLayover(row: SegmentDraft, market: Market): LayoverStop {
   }
 }
 
-function airportChoices(): CityOption[] {
+function airportChoices(market: Market): CityOption[] {
   const seen = new Set<string>()
-  return [...AIRPORTS, ...DOMESTIC_AIRPORTS]
+  const list = market === 'kr' ? DOMESTIC_AIRPORTS : [...AIRPORTS, ...DOMESTIC_AIRPORTS]
+  return list
     .filter((airport) => {
       if (seen.has(airport.code)) return false
       seen.add(airport.code)
@@ -251,7 +259,7 @@ function FlightCard({
           <span>출발 도시</span>
           <CityChoice
             value={row.fromCode}
-            options={airportChoices()}
+            options={airportChoices(market)}
             onChange={(fromCode) => onChange({ ...row, fromCode })}
           />
         </label>
@@ -264,7 +272,7 @@ function FlightCard({
           <span>도착 도시</span>
           <CityChoice
             value={row.toCode}
-            options={airportChoices()}
+            options={airportChoices(market)}
             onChange={(toCode) => onChange({ ...row, toCode })}
           />
         </label>
@@ -280,7 +288,7 @@ function FlightCard({
             <span>경유 공항</span>
             <CityChoice
               value={stop.code}
-              options={airportChoices()}
+              options={airportChoices(market)}
               onChange={(code) =>
                 onChange({
                   ...row,
@@ -347,9 +355,11 @@ function FlightCard({
         </div>
       ))}
       <div className="flight-card-actions">
-        <button className="btn ghost" type="button" onClick={() => onChange({ ...row, layovers: [...row.layovers, blankLayover(row, market)] })}>
-          경유 추가
-        </button>
+        {market === 'kr' ? null : (
+          <button className="btn ghost" type="button" onClick={() => onChange({ ...row, layovers: [...row.layovers, blankLayover(row, market)] })}>
+            경유 추가
+          </button>
+        )}
         {onRemove ? (
           <button className="btn ghost" type="button" onClick={onRemove}>
             구간 삭제
@@ -360,26 +370,119 @@ function FlightCard({
   )
 }
 
+function GroundModal({
+  title,
+  leg,
+  cities,
+  minDate,
+  onChange,
+  onClose,
+}: {
+  title: string
+  leg: GroundLeg
+  cities: CityOption[]
+  minDate?: string
+  onChange: (next: GroundLeg) => void
+  onClose: () => void
+}) {
+  return (
+    <div className="modal-back setup-layer" role="presentation">
+      <div className="modal trip-setup" role="dialog" aria-modal="true">
+        <h2>{title}</h2>
+        <div className="ground-leg">
+          <label className="flight-field">
+            <span>출발 도시</span>
+            <CityChoice value={leg.from} options={cities} onChange={(from) => onChange({ ...leg, from })} />
+          </label>
+          <label className="flight-field">
+            <span>출발 날짜</span>
+            <input
+              type="date"
+              min={minDate}
+              value={leg.departDate}
+              onChange={(e) => onChange({ ...leg, departDate: e.target.value })}
+            />
+          </label>
+          <TimeField label="출발 시간" value={leg.departTime} onChange={(departTime) => onChange({ ...leg, departTime })} />
+          <label className="flight-field">
+            <span>도착 도시</span>
+            <CityChoice value={leg.to} options={cities} onChange={(to) => onChange({ ...leg, to })} />
+          </label>
+          <label className="flight-field">
+            <span>도착 날짜</span>
+            <input
+              type="date"
+              min={leg.departDate || minDate}
+              value={leg.arriveDate}
+              onChange={(e) => onChange({ ...leg, arriveDate: e.target.value })}
+            />
+          </label>
+          <TimeField label="도착 시간" value={leg.arriveTime} onChange={(arriveTime) => onChange({ ...leg, arriveTime })} />
+        </div>
+        <div className="modal-actions">
+          <button className="btn" type="button" onClick={onClose}>
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose, onDone }: Props) {
   const initial = trip ? flightDraftsFromTrip(trip) : { outbound: [], inbound: [] }
+  const groundInitial = trip ? groundLegsFromTrip(trip) : { outbound: null, inbound: null }
+  const kr = market === 'kr'
+  const homeCode = kr ? 'GMP' : 'ICN'
+  const awayCode = kr ? 'CJU' : 'PVG'
   const [panel, setPanel] = useState<Panel>(null)
   const [title, setTitle] = useState(trip?.title && trip.title !== '새로운 여행' ? trip.title : '')
   const [draftTitle, setDraftTitle] = useState(title)
   const [coverPhotoId, setCoverPhotoId] = useState(trip?.coverPhotoId || '')
   const [coverCity, setCoverCity] = useState<string | null>(null)
+  const [setupTransport, setSetupTransport] = useState<SetupTransport | ''>(() => {
+    if (!kr) return 'flight'
+    if (trip?.setupTransport) return trip.setupTransport
+    if (initial.outbound.length) return 'flight'
+    const mode = trip?.items.find((item) => item.kind === 'transport' && (item.note === '출발' || item.note === '귀가'))?.transportMode
+    if (mode === 'rentalcar') return 'car'
+    if (mode === 'subway' || mode === 'bus' || mode === 'train') return mode
+    return ''
+  })
   const [outbound, setOutbound] = useState<SegmentDraft[]>(
-    initial.outbound.length ? initial.outbound : [blankSegment(todayIso())],
+    initial.outbound.length ? initial.outbound : [blankSegment(todayIso(), homeCode, awayCode)],
   )
   const [inbound, setInbound] = useState<SegmentDraft[]>(() => {
-    const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso())]
-    const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), 'PVG', 'ICN')]
-    return alignInbound(start, back, inferRouteKind(start, back))
+    const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso(), homeCode, awayCode)]
+    const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), awayCode, homeCode)]
+    return alignInbound(start, back, kr ? 'round' : inferRouteKind(start, back))
   })
   const [routeKind, setRouteKind] = useState<RouteKind>(() => {
+    if (kr) return 'round'
     const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso())]
     const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), 'PVG', 'ICN')]
     return inferRouteKind(start, back)
   })
+  const [groundOut, setGroundOut] = useState<GroundLeg>(
+    groundInitial.outbound || {
+      from: '서울',
+      to: '제주',
+      departDate: todayIso(),
+      departTime: '09:00',
+      arriveDate: todayIso(),
+      arriveTime: '12:00',
+    },
+  )
+  const [groundIn, setGroundIn] = useState<GroundLeg>(
+    groundInitial.inbound || {
+      from: '제주',
+      to: '서울',
+      departDate: addDays(todayIso(), 3),
+      departTime: '14:00',
+      arriveDate: addDays(todayIso(), 3),
+      arriveTime: '17:00',
+    },
+  )
   const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(trip?.privateInfo || { ...EMPTY_PRIVATE })
   const [notes, setNotes] = useState(trip?.notes || '')
   const [error, setError] = useState('')
@@ -387,7 +490,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     const list = market === 'kr' ? KR_GALLERY_CITIES : GALLERY_CITIES
     return [...list].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
   }, [market])
-  const photoCity = coverCity ?? coverCityFor(market, outbound)
+  const photoCity =
+    coverCity ??
+    (kr && setupTransport && setupTransport !== 'flight'
+      ? citySlugFromPlace(groundOut.to) || 'kr-seoul'
+      : coverCityFor(market, outbound))
 
   function validate(list: SegmentDraft[], label: string): string {
     if (!list.length) return `${label} 항공을 입력해 주세요.`
@@ -407,17 +514,68 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     return ''
   }
 
+  function alignGround(nextOut: GroundLeg, nextIn: GroundLeg): GroundLeg {
+    const end = nextOut.arriveDate || nextOut.departDate
+    const tentative = end ? addDays(end, 3) : nextIn.departDate
+    const tooEarly = !nextIn.departDate || (end && nextIn.departDate <= end)
+    return {
+      ...nextIn,
+      from: nextOut.to || nextIn.from,
+      to: nextOut.from || nextIn.to,
+      departDate: tooEarly ? tentative : nextIn.departDate,
+      arriveDate: tooEarly || !nextIn.arriveDate || (end && nextIn.arriveDate <= end) ? (tooEarly ? tentative : nextIn.arriveDate) : nextIn.arriveDate,
+    }
+  }
+
   function finish() {
+    if (kr && !setupTransport) {
+      setError('교통편을 선택해 주세요.')
+      return
+    }
     if (!title.trim()) {
       setError('여행 이름을 입력해 주세요.')
       return
     }
-    const outboundError = validate(outbound, '출국')
+    if (kr && setupTransport && setupTransport !== 'flight') {
+      const legs = [
+        ['가는 편', groundOut],
+        ['오는 편', groundIn],
+      ] as const
+      for (const [label, leg] of legs) {
+        if (!leg.from.trim() || !leg.to.trim() || leg.from.trim() === leg.to.trim()) {
+          setError(`${label} 출발·도착 도시를 확인해 주세요.`)
+          return
+        }
+        if (!leg.departDate || !leg.arriveDate) {
+          setError(`${label} 날짜를 입력해 주세요.`)
+          return
+        }
+        if (`${leg.arriveDate}T${leg.arriveTime}` < `${leg.departDate}T${leg.departTime}`) {
+          setError(`${label} 도착이 출발보다 빠릅니다.`)
+          return
+        }
+      }
+      onDone(
+        applyGroundSetup(trip || null, {
+          market: 'kr',
+          title,
+          coverPhotoId,
+          mode: setupTransport,
+          outbound: groundOut,
+          inbound: groundIn,
+          notes,
+        }),
+      )
+      return
+    }
+    const outLabel = kr ? '출발' : '출국'
+    const inLabel = kr ? '귀가' : '입국'
+    const outboundError = validate(kr ? outbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : outbound, outLabel)
     if (outboundError) {
       setError(outboundError)
       return
     }
-    const inboundError = validate(inbound, '입국')
+    const inboundError = validate(kr ? inbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : inbound, inLabel)
     if (inboundError) {
       setError(inboundError)
       return
@@ -427,10 +585,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         market: trip?.market || market,
         title,
         coverPhotoId,
-        outbound,
-        inbound,
-        privateInfo,
+        outbound: kr ? outbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : outbound,
+        inbound: kr ? inbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : inbound,
+        privateInfo: kr ? trip?.privateInfo : privateInfo,
         notes,
+        setupTransport: kr ? 'flight' : trip?.setupTransport,
       }),
     )
   }
@@ -480,38 +639,64 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     setInbound((current) => alignInbound(next, current, routeKind))
   }
 
-  const rows: { id: Panel; label: string; done: string }[] = [
-    { id: 'title', label: '여행 이름', done: title.trim() || '입력' },
-    { id: 'cover', label: '여행 대표 이미지', done: coverPhotoId ? '등록됨' : '입력' },
-    { id: 'outbound', label: '출국 항공', done: outbound[0]?.flightNo.trim() || '입력' },
-    { id: 'inbound', label: '입국 항공', done: inbound[0]?.flightNo.trim() || '입력' },
-    { id: 'passport', label: '출국 정보', done: hasPrivate(privateInfo) ? '등록됨' : '입력' },
-    { id: 'notes', label: '참고사항', done: notes.trim() ? '등록됨' : '입력' },
-  ]
+  const groundReady = Boolean(groundOut.from && groundOut.to && groundIn.from && groundIn.to)
+  const rows: { id: Panel; label: string; done: string }[] = kr
+    ? [
+        { id: 'transport', label: '교통편', done: setupTransport ? SETUP_TRANSPORT_LABEL[setupTransport] : '선택' },
+        { id: 'title', label: '여행 이름', done: title.trim() || '입력' },
+        { id: 'cover', label: '여행 대표 이미지', done: coverPhotoId ? '등록됨' : '입력' },
+        ...(setupTransport === 'flight'
+          ? [
+              { id: 'outbound' as const, label: '출발 항공', done: outbound[0]?.flightNo.trim() || '입력' },
+              { id: 'inbound' as const, label: '귀가 항공', done: inbound[0]?.flightNo.trim() || '입력' },
+            ]
+          : setupTransport
+            ? [
+                { id: 'outbound' as const, label: '가는 편', done: groundReady ? `${groundOut.from} → ${groundOut.to}` : '입력' },
+                { id: 'inbound' as const, label: '오는 편', done: groundReady ? `${groundIn.from} → ${groundIn.to}` : '입력' },
+              ]
+            : []),
+        { id: 'notes', label: '참고사항', done: notes.trim() ? '등록됨' : '입력' },
+      ]
+    : [
+        { id: 'title', label: '여행 이름', done: title.trim() || '입력' },
+        { id: 'cover', label: '여행 대표 이미지', done: coverPhotoId ? '등록됨' : '입력' },
+        { id: 'outbound', label: '출국 항공', done: outbound[0]?.flightNo.trim() || '입력' },
+        { id: 'inbound', label: '입국 항공', done: inbound[0]?.flightNo.trim() || '입력' },
+        { id: 'passport', label: '출국 정보', done: hasPrivate(privateInfo) ? '등록됨' : '입력' },
+        { id: 'notes', label: '참고사항', done: notes.trim() ? '등록됨' : '입력' },
+      ]
 
   function flightModal(role: 'outbound' | 'inbound') {
     const list = role === 'outbound' ? outbound : inbound
     const setList = role === 'outbound' ? setOutbound : setInbound
-    const label = role === 'outbound' ? '출국' : '입국'
+    const label = kr ? (role === 'outbound' ? '출발' : '귀가') : role === 'outbound' ? '출국' : '입국'
+    const shown = kr ? list.slice(0, 1) : list
     return (
       <div className="modal-back setup-layer" role="presentation">
         <div className="modal trip-setup" role="dialog" aria-modal="true">
           <h2>{label} 항공</h2>
-          <div className="flight-route" role="group" aria-label="여정">
-            <button className={routeKind === 'round' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('round')}>
-              왕복
-            </button>
-            <button className={routeKind === 'multi' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('multi')}>
-              다구간
-            </button>
-          </div>
-          <p className="muted flight-route-note">
-            {routeKind === 'round'
-              ? '구간을 추가하지 않으면 직항으로 둡니다. 입국 출발 도시는 출국이 마지막으로 도착한 도시입니다.'
-              : '구간을 추가해 여러 도시를 잇습니다. 입국 도시는 출국과 달라도 됩니다.'}
-          </p>
+          {kr ? (
+            <p className="muted flight-route-note">국내 항공은 직항 왕복입니다. 귀가 출발 도시는 출발 항공의 도착 도시입니다.</p>
+          ) : (
+            <>
+              <div className="flight-route" role="group" aria-label="여정">
+                <button className={routeKind === 'round' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('round')}>
+                  왕복
+                </button>
+                <button className={routeKind === 'multi' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('multi')}>
+                  다구간
+                </button>
+              </div>
+              <p className="muted flight-route-note">
+                {routeKind === 'round'
+                  ? '구간을 추가하지 않으면 직항으로 둡니다. 입국 출발 도시는 출국이 마지막으로 도착한 도시입니다.'
+                  : '구간을 추가해 여러 도시를 잇습니다. 입국 도시는 출국과 달라도 됩니다.'}
+              </p>
+            </>
+          )}
           <div className="flight-board">
-            {list.map((row, index) => (
+            {shown.map((row, index) => (
               <FlightCard
                 key={`${role}-${index}`}
                 role={role === 'outbound' ? 'outbound' : 'return'}
@@ -526,9 +711,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                 onRemove={index > 0 ? () => setList(list.filter((_, i) => i !== index)) : undefined}
               />
             ))}
-            <button className="btn ghost" type="button" onClick={() => addSegment(list, setList, role)}>
-              구간 추가
-            </button>
+            {kr ? null : (
+              <button className="btn ghost" type="button" onClick={() => addSegment(list, setList, role)}>
+                구간 추가
+              </button>
+            )}
           </div>
           <div className="modal-actions">
             <button className="btn" type="button" onClick={() => setPanel(null)}>
@@ -546,7 +733,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         <div className="section-head">
           <h2>{trip ? '여행 정보' : '새 여행'}</h2>
         </div>
-        <p className="muted">여섯 가지를 입력하면 출국·입국 일시로 상세 일정이 만들어집니다.</p>
+        <p className="muted">
+          {kr
+            ? '교통편을 먼저 고른 뒤 나머지를 입력하면 가는 일시와 오는 일시로 상세 일정이 만들어집니다.'
+            : '여섯 가지를 입력하면 출국·입국 일시로 상세 일정이 만들어집니다.'}
+        </p>
         <ol className="setup-menu">
           {rows.map((row, index) => (
             <li key={row.id}>
@@ -555,7 +746,12 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                 onClick={() => {
                   setError('')
                   setDraftTitle(title)
-                  if (row.id === 'inbound') setInbound((current) => alignInbound(outbound, current, routeKind))
+                  if (row.id === 'inbound' && (!kr || setupTransport === 'flight')) {
+                    setInbound((current) => alignInbound(outbound, current, kr ? 'round' : routeKind))
+                  }
+                  if (row.id === 'inbound' && kr && setupTransport && setupTransport !== 'flight') {
+                    setGroundIn((current) => alignGround(groundOut, current))
+                  }
                   setPanel(row.id)
                 }}
               >
@@ -575,6 +771,36 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
           </button>
         </div>
       </section>
+
+      {panel === 'transport' ? (
+        <div className="modal-back setup-layer" role="presentation">
+          <div className="modal" role="dialog" aria-modal="true">
+            <h2>교통편</h2>
+            <p className="muted">이번 여행의 이동 방법을 고릅니다.</p>
+            <div className="flight-route setup-transport" role="group" aria-label="교통편">
+              {SETUP_TRANSPORTS.map((mode) => (
+                <button
+                  key={mode}
+                  className={setupTransport === mode ? 'btn' : 'btn ghost'}
+                  type="button"
+                  onClick={() => {
+                    setSetupTransport(mode)
+                    if (mode !== 'flight') setGroundIn((current) => alignGround(groundOut, current))
+                    setPanel(null)
+                  }}
+                >
+                  {SETUP_TRANSPORT_LABEL[mode]}
+                </button>
+              ))}
+            </div>
+            <div className="modal-actions">
+              <button className="btn" type="button" onClick={() => setPanel(null)}>
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {panel === 'title' ? (
         <div className="modal-back setup-layer" role="presentation">
@@ -634,8 +860,30 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         </div>
       ) : null}
 
-      {panel === 'outbound' ? flightModal('outbound') : null}
-      {panel === 'inbound' ? flightModal('inbound') : null}
+      {panel === 'outbound' && (!kr || setupTransport === 'flight') ? flightModal('outbound') : null}
+      {panel === 'inbound' && (!kr || setupTransport === 'flight') ? flightModal('inbound') : null}
+      {panel === 'outbound' && kr && setupTransport && setupTransport !== 'flight' ? (
+        <GroundModal
+          title="가는 편"
+          leg={groundOut}
+          cities={cities.map((row) => ({ value: row.label, label: row.label }))}
+          onChange={(next) => {
+            setGroundOut(next)
+            setGroundIn((current) => alignGround(next, current))
+          }}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
+      {panel === 'inbound' && kr && setupTransport && setupTransport !== 'flight' ? (
+        <GroundModal
+          title="오는 편"
+          leg={groundIn}
+          minDate={addDays(groundOut.arriveDate || groundOut.departDate, 1)}
+          cities={cities.map((row) => ({ value: row.label, label: row.label }))}
+          onChange={setGroundIn}
+          onClose={() => setPanel(null)}
+        />
+      ) : null}
 
       {panel === 'passport' ? (
         <div className="modal-back setup-layer" role="presentation">

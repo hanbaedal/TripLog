@@ -1,5 +1,5 @@
-import { airportByCode } from '../data/airports'
-import type { MealSlot, Trip, TripItem, TripPrivateInfo } from '../types'
+import { airportByCode, airportForMarket } from '../data/airports'
+import type { MealSlot, TransportMode, Trip, TripItem, TripPrivateInfo } from '../types'
 import { cityLabelOfAirport } from './dayCity'
 import { addDays, dateOn, dayCount } from './dates'
 import { uid } from './id'
@@ -41,6 +41,37 @@ const MEAL_NAME: Record<'breakfast' | 'lunch' | 'dinner', string> = {
 const ROLE_LABEL: Record<JourneyRole, string> = {
   outbound: '출국',
   return: '귀국',
+}
+
+const ROLE_LABEL_KR: Record<JourneyRole, string> = {
+  outbound: '출발',
+  return: '귀가',
+}
+
+export type SetupTransport = 'car' | 'subway' | 'bus' | 'train' | 'flight'
+
+export const SETUP_TRANSPORT_LABEL: Record<SetupTransport, string> = {
+  car: '자차',
+  subway: '지하철',
+  bus: '고속버스',
+  train: '기차',
+  flight: '항공',
+}
+
+const GROUND_MODE: Record<Exclude<SetupTransport, 'flight'>, TransportMode> = {
+  car: 'rentalcar',
+  subway: 'subway',
+  bus: 'bus',
+  train: 'train',
+}
+
+export type GroundLeg = {
+  from: string
+  to: string
+  departDate: string
+  departTime: string
+  arriveDate: string
+  arriveTime: string
 }
 
 const KIND_LABEL: Record<JourneyKind, string> = {
@@ -139,9 +170,10 @@ function segmentItem(
   kind: JourneyKind,
   index: number,
   total: number,
+  market?: Trip['market'],
 ): TripItem {
-  const from = airportByCode(segment.fromCode)
-  const to = airportByCode(segment.toCode)
+  const from = airportForMarket(segment.fromCode, market)
+  const to = airportForMarket(segment.toCode, market)
   const fromCity = from ? cityLabelOfAirport(from) : segment.fromCode
   const toCity = to ? cityLabelOfAirport(to) : segment.toCode
   const leg = total > 1 ? ` ${index + 1}/${total}` : ''
@@ -158,7 +190,7 @@ function segmentItem(
     kind: 'flight',
     title: `${segment.flightNo || '항공'} ${fromCity} → ${toCity}`,
     place,
-    note: `${ROLE_LABEL[role]} · ${kindNote}`,
+    note: `${(market === 'kr' ? ROLE_LABEL_KR : ROLE_LABEL)[role]} · ${kindNote}`,
     source: 'manual',
     flight: {
       flightNo: segment.flightNo,
@@ -188,6 +220,7 @@ export function applyFlightSetup(
     inbound: SegmentDraft[]
     privateInfo?: Trip['privateInfo']
     notes?: string
+    setupTransport?: Trip['setupTransport']
   },
 ): Trip {
   const outbound = usableSegments(input.outbound)
@@ -198,18 +231,22 @@ export function applyFlightSetup(
   const startDate = dates.slice().sort()[0] || base?.startDate || ''
   const endDate = dates.slice().sort().slice(-1)[0] || startDate
   const lastOut = outbound[outbound.length - 1]
-  const destAirport = lastOut ? airportByCode(lastOut.toCode) : undefined
+  const destAirport = lastOut ? airportForMarket(lastOut.toCode, input.market) : undefined
   const destination =
-    destAirport && destAirport.code !== 'ICN' && destAirport.code !== 'GMP'
+    destAirport && (input.market === 'kr' || (destAirport.code !== 'ICN' && destAirport.code !== 'GMP'))
       ? cityLabelOfAirport(destAirport)
       : base?.destination || ''
   const flights = [
-    ...outbound.map((row, index) => segmentItem(startDate, row, 'outbound', outboundKind, index, outbound.length)),
-    ...inbound.map((row, index) => segmentItem(startDate, row, 'return', returnKind, index, inbound.length)),
+    ...outbound.map((row, index) =>
+      segmentItem(startDate, row, 'outbound', outboundKind, index, outbound.length, input.market),
+    ),
+    ...inbound.map((row, index) =>
+      segmentItem(startDate, row, 'return', returnKind, index, inbound.length, input.market),
+    ),
   ]
   const span = dayCount(startDate, endDate)
   const kept = (base?.items || [])
-    .filter((item) => !(item.kind === 'flight' && (item.flight?.journey === 'outbound' || item.flight?.journey === 'return')))
+    .filter((item) => !isSetupSkeleton(item))
     .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
   const cover = (input.coverPhotoId || '').trim()
   return syncInflightMeals({
@@ -229,7 +266,91 @@ export function applyFlightSetup(
     publishedSampleId: base?.publishedSampleId,
     shareId: base?.shareId,
     coverPhotoId: cover || undefined,
+    setupTransport: input.setupTransport ?? base?.setupTransport,
   })
+}
+
+function isSetupSkeleton(item: TripItem): boolean {
+  if (item.kind === 'flight' && (item.flight?.journey === 'outbound' || item.flight?.journey === 'return')) return true
+  return item.kind === 'transport' && (item.note === '출발' || item.note === '귀가')
+}
+
+function groundItem(tripStart: string, leg: GroundLeg, role: JourneyRole, mode: Exclude<SetupTransport, 'flight'>): TripItem {
+  const label = SETUP_TRANSPORT_LABEL[mode]
+  return {
+    id: uid('move'),
+    dayIndex: Math.max(0, dayCount(tripStart, leg.departDate) - 1),
+    time: leg.departTime,
+    kind: 'transport',
+    transportMode: GROUND_MODE[mode],
+    title: `${label} ${leg.from} → ${leg.to}`,
+    place: `${leg.from} ${leg.departTime} → ${leg.to} ${leg.arriveTime}`,
+    note: ROLE_LABEL_KR[role],
+    source: 'manual',
+  }
+}
+
+export function groundLegsFromTrip(trip: Trip): { outbound: GroundLeg | null; inbound: GroundLeg | null } {
+  const read = (note: string): GroundLeg | null => {
+    const item = trip.items.find((row) => row.kind === 'transport' && row.note === note)
+    if (!item) return null
+    const [from = '', rest = ''] = (item.title || '').split('→').map((part) => part.trim())
+    const fromPlace = from.replace(/^(자차|지하철|고속버스|기차)\s+/, '')
+    const departDate = dateOn(trip.startDate, item.dayIndex)
+    const arriveMatch = (item.place || '').match(/→\s*.+\s+(\d{2}:\d{2})\s*$/)
+    return {
+      from: fromPlace,
+      to: rest,
+      departDate,
+      departTime: item.time || '09:00',
+      arriveDate: note === '귀가' ? trip.endDate : departDate,
+      arriveTime: arriveMatch?.[1] || '12:00',
+    }
+  }
+  return { outbound: read('출발'), inbound: read('귀가') }
+}
+
+export function applyGroundSetup(
+  base: Trip | null,
+  input: {
+    market: Trip['market']
+    title: string
+    coverPhotoId?: string
+    mode: Exclude<SetupTransport, 'flight'>
+    outbound: GroundLeg
+    inbound: GroundLeg
+    notes?: string
+  },
+): Trip {
+  const dates = [input.outbound.departDate, input.outbound.arriveDate, input.inbound.departDate, input.inbound.arriveDate]
+    .filter(Boolean)
+    .sort()
+  const startDate = dates[0] || base?.startDate || ''
+  const endDate = dates[dates.length - 1] || startDate
+  const span = dayCount(startDate, endDate)
+  const kept = (base?.items || [])
+    .filter((item) => !isSetupSkeleton(item))
+    .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
+  const cover = (input.coverPhotoId || '').trim()
+  return {
+    id: base?.id || uid('trip'),
+    title: input.title.trim() || input.outbound.to || '새로운 여행',
+    destination: input.outbound.to,
+    startDate,
+    endDate,
+    adults: Math.max(1, base?.adults || 2),
+    children: Math.max(0, base?.children || 0),
+    infants: Math.max(0, base?.infants || 0),
+    privateInfo: base?.privateInfo,
+    notes: input.notes ?? base?.notes,
+    items: [groundItem(startDate, input.outbound, 'outbound', input.mode), groundItem(startDate, input.inbound, 'return', input.mode), ...kept],
+    market: input.market || base?.market,
+    savedByUser: true,
+    publishedSampleId: base?.publishedSampleId,
+    shareId: base?.shareId,
+    coverPhotoId: cover || undefined,
+    setupTransport: input.mode,
+  }
 }
 
 function codesIn(text: string): string[] {

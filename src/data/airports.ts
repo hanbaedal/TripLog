@@ -84,6 +84,14 @@ export function airportByCode(code: string): Airport | undefined {
   return AIRPORTS.find((a) => a.code === code)
 }
 
+export function airportForMarket(code: string, market?: string): Airport | undefined {
+  if (market === 'kr') {
+    const domestic = DOMESTIC_AIRPORTS.find((a) => a.code === code)
+    if (domestic) return domestic
+  }
+  return airportByCode(code) || DOMESTIC_AIRPORTS.find((a) => a.code === code)
+}
+
 export function cityOf(code: string): string {
   return airportByCode(code)?.city ?? code
 }

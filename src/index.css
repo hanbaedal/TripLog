@@ -1216,6 +1216,16 @@ p {
   font-size: 0.78rem;
 }
 
+.setup-transport {
+  flex-wrap: wrap;
+}
+
+.ground-leg {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8px;
+}
+
 .flight-board {
   display: grid;
   gap: 8px;

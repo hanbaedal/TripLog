@@ -46,6 +46,7 @@ const tripSchema = new mongoose.Schema(
     shareId: { type: String, default: '', index: true },
     coverPhotoId: { type: String, default: '' },
     notes: { type: String, default: '' },
+    setupTransport: { type: String, default: '' },
     market: { type: String, enum: ['kr', 'cn'], default: 'cn', index: true },
     updatedAt: { type: Date, default: Date.now },
   },

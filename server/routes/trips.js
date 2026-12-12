@@ -50,6 +50,9 @@ function toTrip(doc, includePrivate = true) {
     shareId: doc.shareId || undefined,
     coverPhotoId: doc.coverPhotoId || undefined,
     notes: doc.notes || undefined,
+    setupTransport: ['car', 'subway', 'bus', 'train', 'flight'].includes(doc.setupTransport)
+      ? doc.setupTransport
+      : undefined,
     market: doc.market === 'kr' ? 'kr' : 'cn',
     updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
   }
@@ -102,6 +105,9 @@ tripsRouter.put('/:id', async (req, res) => {
       market: body.market === 'kr' ? 'kr' : 'cn',
       coverPhotoId: String(body.coverPhotoId || ''),
       notes: String(body.notes || ''),
+      setupTransport: ['car', 'subway', 'bus', 'train', 'flight'].includes(body.setupTransport)
+        ? body.setupTransport
+        : '',
       updatedAt: new Date(),
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
