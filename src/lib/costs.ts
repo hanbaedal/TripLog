@@ -3,7 +3,7 @@ import { dayCount } from './dates'
 import { budgetKindForItem, itemActual, itemBudget } from './tripItem'
 
 /** 예산 표·막대 순서 — 항공과 교통을 붙여 구분한다. */
-export const BUDGET_KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping']
+export const BUDGET_KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping', 'reserve']
 
 export const KIND_LABEL: Record<ItemKind, string> = {
   flight: '항공',
@@ -12,6 +12,7 @@ export const KIND_LABEL: Record<ItemKind, string> = {
   sight: '관광',
   transport: '교통',
   shopping: '쇼핑',
+  reserve: '예비비',
 }
 
 export const MEAL_LABEL: Record<MealSlot, string> = {
@@ -86,6 +87,7 @@ export function summarize(trip: Trip) {
     sight: 0,
     transport: 0,
     shopping: 0,
+    reserve: 0,
   }
   const byKindActual: Record<ItemKind, number> = {
     flight: 0,
@@ -94,6 +96,7 @@ export function summarize(trip: Trip) {
     sight: 0,
     transport: 0,
     shopping: 0,
+    reserve: 0,
   }
   const byMeal: Record<MealSlot, number> = {
     breakfast: 0,

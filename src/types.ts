@@ -1,6 +1,6 @@
 export type Market = 'kr' | 'cn'
 
-export type ItemKind = 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping'
+export type ItemKind = 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping' | 'reserve'
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'latenight' | 'snack'
 

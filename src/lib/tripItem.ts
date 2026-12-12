@@ -1,6 +1,6 @@
 import type { ItemKind, TripItem, TransportMode } from '../types'
 
-const BUDGET_KINDS: ItemKind[] = ['flight', 'hotel', 'meal', 'sight', 'transport', 'shopping']
+const BUDGET_KINDS: ItemKind[] = ['flight', 'hotel', 'meal', 'sight', 'transport', 'shopping', 'reserve']
 
 const FLIGHT_NO_PREFIX = /^[A-Z0-9]{2}\s?\d{2,4}\b/i
 

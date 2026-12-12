@@ -83,7 +83,7 @@ type ItemPreset = {
 
 const MAIN_CHIPS: {
   label: string
-  action: 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping'
+  action: 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping' | 'reserve'
 }[] = [
   { label: '+ 항공', action: 'flight' },
   { label: '+ 호텔', action: 'hotel' },
@@ -91,6 +91,7 @@ const MAIN_CHIPS: {
   { label: '+ 관광', action: 'sight' },
   { label: '+ 쇼핑', action: 'shopping' },
   { label: '+ 교통', action: 'transport' },
+  { label: '+ 예비비', action: 'reserve' },
 ]
 
 const MEAL_CHIPS: { label: string; mealSlot: MealSlot }[] = [
@@ -120,6 +121,7 @@ const KIND_COLOR: Record<ItemKind, string> = {
   sight: 'var(--gold)',
   shopping: 'var(--shop)',
   transport: 'var(--ink)',
+  reserve: 'var(--reserve)',
 }
 
 function badgeText(item: TripItem): string {
@@ -606,6 +608,10 @@ export function Planner({
                       }
                       if (chip.action === 'hotel') {
                         setSearch('hotel')
+                        return
+                      }
+                      if (chip.action === 'reserve') {
+                        setPreset({ kind: 'reserve' })
                         return
                       }
                       setChipMenu(chip.action)

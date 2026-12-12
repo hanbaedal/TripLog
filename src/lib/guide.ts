@@ -104,6 +104,7 @@ function dayParagraph(items: TripItem[]): string {
   const sights = items.filter((i) => i.kind === 'sight')
   const shops = items.filter((i) => i.kind === 'shopping')
   const moves = items.filter((i) => i.kind === 'transport')
+  const reserves = items.filter((i) => i.kind === 'reserve')
 
   if (flights.length) {
     chunks.push(
@@ -134,6 +135,9 @@ function dayParagraph(items: TripItem[]): string {
   }
   if (hotels.length) {
     chunks.push(`숙소는 ${hotels.map((h) => h.title).join(', ')}입니다.`)
+  }
+  if (reserves.length) {
+    chunks.push(`예비비는 ${reserves.map((item) => item.title).join(', ')}입니다.`)
   }
 
   return chunks.join(' ')

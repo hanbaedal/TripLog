@@ -18,6 +18,8 @@
   --meal-soft: #f3ddd0;
   --shop: #7a4e3a;
   --shop-soft: #ead9d0;
+  --reserve: #5c4d7a;
+  --reserve-soft: #e6e0f0;
   --shadow: 0 18px 40px rgba(23, 32, 51, 0.08);
   --serif: "Fraunces", "Song Myung", serif;
   --sans: "Noto Sans KR", "Outfit", sans-serif;
@@ -1148,6 +1150,7 @@ p {
 .dot.sight { background: var(--gold); }
 .dot.shopping { background: var(--shop); }
 .dot.transport { background: var(--ink); }
+.dot.reserve { background: var(--reserve); }
 
 .card {
   margin: 4px 0;
@@ -1186,6 +1189,7 @@ p {
 .badge.sight { background: var(--gold-soft); color: #8a6a2c; }
 .badge.shopping { background: var(--shop-soft); color: var(--shop); }
 .badge.transport { background: var(--paper-2); color: var(--ink); }
+.badge.reserve { background: var(--reserve-soft); color: var(--reserve); }
 
 .card h3 {
   font-size: 15px;

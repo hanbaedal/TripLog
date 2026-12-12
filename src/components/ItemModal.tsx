@@ -52,7 +52,7 @@ type Props = {
   onDelete?: () => void
 }
 
-const KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping']
+const KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping', 'reserve']
 const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'latenight', 'snack']
 const MODES: TransportMode[] = [
   'train',
@@ -82,6 +82,7 @@ function defaultTime(kind: ItemKind, mealSlot?: MealSlot): string {
   if (kind === 'hotel') return '15:00'
   if (kind === 'transport') return '09:30'
   if (kind === 'shopping') return '14:00'
+  if (kind === 'reserve') return '21:00'
   return '10:30'
 }
 
@@ -146,7 +147,7 @@ export function ItemModal({
   const [time, setTime] = useState(
     initial?.time ?? defaultTime(startKind, preset?.mealSlot),
   )
-  const [title, setTitle] = useState(initial?.title ?? '')
+  const [title, setTitle] = useState(initial?.title ?? (startKind === 'reserve' ? '예비비' : ''))
   const [place, setPlace] = useState(initial?.place ?? preset?.hotelDraft?.place ?? '')
   const [subtitle, setSubtitle] = useState(initial?.subtitle ?? '')
   const [note, setNote] = useState(
@@ -511,7 +512,9 @@ export function ItemModal({
                             : '예: 난카이 라피트'
                           : kind === 'shopping'
                             ? `예: ${SHOPPING_LABEL[shoppingType]}`
-                            : '예: 오사카성'
+                            : kind === 'reserve'
+                              ? '예: 예비비'
+                              : '예: 오사카성'
                   }
                   required
                 />

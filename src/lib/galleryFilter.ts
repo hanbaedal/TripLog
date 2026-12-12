@@ -40,6 +40,7 @@ export function itemKindToGalleryCategory(kind?: ItemKind): GalleryCategory | un
   if (kind === 'flight') return 'flight'
   // 쇼핑 사진은 관광 분류 갤러리를 함께 사용
   if (kind === 'shopping') return 'sight'
+  if (kind === 'reserve') return undefined
   return kind
 }
 
