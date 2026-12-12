@@ -291,7 +291,7 @@ export function Planner({
 
   const summary = useMemo(() => summarize(trip), [trip])
   const selected = Math.min(day, Math.max(0, days - 1))
-  // 선택한 일차의 체류 도시: 그 날까지 도착한 마지막 항공편 도시, 없으면 여행 목적지
+  // 선택한 일차의 체류 도시: 정오까지 도착한 도시. 귀국편은 그날 도시를 바꾸지 않는다.
   const dayCity = useMemo(() => resolveDayCity(trip, selected), [trip, selected])
   const dayCityLabel = dayCity.label || trip.destination || ''
 

@@ -173,12 +173,7 @@ async function relocatePocheon() {
   await Trip.updateMany(
     {
       market: { $ne: 'kr' },
-      $or: [
-        { title: POCHEON },
-        { destination: POCHEON },
-        { 'items.title': POCHEON },
-        { 'items.place': POCHEON },
-      ],
+      $or: [{ title: POCHEON }, { destination: POCHEON }],
     },
     { $set: { market: 'kr' } },
   )
@@ -190,8 +185,6 @@ async function relocatePocheon() {
       { destination: POCHEON },
       { 'trip.title': POCHEON },
       { 'trip.destination': POCHEON },
-      { 'trip.items.title': POCHEON },
-      { 'trip.items.place': POCHEON },
     ],
   })
   for (const sample of samples) {
