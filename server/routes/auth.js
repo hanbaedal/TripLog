@@ -145,6 +145,7 @@ authRouter.get('/providers', (_req, res) => {
   res.json({
     kakao: oauthConfigured('kakao'),
     google: oauthConfigured('google'),
+    kakaoJavascriptKey: String(process.env.KAKAO_JAVASCRIPT_KEY || '').trim() || null,
   })
 })
 

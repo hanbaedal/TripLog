@@ -40,7 +40,7 @@ import {
 } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
-import { sampleShareUrl, shareLink } from '../lib/share'
+import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, type WebShareTarget } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 
 type Props = {
@@ -223,6 +223,7 @@ export function Planner({
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [shareHint, setShareHint] = useState('')
+  const [shareOpen, setShareOpen] = useState(false)
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
@@ -422,23 +423,7 @@ export function Planner({
           </div>
           <div className="planner-actions">
             {copyingSample && previewSampleId ? (
-              <button
-                className="btn ghost"
-                type="button"
-                onClick={() => {
-                  void shareLink({
-                    title: trip.title || '추천 일정',
-                    text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
-                    url: sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn'),
-                  }).then((result) => {
-                    if (result === 'copied') setShareHint('링크를 복사했습니다.')
-                    else if (result === 'shared') setShareHint('공유했습니다.')
-                    if (result !== 'cancelled') {
-                      window.setTimeout(() => setShareHint(''), 2000)
-                    }
-                  })
-                }}
-              >
+              <button className="btn ghost" type="button" onClick={() => setShareOpen(true)}>
                 공유
               </button>
             ) : null}
@@ -950,6 +935,85 @@ export function Planner({
             setImportOpen(false)
           }}
         />
+      ) : null}
+      {shareOpen && previewSampleId ? (
+        <div className="modal-back" role="presentation">
+          <div className="modal share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
+            <h2 id="share-sheet-title">추천 일정 공유</h2>
+            <p className="muted">
+              {trip.title || trip.destination} · {trip.startDate} – {trip.endDate}
+            </p>
+            <div className="share-sheet-actions">
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                  void shareToKakao({
+                    title: trip.title || '추천 일정',
+                    text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
+                    url,
+                  }).then(async (opened) => {
+                    if (opened) {
+                      setShareOpen(false)
+                      return
+                    }
+                    await copyShareUrl(url)
+                    setShareHint('링크를 복사했습니다. 카카오톡 대화창에 붙여 넣어 주세요.')
+                    setShareOpen(false)
+                    window.setTimeout(() => setShareHint(''), 4000)
+                  })
+                }}
+              >
+                카카오톡
+              </button>
+              {(
+                [
+                  ['line', 'LINE'],
+                  ['facebook', 'Facebook'],
+                  ['x', 'X'],
+                  ['telegram', 'Telegram'],
+                  ['mail', '메일'],
+                  ['sms', '문자'],
+                ] as [WebShareTarget, string][]
+              ).map(([target, label]) => (
+                <button
+                  key={target}
+                  className="btn ghost"
+                  type="button"
+                  onClick={() => {
+                    const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                    openWebShare(target, {
+                      title: trip.title || '추천 일정',
+                      text: `${trip.title || trip.destination} · ${trip.startDate} – ${trip.endDate}`,
+                      url,
+                    })
+                    setShareOpen(false)
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  const url = sampleShareUrl(previewSampleId, trip.market === 'kr' ? 'kr' : 'cn')
+                  void copyShareUrl(url).then(() => {
+                    setShareHint('링크를 복사했습니다.')
+                    setShareOpen(false)
+                    window.setTimeout(() => setShareHint(''), 2000)
+                  })
+                }}
+              >
+                링크 복사
+              </button>
+              <button className="btn ghost" type="button" onClick={() => setShareOpen(false)}>
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
       {lightbox ? (
         <div

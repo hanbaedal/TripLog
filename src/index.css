@@ -778,6 +778,13 @@ p {
   color: var(--ink-soft);
 }
 
+.share-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 .planner-actions {
   display: flex;
   flex-wrap: wrap;

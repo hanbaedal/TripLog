@@ -71,7 +71,8 @@ export default function App() {
     () => (bootRoute?.view === 'planner' ? bootRoute.sampleEditId ?? null : null),
   )
   const [editingSample, setEditingSample] = useState<SampleRecord | null>(null)
-  const [samplePreview, setSamplePreview] = useState(false)
+  const [samplePreview, setSamplePreview] = useState(() => Boolean(bootRoute?.previewSampleId))
+  const [routeReady, setRouteReady] = useState(false)
   const [previewSampleId, setPreviewSampleId] = useState<string | null>(
     () => bootRoute?.previewSampleId ?? null,
   )
@@ -143,6 +144,7 @@ export default function App() {
   ])
 
   useEffect(() => {
+    if (!routeReady) return
     if (skipRouteSync.current) {
       skipRouteSync.current = false
       return
@@ -158,7 +160,7 @@ export default function App() {
       window.history.replaceState(payload, '', url)
     }
     routePushedView.current = view
-  }, [buildRouteInput, view])
+  }, [buildRouteInput, routeReady, view])
 
   const handlePopRoute = useCallback(
     (route: AppRoute) => {
@@ -182,6 +184,7 @@ export default function App() {
 
   useEffect(() => {
     void (async () => {
+      try {
       const params = new URLSearchParams(window.location.search)
       const oauthToken = params.get('token')
       const oauthErr = params.get('oauth_error')
@@ -200,7 +203,8 @@ export default function App() {
       }
 
       await probeRemote()
-      const route = readAppRoute()
+      // 주소는 첫 화면이 그려지기 전에 저장해 둔 값을 쓴다. 새로고침 직후 주소가 바뀌어도 원래 페이지를 복원한다.
+      const route = bootRoute
       let previewRestored = false
 
       if (route?.previewSampleId) {
@@ -220,7 +224,10 @@ export default function App() {
       }
 
       const me = await remoteMe()
-      if (!me) return
+      if (!me) {
+        setRouteReady(true)
+        return
+      }
       if (oauthToken) {
         const storedIntent = sessionStorage.getItem('triplog.authIntent') as
           | 'newTrip'
@@ -233,6 +240,7 @@ export default function App() {
           sessionStorage.removeItem('triplog.authIntent')
         }
         await handleAuthed(me)
+        setRouteReady(true)
         return
       }
       setUser(me)
@@ -240,13 +248,17 @@ export default function App() {
       setTrips(list)
 
       if (route) {
-        if (previewRestored) return
+        if (previewRestored) {
+          setRouteReady(true)
+          return
+        }
         if (route.sampleEditId && route.view === 'planner') {
           if (route.sampleEditId === '__new__') {
             setSampleEditId('__new__')
             setEditingSample(null)
             setTrip({ ...emptyTrip(), market: route.market ?? market })
             setView('planner')
+            setRouteReady(true)
             return
           }
           const samples = await listSamples()
@@ -256,6 +268,7 @@ export default function App() {
             setSampleEditId(sample.id)
             setTrip(sample.trip)
             setView('planner')
+            setRouteReady(true)
             return
           }
         }
@@ -269,6 +282,7 @@ export default function App() {
               if (plannerTrip) setTrip(plannerTrip)
             } else if (list[0]) setTrip(list[0])
             applyAppRoute(route, list)
+            setRouteReady(true)
             return
           }
         }
@@ -277,6 +291,10 @@ export default function App() {
         if (!route.tripId && list[0]) setTrip(list[0])
       } else if (list[0]) {
         setTrip(list[0])
+      }
+      setRouteReady(true)
+      } catch {
+        setRouteReady(true)
       }
     })()
   }, [])
