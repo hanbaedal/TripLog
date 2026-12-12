@@ -1226,6 +1226,12 @@ p {
   gap: 8px;
 }
 
+@media (max-width: 720px) {
+  .ground-leg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .flight-board {
   display: grid;
   gap: 8px;

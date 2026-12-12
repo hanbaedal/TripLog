@@ -1,4 +1,4 @@
-import { airportByCode, airportForMarket } from '../data/airports'
+import { AIRPORTS, DOMESTIC_AIRPORTS, airportByCode, airportForMarket } from '../data/airports'
 import type { MealSlot, TransportMode, Trip, TripItem, TripPrivateInfo } from '../types'
 import { cityLabelOfAirport } from './dayCity'
 import { addDays, dateOn, dayCount } from './dates'
@@ -245,8 +245,9 @@ export function applyFlightSetup(
     ),
   ]
   const span = dayCount(startDate, endDate)
+  const replaced = base ? new Set(setupFlightItemIds(base)) : new Set<string>()
   const kept = (base?.items || [])
-    .filter((item) => !isSetupSkeleton(item))
+    .filter((item) => !isSetupSkeleton(item) && !replaced.has(item.id))
     .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
   const cover = (input.coverPhotoId || '').trim()
   return syncInflightMeals({
@@ -290,24 +291,66 @@ function groundItem(tripStart: string, leg: GroundLeg, role: JourneyRole, mode: 
   }
 }
 
-export function groundLegsFromTrip(trip: Trip): { outbound: GroundLeg | null; inbound: GroundLeg | null } {
-  const read = (note: string): GroundLeg | null => {
-    const item = trip.items.find((row) => row.kind === 'transport' && row.note === note)
-    if (!item) return null
-    const [from = '', rest = ''] = (item.title || '').split('→').map((part) => part.trim())
-    const fromPlace = from.replace(/^(자차|지하철|고속버스|기차)\s+/, '')
-    const departDate = dateOn(trip.startDate, item.dayIndex)
-    const arriveMatch = (item.place || '').match(/→\s*.+\s+(\d{2}:\d{2})\s*$/)
-    return {
-      from: fromPlace,
-      to: rest,
-      departDate,
-      departTime: item.time || '09:00',
-      arriveDate: note === '귀가' ? trip.endDate : departDate,
-      arriveTime: arriveMatch?.[1] || '12:00',
-    }
+function groundPlaceSide(text: string, side: 'from' | 'to'): string {
+  if (!text.includes('→')) return ''
+  const parts = text.split('→')
+  const raw = (side === 'from' ? parts[0] : parts[parts.length - 1]).trim()
+  return raw.replace(/\s+\d{1,2}:\d{2}.*$/, '').replace(/^(자차|지하철|고속버스|기차)\s+/, '').trim()
+}
+
+function groundLegFromItem(item: TripItem, trip: Trip, role: JourneyRole): GroundLeg {
+  const titleFrom = groundPlaceSide(item.title || '', 'from')
+  const titleTo = groundPlaceSide(item.title || '', 'to')
+  const placeFrom = groundPlaceSide(item.place || '', 'from')
+  const placeTo = groundPlaceSide(item.place || '', 'to')
+  const departDate = dateOn(trip.startDate, item.dayIndex)
+  const arriveMatch = (item.place || '').match(/→\s*.+\s+(\d{2}:\d{2})\s*$/)
+  return {
+    from: placeFrom || titleFrom,
+    to: placeTo || titleTo,
+    departDate,
+    departTime: item.time || '09:00',
+    arriveDate: role === 'return' ? trip.endDate || departDate : departDate,
+    arriveTime: arriveMatch?.[1] || (item.time && item.time > '12:00' ? item.time : '12:00'),
   }
-  return { outbound: read('출발'), inbound: read('귀가') }
+}
+
+function groundItemsForSetup(trip: Trip): { outbound: TripItem | null; inbound: TripItem | null } {
+  const markedOut = trip.items.find((row) => row.kind === 'transport' && row.note === '출발') || null
+  const markedIn = trip.items.find((row) => row.kind === 'transport' && row.note === '귀가') || null
+  if (markedOut || markedIn) return { outbound: markedOut, inbound: markedIn }
+  const moves = trip.items
+    .filter((row) => row.kind === 'transport')
+    .sort((a, b) => `${dateOn(trip.startDate, a.dayIndex)}T${a.time || '00:00'}`.localeCompare(`${dateOn(trip.startDate, b.dayIndex)}T${b.time || '00:00'}`))
+  const outbound = moves[0] || null
+  const inbound = moves.length > 1 ? moves[moves.length - 1] : null
+  return { outbound, inbound }
+}
+
+export function groundLegsFromTrip(trip: Trip): {
+  outbound: GroundLeg | null
+  inbound: GroundLeg | null
+  ids: string[]
+} {
+  const picked = groundItemsForSetup(trip)
+  return {
+    outbound: picked.outbound ? groundLegFromItem(picked.outbound, trip, 'outbound') : null,
+    inbound: picked.inbound ? groundLegFromItem(picked.inbound, trip, 'return') : null,
+    ids: [picked.outbound?.id, picked.inbound?.id].filter((id): id is string => Boolean(id)),
+  }
+}
+
+export function inferSetupTransport(trip: Trip): SetupTransport | '' {
+  if (trip.setupTransport) return trip.setupTransport
+  if (flightDraftsFromTrip(trip).outbound.length) return 'flight'
+  const item = groundItemsForSetup(trip).outbound
+  if (!item) return ''
+  const text = `${item.title || ''} ${item.place || ''} ${item.note || ''}`
+  if (item.transportMode === 'rentalcar' || /자차|렌터/.test(text)) return 'car'
+  if (item.transportMode === 'subway' || text.includes('지하철')) return 'subway'
+  if (item.transportMode === 'bus' || /고속|버스/.test(text)) return 'bus'
+  if (item.transportMode === 'train' || /기차|KTX|SRT/.test(text)) return 'train'
+  return ''
 }
 
 export function applyGroundSetup(
@@ -328,8 +371,9 @@ export function applyGroundSetup(
   const startDate = dates[0] || base?.startDate || ''
   const endDate = dates[dates.length - 1] || startDate
   const span = dayCount(startDate, endDate)
+  const replaced = base ? new Set(groundLegsFromTrip(base).ids) : new Set<string>()
   const kept = (base?.items || [])
-    .filter((item) => !isSetupSkeleton(item))
+    .filter((item) => !isSetupSkeleton(item) && !replaced.has(item.id))
     .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
   const cover = (input.coverPhotoId || '').trim()
   return {
@@ -357,21 +401,77 @@ function codesIn(text: string): string[] {
   return [...text.matchAll(/\b([A-Z]{3})\b/g)].map((match) => match[1])
 }
 
+const AIRPORT_LOOKUP = [...AIRPORTS, ...DOMESTIC_AIRPORTS]
+
+function knownAirportCode(code: string, market?: Trip['market']): string {
+  return airportForMarket(code, market)?.code || ''
+}
+
+function airportCodeFromText(text: string, market?: Trip['market']): string {
+  if (!text) return ''
+  for (const code of codesIn(text)) {
+    const known = knownAirportCode(code, market)
+    if (known) return known
+  }
+  const named = AIRPORT_LOOKUP.find((airport) => text.includes(airport.name))
+  if (named) return named.code
+  const city = AIRPORT_LOOKUP.find((airport) => text.includes(airport.city))
+  return city?.code || ''
+}
+
+function sideText(text: string, side: 'from' | 'to'): string {
+  if (!text.includes('→')) return side === 'to' ? text : ''
+  const parts = text.split('→')
+  return (side === 'from' ? parts[0] : parts[parts.length - 1]).trim()
+}
+
+function clockIn(text: string): string {
+  const match = text.match(/\b(\d{1,2}:\d{2})\b/)
+  if (!match) return ''
+  const [hour, minute] = match[1].split(':')
+  return `${hour.padStart(2, '0')}:${minute}`
+}
+
+function flightNoOf(item: TripItem): string {
+  const saved = (item.flight?.flightNo || '').trim()
+  if (saved) return saved
+  const token = (item.title || '').trim().split(/\s+/)[0] || ''
+  return /^[A-Za-z]{1,3}\d{1,4}[A-Za-z]?$/.test(token) ? token.toUpperCase() : ''
+}
+
+function isKoreaCode(code: string): boolean {
+  return code === 'ICN' || code === 'GMP' || code === 'CJU'
+}
+
 function segmentFromItem(item: TripItem, trip: Trip): SegmentDraft | null {
-  const codes = codesIn(item.place || '')
-  const fromCode = item.flight?.fromCode || codes[0] || ''
-  const toCode = codes[codes.length - 1] || ''
-  if (!fromCode || !toCode) return null
+  const market = trip.market
+  const place = item.place || ''
+  const title = item.title || ''
+  const clockRoute = /\d{1,2}:\d{2}\s*→\s*\d{1,2}:\d{2}/.test(place)
+  const fromCode =
+    knownAirportCode(item.flight?.fromCode || '', market) ||
+    (clockRoute ? '' : airportCodeFromText(sideText(place, 'from'), market)) ||
+    airportCodeFromText(sideText(title, 'from'), market)
+  const toCode =
+    (clockRoute ? '' : airportCodeFromText(sideText(place, 'to'), market)) ||
+    airportCodeFromText(item.flight?.destination || '', market) ||
+    airportCodeFromText(sideText(title, 'to'), market) ||
+    (clockRoute ? airportCodeFromText(place, market) : '')
+  const flightNo = flightNoOf(item)
+  if (!flightNo && !fromCode && !toCode) return null
   const departDate = item.flight?.departDate || dateOn(trip.startDate, item.dayIndex)
-  const arriveDate = item.flight?.arriveDate || departDate
+  const departTime = item.time || clockIn(sideText(place, 'from')) || '09:00'
+  const arriveTime = item.flight?.arriveTime || clockIn(sideText(place, 'to')) || '12:00'
+  const arriveDate =
+    item.flight?.arriveDate || (arriveTime < departTime ? addDays(departDate, 1) : departDate)
   return {
-    flightNo: item.flight?.flightNo || '',
+    flightNo,
     fromCode,
     toCode,
     departDate,
-    departTime: item.time || '09:00',
+    departTime,
     arriveDate,
-    arriveTime: item.flight?.arriveTime || '12:00',
+    arriveTime,
     layovers: (item.flight?.layovers || []).map((stop) => ({ ...stop })),
   }
 }
@@ -413,13 +513,113 @@ function collapseLayoverItems(items: TripItem[], trip: Trip): SegmentDraft[] {
   return drafts
 }
 
-export function flightDraftsFromTrip(trip: Trip): { outbound: SegmentDraft[]; inbound: SegmentDraft[] } {
-  const outbound = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'outbound')
-  const inbound = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'return')
-  return {
-    outbound: collapseLayoverItems(outbound, trip),
-    inbound: collapseLayoverItems(inbound, trip),
+type SetupFlightPick = {
+  outbound: SegmentDraft[]
+  inbound: SegmentDraft[]
+  ids: string[]
+}
+
+function flightSortKey(item: TripItem, trip: Trip): string {
+  return `${item.flight?.departDate || dateOn(trip.startDate, item.dayIndex)}T${item.time || '00:00'}`
+}
+
+function usableFlight(item: TripItem, trip: Trip): boolean {
+  return item.kind === 'flight' && Boolean(segmentFromItem(item, trip))
+}
+
+function continuesFlight(prev: TripItem, next: TripItem, trip: Trip): boolean {
+  const before = segmentFromItem(prev, trip)
+  const after = segmentFromItem(next, trip)
+  if (!before?.toCode || !after?.fromCode) return false
+  return before.toCode === after.fromCode && before.arriveDate === after.departDate
+}
+
+function destinationCode(trip: Trip): string {
+  return airportCodeFromText(trip.destination || '', trip.market)
+}
+
+function pickLegacyFlights(trip: Trip, used: Set<string>): { outbound: TripItem[]; inbound: TripItem[] } {
+  const flights = trip.items
+    .filter((item) => usableFlight(item, trip) && item.flight?.journey !== 'city' && !used.has(item.id))
+    .sort((a, b) => flightSortKey(a, trip).localeCompare(flightSortKey(b, trip)))
+  if (!flights.length) return { outbound: [], inbound: [] }
+
+  const dest = destinationCode(trip)
+  const outbound: TripItem[] = []
+  const start = flights.findIndex((item) => {
+    const row = segmentFromItem(item, trip)
+    return Boolean(row && (isKoreaCode(row.fromCode) || !isKoreaCode(row.toCode)))
+  })
+  if (start >= 0) {
+    outbound.push(flights[start])
+    for (let index = start + 1; index < flights.length; index += 1) {
+      const prev = outbound[outbound.length - 1]
+      const next = flights[index]
+      const arrived = segmentFromItem(prev, trip)
+      const coming = segmentFromItem(next, trip)
+      if (!arrived || !coming) break
+      if (isKoreaCode(coming.toCode)) break
+      if (dest && arrived.toCode === dest) break
+      if (!continuesFlight(prev, next, trip)) break
+      outbound.push(next)
+    }
   }
+
+  const outboundIds = new Set(outbound.map((item) => item.id))
+  let end = -1
+  for (let index = flights.length - 1; index >= 0; index -= 1) {
+    if (outboundIds.has(flights[index].id)) continue
+    const row = segmentFromItem(flights[index], trip)
+    if (row && isKoreaCode(row.toCode)) {
+      end = index
+      break
+    }
+  }
+  if (end < 0) {
+    for (let index = flights.length - 1; index >= 0; index -= 1) {
+      if (!outboundIds.has(flights[index].id)) {
+        end = index
+        break
+      }
+    }
+  }
+  const inbound: TripItem[] = []
+  if (end >= 0 && !outboundIds.has(flights[end].id)) {
+    inbound.unshift(flights[end])
+    for (let index = end - 1; index >= 0; index -= 1) {
+      const next = inbound[0]
+      const prev = flights[index]
+      if (outboundIds.has(prev.id)) break
+      const leaving = segmentFromItem(prev, trip)
+      if (!leaving || isKoreaCode(leaving.fromCode)) break
+      if (!continuesFlight(prev, next, trip)) break
+      inbound.unshift(prev)
+    }
+  }
+  return { outbound, inbound }
+}
+
+function setupFlightPick(trip: Trip): SetupFlightPick {
+  const markedOut = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'outbound')
+  const markedIn = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'return')
+  const used = new Set([...markedOut, ...markedIn].map((item) => item.id))
+  const legacy = pickLegacyFlights(trip, used)
+  const outboundItems = markedOut.length ? markedOut : legacy.outbound
+  const inboundItems = markedIn.length ? markedIn : legacy.inbound
+  return {
+    outbound: collapseLayoverItems(outboundItems, trip),
+    inbound: collapseLayoverItems(inboundItems, trip),
+    ids: [...outboundItems, ...inboundItems].map((item) => item.id),
+  }
+}
+
+export function setupFlightItemIds(trip: Trip): string[] {
+  return setupFlightPick(trip).ids
+}
+
+export function flightDraftsFromTrip(trip: Trip): { outbound: SegmentDraft[]; inbound: SegmentDraft[] } {
+  const picked = setupFlightPick(trip)
+  return { outbound: picked.outbound, inbound: picked.inbound }
 }
 
 export function buildTripFromSetup(input: {
