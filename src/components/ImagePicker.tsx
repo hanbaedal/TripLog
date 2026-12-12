@@ -49,6 +49,7 @@ type Props = {
   linkHint?: string
   /** 갤러리 모달에서 지역·분류 직접 선택 (일정 등록) */
   galleryFilterPick?: boolean
+  pickLabel?: string
 }
 
 export function ImagePicker({
@@ -73,6 +74,7 @@ export function ImagePicker({
   allowUpload = true,
   linkHint,
   galleryFilterPick = false,
+  pickLabel = '갤러리에서 선택',
 }: Props) {
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
   const [open, setOpen] = useState(false)
@@ -242,7 +244,7 @@ export function ImagePicker({
         </button>
       ) : null}
       <button className="btn ghost" type="button" disabled={disabled || busy} onClick={openPicker}>
-        갤러리에서 선택
+        {pickLabel}
       </button>
     </div>
   )

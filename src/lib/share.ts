@@ -18,6 +18,12 @@ export function sampleShareUrl(sampleId: string, market: 'kr' | 'cn'): string {
   return `${shareOrigin()}/?${params.toString()}`
 }
 
+export function coverShareUrl(photoId?: string): string {
+  const id = (photoId || '').trim()
+  if (!id) return ''
+  return `${shareOrigin()}/api/gallery/${encodeURIComponent(id)}/media`
+}
+
 export function tripShareUrl(shareId: string, market: 'kr' | 'cn'): string {
   const params = new URLSearchParams()
   params.set('p', 'planner')
@@ -94,14 +100,14 @@ export async function shareToKakao(input: {
     if (!kakao) return false
     if (!kakao.isInitialized()) kakao.init(key)
     const link = { mobileWebUrl: input.url, webUrl: input.url }
+    const imageUrl = input.imageUrl || `${shareOrigin()}/brand/share-cover.png`
     kakao.Share.sendDefault({
       objectType: 'feed',
       content: {
         title: input.title,
         description: input.text,
-        imageUrl: input.imageUrl || `${shareOrigin()}/brand/share-cover.png`,
-        imageWidth: 800,
-        imageHeight: 800,
+        imageUrl,
+        ...(input.imageUrl ? {} : { imageWidth: 800, imageHeight: 800 }),
         link,
       },
       buttons: [{ title: '일정 보기', link }],

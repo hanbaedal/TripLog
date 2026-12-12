@@ -734,6 +734,14 @@ p {
   line-height: 1.2;
 }
 
+.trip-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .trip-name {
   width: fit-content;
   max-width: 100%;
@@ -742,8 +750,31 @@ p {
 .trip-name input {
   font-family: var(--serif);
   font-size: 1.05rem;
-  width: min(100%, 138px);
+  width: calc(138px + 138px);
+  max-width: 100%;
   box-sizing: border-box;
+}
+
+.trip-cover-thumb {
+  width: 46px;
+  height: 32px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f4f0e6;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.trip-cover-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .trip-pax {
@@ -1047,6 +1078,193 @@ p {
 
 .day-depth-2 {
   margin-left: 36px;
+}
+
+.setup-page {
+  display: grid;
+  gap: 14px;
+}
+
+.setup-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.setup-menu button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: var(--paper, #fffdf8);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.setup-menu small {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.setup-notes {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  font: inherit;
+  background: var(--cream);
+}
+
+.setup-layer {
+  z-index: 30;
+}
+
+.trip-notes {
+  margin: 0 16px 12px;
+  white-space: pre-wrap;
+  font: inherit;
+  color: var(--ink);
+}
+
+.trip-setup {
+  width: min(1180px, calc(100vw - 32px));
+  max-height: min(92vh, 900px);
+}
+
+.trip-setup-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.trip-setup-title {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.trip-setup-title input {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  width: min(100%, 420px);
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.trip-setup-cover {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 1 360px;
+}
+
+.trip-setup-cover .image-picker-thumb {
+  width: 72px;
+  height: 48px;
+  aspect-ratio: auto;
+  background: #f4f0e6;
+}
+
+.trip-setup-cover .image-picker-actions .btn,
+.flight-card-actions .btn,
+.flight-board > .btn {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}
+
+.flight-board {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+
+.flight-board h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.flight-card {
+  display: grid;
+  gap: 6px;
+}
+
+.flight-subhead {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.flight-leg-scroll,
+.flight-board {
+  overflow-x: auto;
+}
+
+.flight-leg {
+  display: grid;
+  grid-template-columns: 92px minmax(120px, 1.2fr) 118px 86px minmax(120px, 1.2fr) 118px 86px auto;
+  gap: 6px;
+  align-items: end;
+  min-width: 860px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper, #fffdf8);
+}
+
+.flight-layover {
+  margin-left: 18px;
+  grid-template-columns: minmax(140px, 1.4fr) 118px 86px 118px 86px auto;
+  background: transparent;
+}
+
+.flight-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.flight-field span {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
+.flight-field input,
+.flight-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 0.78rem;
+  padding: 4px 6px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.flight-remove {
+  align-self: end;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.flight-card-actions {
+  display: flex;
+  gap: 6px;
 }
 
 .trip-setup-leg,
@@ -2793,15 +3011,6 @@ p {
   font-size: 0.82rem;
 }
 
-.day-city-bar {
-  margin: 0 0 10px;
-  font-size: 0.9rem;
-}
-
-.day-city-bar strong {
-  color: var(--ink);
-}
-
 .travel-spot-form .travel-spot-field {
   display: grid;
   gap: 4px;
@@ -3633,9 +3842,15 @@ p {
     align-items: end;
   }
 
-  .trip-name {
+  .trip-identity {
     grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .trip-name {
+    flex: 1 1 auto;
     width: auto;
+    min-width: 0;
   }
 
   .trip-name input {

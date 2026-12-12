@@ -7,6 +7,14 @@ import { uid } from './id'
 export type JourneyKind = 'direct' | 'layover' | 'connection'
 export type JourneyRole = 'outbound' | 'return'
 
+export type LayoverStop = {
+  code: string
+  arriveDate: string
+  arriveTime: string
+  departDate: string
+  departTime: string
+}
+
 export type SegmentDraft = {
   flightNo: string
   fromCode: string
@@ -15,6 +23,7 @@ export type SegmentDraft = {
   departTime: string
   arriveDate: string
   arriveTime: string
+  layovers: LayoverStop[]
 }
 
 export const MEAL_CLOCK: Record<'breakfast' | 'lunch' | 'dinner', string> = {
@@ -106,6 +115,23 @@ export function syncInflightMeals(trip: Trip): Trip {
   return { ...trip, items }
 }
 
+export function journeyKindOf(segments: SegmentDraft[]): JourneyKind {
+  const rows = segments.filter((row) => row.fromCode && row.toCode)
+  if (rows.length > 1) return 'connection'
+  if (rows.some((row) => row.layovers.length > 0)) return 'layover'
+  return 'direct'
+}
+
+function viaLabel(segment: SegmentDraft): string {
+  return segment.layovers
+    .map((stop) => {
+      const airport = airportByCode(stop.code)
+      return airport ? cityLabelOfAirport(airport) : stop.code
+    })
+    .filter(Boolean)
+    .join('·')
+}
+
 function segmentItem(
   tripStart: string,
   segment: SegmentDraft,
@@ -119,24 +145,159 @@ function segmentItem(
   const fromCity = from ? cityLabelOfAirport(from) : segment.fromCode
   const toCity = to ? cityLabelOfAirport(to) : segment.toCode
   const leg = total > 1 ? ` ${index + 1}/${total}` : ''
+  const via = viaLabel(segment)
+  const viaCodes = segment.layovers.map((stop) => stop.code).filter(Boolean).join(' → ')
+  const place = viaCodes
+    ? `${segment.fromCode} ${segment.departTime} → ${viaCodes} → ${segment.toCode} ${segment.arriveTime}`
+    : `${segment.fromCode} ${segment.departTime} → ${segment.toCode} ${segment.arriveTime}`
+  const kindNote = via ? `${KIND_LABEL[kind]}${leg} · 경유 ${via}` : `${KIND_LABEL[kind]}${leg}`
   return {
     id: uid('flight'),
     dayIndex: Math.max(0, dayCount(tripStart, segment.departDate) - 1),
     time: segment.departTime,
     kind: 'flight',
     title: `${segment.flightNo || '항공'} ${fromCity} → ${toCity}`,
-    place: `${segment.fromCode} ${segment.departTime} → ${segment.toCode} ${segment.arriveTime}`,
-    note: `${ROLE_LABEL[role]} · ${KIND_LABEL[kind]}${leg}`,
+    place,
+    note: `${ROLE_LABEL[role]} · ${kindNote}`,
     source: 'manual',
     flight: {
       flightNo: segment.flightNo,
+      fromCode: segment.fromCode,
       destination: to ? `${toCity} (${to.code})` : segment.toCode,
       arriveTime: segment.arriveTime,
       departDate: segment.departDate,
       arriveDate: segment.arriveDate,
       journey: role,
       journeyKind: kind,
+      layovers: segment.layovers,
     },
+  }
+}
+
+function usableSegments(segments: SegmentDraft[]): SegmentDraft[] {
+  return segments.filter((row) => row.fromCode && row.toCode && row.departDate)
+}
+
+export function applyFlightSetup(
+  base: Trip | null,
+  input: {
+    market: Trip['market']
+    title: string
+    coverPhotoId?: string
+    outbound: SegmentDraft[]
+    inbound: SegmentDraft[]
+    privateInfo?: Trip['privateInfo']
+    notes?: string
+  },
+): Trip {
+  const outbound = usableSegments(input.outbound)
+  const inbound = usableSegments(input.inbound)
+  const outboundKind = journeyKindOf(outbound)
+  const returnKind = journeyKindOf(inbound)
+  const dates = [...outbound, ...inbound].flatMap((row) => [row.departDate, row.arriveDate].filter(Boolean))
+  const startDate = dates.slice().sort()[0] || base?.startDate || ''
+  const endDate = dates.slice().sort().slice(-1)[0] || startDate
+  const lastOut = outbound[outbound.length - 1]
+  const destAirport = lastOut ? airportByCode(lastOut.toCode) : undefined
+  const destination =
+    destAirport && destAirport.code !== 'ICN' && destAirport.code !== 'GMP'
+      ? cityLabelOfAirport(destAirport)
+      : base?.destination || ''
+  const flights = [
+    ...outbound.map((row, index) => segmentItem(startDate, row, 'outbound', outboundKind, index, outbound.length)),
+    ...inbound.map((row, index) => segmentItem(startDate, row, 'return', returnKind, index, inbound.length)),
+  ]
+  const span = dayCount(startDate, endDate)
+  const kept = (base?.items || [])
+    .filter((item) => !(item.kind === 'flight' && (item.flight?.journey === 'outbound' || item.flight?.journey === 'return')))
+    .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
+  const cover = (input.coverPhotoId || '').trim()
+  return syncInflightMeals({
+    id: base?.id || uid('trip'),
+    title: input.title.trim() || destination || '새로운 여행',
+    destination,
+    startDate,
+    endDate,
+    adults: Math.max(1, base?.adults || 2),
+    children: Math.max(0, base?.children || 0),
+    infants: Math.max(0, base?.infants || 0),
+    privateInfo: input.privateInfo ?? base?.privateInfo,
+    notes: input.notes ?? base?.notes,
+    items: [...flights, ...kept],
+    market: input.market || base?.market,
+    savedByUser: true,
+    publishedSampleId: base?.publishedSampleId,
+    shareId: base?.shareId,
+    coverPhotoId: cover || undefined,
+  })
+}
+
+function codesIn(text: string): string[] {
+  return [...text.matchAll(/\b([A-Z]{3})\b/g)].map((match) => match[1])
+}
+
+function segmentFromItem(item: TripItem, trip: Trip): SegmentDraft | null {
+  const codes = codesIn(item.place || '')
+  const fromCode = item.flight?.fromCode || codes[0] || ''
+  const toCode = codes[codes.length - 1] || ''
+  if (!fromCode || !toCode) return null
+  const departDate = item.flight?.departDate || dateOn(trip.startDate, item.dayIndex)
+  const arriveDate = item.flight?.arriveDate || departDate
+  return {
+    flightNo: item.flight?.flightNo || '',
+    fromCode,
+    toCode,
+    departDate,
+    departTime: item.time || '09:00',
+    arriveDate,
+    arriveTime: item.flight?.arriveTime || '12:00',
+    layovers: (item.flight?.layovers || []).map((stop) => ({ ...stop })),
+  }
+}
+
+function collapseLayoverItems(items: TripItem[], trip: Trip): SegmentDraft[] {
+  const drafts: SegmentDraft[] = []
+  const sorted = [...items].sort((a, b) => {
+    const aKey = `${a.flight?.departDate || dateOn(trip.startDate, a.dayIndex)}T${a.time || '00:00'}`
+    const bKey = `${b.flight?.departDate || dateOn(trip.startDate, b.dayIndex)}T${b.time || '00:00'}`
+    return aKey.localeCompare(bKey)
+  })
+  for (const item of sorted) {
+    const segment = segmentFromItem(item, trip)
+    if (!segment) continue
+    const prev = drafts[drafts.length - 1]
+    if (
+      prev &&
+      !prev.layovers.length &&
+      !segment.layovers.length &&
+      item.flight?.journeyKind === 'layover' &&
+      prev.flightNo &&
+      prev.flightNo === segment.flightNo &&
+      prev.toCode === segment.fromCode
+    ) {
+      prev.layovers.push({
+        code: segment.fromCode,
+        arriveDate: prev.arriveDate,
+        arriveTime: prev.arriveTime,
+        departDate: segment.departDate,
+        departTime: segment.departTime,
+      })
+      prev.toCode = segment.toCode
+      prev.arriveDate = segment.arriveDate
+      prev.arriveTime = segment.arriveTime
+      continue
+    }
+    drafts.push(segment)
+  }
+  return drafts
+}
+
+export function flightDraftsFromTrip(trip: Trip): { outbound: SegmentDraft[]; inbound: SegmentDraft[] } {
+  const outbound = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'outbound')
+  const inbound = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'return')
+  return {
+    outbound: collapseLayoverItems(outbound, trip),
+    inbound: collapseLayoverItems(inbound, trip),
   }
 }
 
@@ -151,44 +312,24 @@ export function buildTripFromSetup(input: {
   children: number
   infants: number
   privateInfo?: TripPrivateInfo
+  coverPhotoId?: string
 }): Trip {
-  const outbound = (input.outboundKind === 'direct' ? input.outbound.slice(0, 1) : input.outbound).filter(
-    (row) => row.fromCode && row.toCode && row.departDate,
-  )
-  const inbound = (input.returnKind === 'direct' ? input.inbound.slice(0, 1) : input.inbound).filter(
-    (row) => row.fromCode && row.toCode && row.departDate,
-  )
-  const dates = [...outbound, ...inbound].flatMap((row) => [row.departDate, row.arriveDate].filter(Boolean))
-  const startDate = dates.slice().sort()[0]
-  const endDate = dates.slice().sort().slice(-1)[0] || startDate
-  const lastOut = outbound[outbound.length - 1]
-  const destAirport = lastOut ? airportByCode(lastOut.toCode) : undefined
-  const destination =
-    destAirport && destAirport.code !== 'ICN' && destAirport.code !== 'GMP'
-      ? cityLabelOfAirport(destAirport)
-      : ''
-  const items = [
-    ...outbound.map((row, index) =>
-      segmentItem(startDate, row, 'outbound', input.outboundKind, index, outbound.length),
-    ),
-    ...inbound.map((row, index) =>
-      segmentItem(startDate, row, 'return', input.returnKind, index, inbound.length),
-    ),
-  ]
-  return syncInflightMeals({
-    id: uid('trip'),
-    title: input.title.trim() || destination || '새로운 여행',
-    destination,
-    startDate,
-    endDate,
+  const outbound = input.outboundKind === 'direct' ? input.outbound.slice(0, 1) : input.outbound
+  const inbound = input.returnKind === 'direct' ? input.inbound.slice(0, 1) : input.inbound
+  const built = applyFlightSetup(null, {
+    market: input.market,
+    title: input.title,
+    coverPhotoId: input.coverPhotoId,
+    outbound,
+    inbound,
+  })
+  return {
+    ...built,
     adults: Math.max(1, input.adults),
     children: Math.max(0, input.children),
     infants: Math.max(0, input.infants),
     privateInfo: input.privateInfo,
-    items,
-    market: input.market,
-    savedByUser: true,
-  })
+  }
 }
 
 export type DayLine =

@@ -39,6 +39,15 @@ export type FlightFields = {
   journey?: 'outbound' | 'return' | 'city'
   /** 직항·경유(같은 편명)·환승(다른 편명) */
   journeyKind?: 'direct' | 'layover' | 'connection'
+  fromCode?: string
+  /** 같은 항공편의 중간 공항. 비행기는 바뀌지 않는다. */
+  layovers?: {
+    code: string
+    arriveDate: string
+    arriveTime: string
+    departDate: string
+    departTime: string
+  }[]
 }
 
 export type TripPrivateInfo = {
@@ -91,6 +100,10 @@ export type Trip = {
   savedByUser?: boolean
   publishedSampleId?: string
   shareId?: string
+  /** 공유 카드에 쓰는 갤러리 사진 */
+  coverPhotoId?: string
+  /** 여행 중 참고사항. 줄마다 번호가 붙는다. */
+  notes?: string
 }
 
 export type SampleRecord = {

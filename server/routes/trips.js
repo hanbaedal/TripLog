@@ -48,6 +48,8 @@ function toTrip(doc, includePrivate = true) {
     savedByUser: typeof doc.savedByUser === 'boolean' ? doc.savedByUser : undefined,
     publishedSampleId: doc.publishedSampleId || undefined,
     shareId: doc.shareId || undefined,
+    coverPhotoId: doc.coverPhotoId || undefined,
+    notes: doc.notes || undefined,
     market: doc.market === 'kr' ? 'kr' : 'cn',
     updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
   }
@@ -98,6 +100,8 @@ tripsRouter.put('/:id', async (req, res) => {
       savedByUser: body.savedByUser === true,
       publishedSampleId: String(body.publishedSampleId || ''),
       market: body.market === 'kr' ? 'kr' : 'cn',
+      coverPhotoId: String(body.coverPhotoId || ''),
+      notes: String(body.notes || ''),
       updatedAt: new Date(),
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },

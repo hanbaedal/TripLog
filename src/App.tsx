@@ -69,6 +69,7 @@ export default function App() {
   const [trip, setTrip] = useState<Trip>(() => emptyTrip())
   const [authOpen, setAuthOpen] = useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
+  const [setupTrip, setSetupTrip] = useState<Trip | null>(null)
   const [sampleEditId, setSampleEditId] = useState<string | null>(
     () => (bootRoute?.view === 'planner' ? bootRoute.sampleEditId ?? null : null),
   )
@@ -555,6 +556,7 @@ export default function App() {
       askAuth('newTrip')
       return
     }
+    setSetupTrip(null)
     setSetupOpen(true)
   }
 
@@ -583,6 +585,7 @@ export default function App() {
     setAuthOpen(false)
     setTrips(onlyPersonalTrips(await purgeSampleCopies(await listTrips())))
     if (intent === 'newTrip') {
+      setSetupTrip(null)
       setSetupOpen(true)
       return
     }
@@ -718,6 +721,45 @@ export default function App() {
     },
   }
 
+  const savedPrivate = trips.find((row) => {
+    if (setupTrip && row.id === setupTrip.id) return false
+    const info = row.privateInfo
+    return Boolean(
+      info &&
+        (info.passportName || info.passportNo || info.passportExpiry || info.birthDate || info.nationality || info.emergencyContact),
+    )
+  })?.privateInfo
+
+  if (setupOpen && user) {
+    return (
+      <TripSetupWizard
+        market={setupTrip?.market || market}
+        user={user}
+        trip={setupTrip}
+        savedPrivate={savedPrivate}
+        nav={nav}
+        onClose={() => {
+          setSetupOpen(false)
+          setSetupTrip(null)
+          setView(setupTrip ? 'planner' : 'trips')
+        }}
+        onDone={(next) => {
+          const editing = setupTrip
+          setSetupOpen(false)
+          setSetupTrip(null)
+          if (editing) {
+            setTrip(next)
+            setView('planner')
+            void persistTrip(next)
+          } else {
+            openPlanner(next)
+            void persistTrip(next, true)
+          }
+        }}
+      />
+    )
+  }
+
   return (
     <>
       {view === 'home' ? (
@@ -850,21 +892,19 @@ export default function App() {
           }
           onPublish={user && !samplePreview && !sampleEditId ? () => void publishTrip(trip) : undefined}
           onUnpublish={user && !samplePreview && !sampleEditId ? () => void unpublishTrip(trip) : undefined}
+          onEditFlights={
+            user && !(samplePreview && !sampleEditId)
+              ? () => {
+                  setSetupTrip(trip)
+                  setSetupOpen(true)
+                }
+              : undefined
+          }
           showPrivateInfo={Boolean(user && !samplePreview && !sampleEditId)}
         />
       ) : null}
       {view === 'guide' && user && guideTrip ? (
         <Guidebook {...nav} trip={guideTrip} onBack={() => setView('planner')} />
-      ) : null}
-      {setupOpen && user ? (
-        <TripSetupWizard
-          market={market}
-          onClose={() => setSetupOpen(false)}
-          onDone={(next) => {
-            setSetupOpen(false)
-            openPlanner(next)
-          }}
-        />
       ) : null}
       {authOpen ? (
         <AuthModal

@@ -34,9 +34,9 @@ import { dateOn, dayCount, formatShort } from '../lib/dates'
 import { resolveDayCity } from '../lib/dayCity'
 import { dayLines, syncInflightMeals } from '../lib/itinerary'
 import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
-import { invalidateGalleryCache, loadGalleryPhotos } from '../lib/galleryResolve'
+import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
-import { copyShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
+import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 import type { TripPrivateInfo } from '../types'
 
@@ -60,6 +60,8 @@ type Props = {
   onViewGuide?: () => void
   onPublish?: () => void
   onUnpublish?: () => void
+  /** 항공 스케줄·대표 사진을 수정하는 창 */
+  onEditFlights?: () => void
   /** 작성자에게만 출국 개인정보를 보여준다 */
   showPrivateInfo?: boolean
 }
@@ -216,6 +218,7 @@ export function Planner({
   onViewGuide,
   onPublish,
   onUnpublish,
+  onEditFlights,
   showPrivateInfo = false,
 }: Props) {
   const days = dayCount(trip.startDate, trip.endDate)
@@ -380,18 +383,33 @@ export function Planner({
       <header className="planner-bar">
         <div className="planner-bar-inner">
           <div className="trip-compact">
-            <label className="field trip-name">
-              <span>여행 이름</span>
-              <input
-                value={trip.title}
-                onChange={(e) => {
-                  const title = e.target.value
-                  patch({ title, destination: tripDestinationFromTitle(title, trip.destination) })
-                }}
-                placeholder="예: 大连市 3박4일"
-                disabled={locked}
-              />
-            </label>
+            <div className="trip-identity">
+              <label className="field trip-name">
+                <span>여행 이름</span>
+                <input
+                  value={trip.title}
+                  onChange={(e) => {
+                    const title = e.target.value
+                    patch({ title, destination: tripDestinationFromTitle(title, trip.destination) })
+                  }}
+                  placeholder="예: 심천.홍콩.마카오"
+                  disabled={locked}
+                />
+              </label>
+              {onEditFlights ? (
+                <button className="trip-cover-thumb" type="button" onClick={onEditFlights} aria-label="대표 사진과 비행 스케줄">
+                  {trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
+                    <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
+                  ) : (
+                    <span>대표</span>
+                  )}
+                </button>
+              ) : trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
+                <span className="trip-cover-thumb">
+                  <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
+                </span>
+              ) : null}
+            </div>
             <div className="trip-dates">
               <label className="field field-date">
                 <span>시작</span>
@@ -462,6 +480,11 @@ export function Planner({
                 }}
               >
                 공유
+              </button>
+            ) : null}
+            {onEditFlights ? (
+              <button className="btn ghost" type="button" onClick={onEditFlights}>
+                비행 스케줄
               </button>
             ) : null}
             {user && !copyingSample && onPrepareTripShare ? (
@@ -547,11 +570,7 @@ export function Planner({
 
       <div className="planner-grid">
         <section className="timeline">
-          <p className="muted day-city-bar">
-            {selected + 1}일차 · {formatShort(dateOn(trip.startDate, selected))} · 체류 도시{' '}
-            <strong>{dayCityLabel || '미정'}</strong>
-            {dayCity.stop ? ' (항공 도착 기준)' : ''}
-          </p>
+          {trip.notes?.trim() ? <pre className="trip-notes">{trip.notes}</pre> : null}
           {!locked ? (
             <div className="chips">
               {chipMenu ? (
@@ -1049,6 +1068,7 @@ export function Planner({
                     title: trip.title || '추천 일정',
                     text: trip.startDate && trip.endDate ? `${trip.startDate} – ${trip.endDate}` : trip.destination || '',
                     url,
+                    imageUrl: coverShareUrl(trip.coverPhotoId) || undefined,
                   }).then(async (opened) => {
                     if (opened) {
                       setShareOpen(false)

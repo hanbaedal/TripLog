@@ -37,7 +37,16 @@ function shareablePhotoSrc(photo) {
   return ''
 }
 
+async function coverFromId(photoId) {
+  const id = String(photoId || '').trim()
+  if (!id) return ''
+  const photo = await GalleryPhoto.findOne({ photoId: id }).select('photoId src').lean()
+  return shareablePhotoSrc(photo)
+}
+
 async function coverSrc(sample) {
+  const chosen = await coverFromId(sample.trip?.coverPhotoId || sample.coverPhotoId)
+  if (chosen) return chosen
   const ids = []
   for (const item of sample.trip?.items || []) {
     if (item?.photoId) ids.push(String(item.photoId))
