@@ -94,6 +94,48 @@ function coverCityFor(market: Market, segments: SegmentDraft[]): string {
   return market === 'kr' ? 'kr-seoul' : 'shanghai'
 }
 
+function splitClock(value: string): [string, string] {
+  const [hour = '09', minute = '00'] = (value || '09:00').split(':')
+  return [hour.padStart(2, '0').slice(0, 2), minute.padStart(2, '0').slice(0, 2)]
+}
+
+function TimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (next: string) => void
+}) {
+  const [hour, minute] = splitClock(value)
+  const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'))
+  const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'))
+  return (
+    <label className="flight-field">
+      <span>{label}</span>
+      <span className="flight-clock">
+        <select aria-label={`${label} 시`} value={hour} onChange={(e) => onChange(`${e.target.value}:${minute}`)}>
+          {hours.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <span>시</span>
+        <select aria-label={`${label} 분`} value={minute} onChange={(e) => onChange(`${hour}:${e.target.value}`)}>
+          {minutes.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <span>분</span>
+      </span>
+    </label>
+  )
+}
+
 function FlightCard({
   role,
   row,
@@ -132,10 +174,7 @@ function FlightCard({
           <span>출발 날짜</span>
           <input type="date" value={row.departDate} onChange={(e) => onChange({ ...row, departDate: e.target.value })} />
         </label>
-        <label className="flight-field flight-time">
-          <span>출발 시간</span>
-          <input type="time" value={row.departTime} onChange={(e) => onChange({ ...row, departTime: e.target.value })} />
-        </label>
+        <TimeField label="출발 시간" value={row.departTime} onChange={(departTime) => onChange({ ...row, departTime })} />
         <label className="flight-field">
           <span>도착 도시</span>
           <select value={row.toCode} onChange={(e) => onChange({ ...row, toCode: e.target.value })}>
@@ -146,17 +185,7 @@ function FlightCard({
           <span>도착 날짜</span>
           <input type="date" value={row.arriveDate} onChange={(e) => onChange({ ...row, arriveDate: e.target.value })} />
         </label>
-        <label className="flight-field flight-time">
-          <span>도착 시간</span>
-          <input type="time" value={row.arriveTime} onChange={(e) => onChange({ ...row, arriveTime: e.target.value })} />
-        </label>
-        {onRemove ? (
-          <button className="btn ghost flight-remove" type="button" onClick={onRemove}>
-            삭제
-          </button>
-        ) : (
-          <span />
-        )}
+        <TimeField label="도착 시간" value={row.arriveTime} onChange={(arriveTime) => onChange({ ...row, arriveTime })} />
       </div>
       {row.layovers.map((stop, stopIndex) => (
         <div className="flight-leg flight-layover" key={`${row.fromCode}-${stopIndex}`}>
@@ -187,19 +216,16 @@ function FlightCard({
               }
             />
           </label>
-          <label className="flight-field flight-time">
-            <span>도착 시간</span>
-            <input
-              type="time"
-              value={stop.arriveTime}
-              onChange={(e) =>
-                onChange({
-                  ...row,
-                  layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, arriveTime: e.target.value } : item)),
-                })
-              }
-            />
-          </label>
+          <TimeField
+            label="도착 시간"
+            value={stop.arriveTime}
+            onChange={(arriveTime) =>
+              onChange({
+                ...row,
+                layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, arriveTime } : item)),
+              })
+            }
+          />
           <label className="flight-field flight-date">
             <span>재출발 날짜</span>
             <input
@@ -213,19 +239,16 @@ function FlightCard({
               }
             />
           </label>
-          <label className="flight-field flight-time">
-            <span>재출발 시간</span>
-            <input
-              type="time"
-              value={stop.departTime}
-              onChange={(e) =>
-                onChange({
-                  ...row,
-                  layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, departTime: e.target.value } : item)),
-                })
-              }
-            />
-          </label>
+          <TimeField
+            label="재출발 시간"
+            value={stop.departTime}
+            onChange={(departTime) =>
+              onChange({
+                ...row,
+                layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, departTime } : item)),
+              })
+            }
+          />
           <button
             className="btn ghost flight-remove"
             type="button"
@@ -239,6 +262,11 @@ function FlightCard({
         <button className="btn ghost" type="button" onClick={() => onChange({ ...row, layovers: [...row.layovers, blankLayover(row, market)] })}>
           경유 추가
         </button>
+        {onRemove ? (
+          <button className="btn ghost" type="button" onClick={onRemove}>
+            구간 삭제
+          </button>
+        ) : null}
       </div>
     </div>
   )

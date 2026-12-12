@@ -4,20 +4,22 @@ import type { SiteNav } from '../lib/siteNav'
 import {
   USER_MANUAL_DOWNLOAD_NAME,
   USER_MANUAL_FILE,
+  USER_MANUAL_SLIDES,
   userManualAvailable,
-  userManualPublicUrl,
   userManualViewerUrl,
 } from '../lib/userManual'
 
 export function UserManualPage(nav: SiteNav) {
   const [ready, setReady] = useState<boolean | null>(null)
+  const [index, setIndex] = useState(0)
 
   useEffect(() => {
     void userManualAvailable().then(setReady)
   }, [])
 
   const downloadHref = USER_MANUAL_FILE
-  const viewerSrc = userManualViewerUrl()
+  const slide = USER_MANUAL_SLIDES[index] || USER_MANUAL_SLIDES[0]
+  const last = USER_MANUAL_SLIDES.length - 1
 
   return (
     <PageShell {...nav} wide shellClass="manual-shell">
@@ -39,7 +41,7 @@ export function UserManualPage(nav: SiteNav) {
             >
               PPT 다운로드
             </a>
-            <a className="btn ghost" href={userManualPublicUrl()} target="_blank" rel="noopener noreferrer">
+            <a className="btn ghost" href={userManualViewerUrl()} target="_blank" rel="noopener noreferrer">
               새 창에서 열기
             </a>
           </div>
@@ -51,14 +53,27 @@ export function UserManualPage(nav: SiteNav) {
         ) : null}
         {ready ? (
           <div className="manual-viewer-wrap">
-            <iframe
-              className="manual-viewer"
-              title="TripLog 사용자메뉴얼 PPT 보기"
-              src={viewerSrc}
-              allowFullScreen
-            />
+            <article className="manual-slide" aria-live="polite">
+              <p className="manual-slide-kicker">
+                {index + 1} / {USER_MANUAL_SLIDES.length}
+              </p>
+              <h3>{slide.title}</h3>
+              <ul>
+                {slide.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </article>
+            <div className="manual-slide-nav">
+              <button className="btn ghost" type="button" disabled={index === 0} onClick={() => setIndex((n) => Math.max(0, n - 1))}>
+                이전
+              </button>
+              <button className="btn ghost" type="button" disabled={index === last} onClick={() => setIndex((n) => Math.min(last, n + 1))}>
+                다음
+              </button>
+            </div>
             <p className="muted manual-viewer-note">
-              슬라이드가 보이지 않으면 「PPT 다운로드」 후 PowerPoint·한컴오피스 등에서 열어 주세요.
+              슬라이드는 이 페이지에서 바로 볼 수 있습니다. 파일로 보관하려면 PPT 다운로드를 눌러 주세요.
             </p>
           </div>
         ) : null}
