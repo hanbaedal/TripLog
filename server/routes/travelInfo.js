@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import crypto from 'node:crypto'
-import { GalleryPhoto, TaxonomyOption, TravelInfo, TravelSpot } from '../models.js'
+import { GalleryPhoto, Sample, TaxonomyOption, TravelInfo, TravelSpot, Trip } from '../models.js'
 import { requireUser, isSupervisorUser } from '../auth.js'
 import { TRAVEL_INFO_CATALOG } from '../../src/data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../../src/data/travelSpotCatalog.js'
@@ -163,20 +163,59 @@ export async function seedTravelInfo() {
   await relocatePocheon()
 }
 
+const POCHEON = /포천/
+
 async function relocatePocheon() {
   await TravelInfo.updateMany(
+    { $or: [{ title: POCHEON }, { place: POCHEON }] },
+    { $set: { market: 'kr' } },
+  )
+  await Trip.updateMany(
     {
-      catalog: { $ne: true },
-      $or: [{ title: /^포천/ }, { place: /^포천/ }],
+      market: { $ne: 'kr' },
+      $or: [
+        { title: POCHEON },
+        { destination: POCHEON },
+        { 'items.title': POCHEON },
+        { 'items.place': POCHEON },
+      ],
     },
     { $set: { market: 'kr' } },
   )
-  const cities = await TaxonomyOption.find({ kind: 'city', market: 'cn', label: /^포천/ })
+  const samples = await Sample.find({
+    market: { $ne: 'kr' },
+    $or: [
+      { title: POCHEON },
+      { place: POCHEON },
+      { destination: POCHEON },
+      { 'trip.title': POCHEON },
+      { 'trip.destination': POCHEON },
+      { 'trip.items.title': POCHEON },
+      { 'trip.items.place': POCHEON },
+    ],
+  })
+  for (const sample of samples) {
+    sample.market = 'kr'
+    if (sample.trip && typeof sample.trip === 'object') {
+      sample.trip.market = 'kr'
+      sample.markModified('trip')
+    }
+    await sample.save()
+  }
+  await GalleryPhoto.updateMany(
+    { title: POCHEON, city: { $not: /^kr-/ } },
+    { $set: { city: 'kr-gyeonggi' } },
+  )
+  const cities = await TaxonomyOption.find({ kind: 'city', market: 'cn', label: POCHEON })
   for (const city of cities) {
     const nextSlug = city.slug.startsWith('kr-') ? city.slug : `kr-${city.slug}`
-    const clash = await TaxonomyOption.findOne({ market: 'kr', kind: 'city', slug: nextSlug })
-    if (clash) continue
     const oldSlug = city.slug
+    const clash = await TaxonomyOption.findOne({ market: 'kr', kind: 'city', slug: nextSlug })
+    if (clash) {
+      await GalleryPhoto.updateMany({ city: oldSlug }, { $set: { city: clash.slug } })
+      await city.deleteOne()
+      continue
+    }
     city.market = 'kr'
     city.slug = nextSlug
     await city.save()
