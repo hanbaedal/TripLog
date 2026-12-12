@@ -1265,6 +1265,19 @@ p {
   white-space: nowrap;
 }
 
+.city-choice {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.city-choice select,
+.city-choice input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 .flight-field {
   display: grid;
   gap: 2px;

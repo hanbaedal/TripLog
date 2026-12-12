@@ -7,10 +7,13 @@ export const GALLERY_CITIES = [
   { slug: 'harbin', label: '하얼빈', labelZh: '哈尔滨' },
   { slug: 'beijing', label: '베이징', labelZh: '北京' },
   { slug: 'shanghai', label: '상하이', labelZh: '上海' },
+  { slug: 'guangzhou', label: '광저우', labelZh: '广州' },
+  { slug: 'shenzhen', label: '선전', labelZh: '深圳' },
   { slug: 'hongkong', label: '홍콩', labelZh: '香港' },
   { slug: 'baekdusan', label: '백두산', labelZh: '长白山' },
   { slug: 'xian', label: '시안', labelZh: '西安' },
   { slug: 'chengdu', label: '청두', labelZh: '成都' },
+  { slug: 'chongqing', label: '충칭', labelZh: '重庆' },
   { slug: 'taihang', label: '태항산', labelZh: '太行山' },
   { slug: 'huangshan', label: '황산', labelZh: '黄山' },
   { slug: 'zhangjiajie', label: '장가계', labelZh: '张家界' },
@@ -73,11 +76,19 @@ const CITY_LEGACY = {
   북경: 'beijing',
   베이징: 'beijing',
   상하이: 'shanghai',
+  광저우: 'guangzhou',
+  선전: 'shenzhen',
+  심천: 'shenzhen',
+  다롄: 'dalian',
+  옌타이: 'yantai',
+  칭다오: 'qingdao',
   홍콩: 'hongkong',
   백두산: 'baekdusan',
   서안: 'xian',
   시안: 'xian',
   청두: 'chengdu',
+  충칭: 'chongqing',
+  중경: 'chongqing',
   태항산: 'taihang',
   황산: 'huangshan',
   장가계: 'zhangjiajie',
@@ -201,7 +212,7 @@ export function normalizeCity(value) {
   const mapped = citySlugFromPlace(raw)
   if (mapped) return mapped
   if (/^[a-z0-9][a-z0-9_-]*$/.test(slug)) return slug
-  return GALLERY_CITIES[0]?.slug || 'dalian'
+  return raw
 }
 
 export function normalizeSightType(value, category) {

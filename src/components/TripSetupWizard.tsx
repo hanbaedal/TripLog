@@ -12,6 +12,7 @@ import {
 } from '../lib/itinerary'
 import type { SiteNav } from '../lib/siteNav'
 import type { Market, Trip, TripPrivateInfo, User } from '../types'
+import { CityChoice, type CityOption } from './CityChoice'
 import { ImagePicker } from './ImagePicker'
 import { PageShell } from './PageShell'
 
@@ -70,7 +71,7 @@ function blankLayover(row: SegmentDraft, market: Market): LayoverStop {
   }
 }
 
-function airportOptions() {
+function airportChoices(): CityOption[] {
   const seen = new Set<string>()
   return [...AIRPORTS, ...DOMESTIC_AIRPORTS]
     .filter((airport) => {
@@ -79,11 +80,7 @@ function airportOptions() {
       return true
     })
     .sort((a, b) => a.city.localeCompare(b.city, 'ko') || a.name.localeCompare(b.name, 'ko'))
-    .map((airport) => (
-      <option key={airport.code} value={airport.code}>
-        {airport.city} ({airport.code})
-      </option>
-    ))
+    .map((airport) => ({ value: airport.code, label: `${airport.city} (${airport.code})` }))
 }
 
 function coverCityFor(market: Market, segments: SegmentDraft[]): string {
@@ -166,9 +163,11 @@ function FlightCard({
         </label>
         <label className="flight-field">
           <span>출발 도시</span>
-          <select value={row.fromCode} onChange={(e) => onChange({ ...row, fromCode: e.target.value })}>
-            {airportOptions()}
-          </select>
+          <CityChoice
+            value={row.fromCode}
+            options={airportChoices()}
+            onChange={(fromCode) => onChange({ ...row, fromCode })}
+          />
         </label>
         <label className="flight-field flight-date">
           <span>출발 날짜</span>
@@ -177,9 +176,11 @@ function FlightCard({
         <TimeField label="출발 시간" value={row.departTime} onChange={(departTime) => onChange({ ...row, departTime })} />
         <label className="flight-field">
           <span>도착 도시</span>
-          <select value={row.toCode} onChange={(e) => onChange({ ...row, toCode: e.target.value })}>
-            {airportOptions()}
-          </select>
+          <CityChoice
+            value={row.toCode}
+            options={airportChoices()}
+            onChange={(toCode) => onChange({ ...row, toCode })}
+          />
         </label>
         <label className="flight-field flight-date">
           <span>도착 날짜</span>
@@ -191,17 +192,16 @@ function FlightCard({
         <div className="flight-leg flight-layover" key={`${row.fromCode}-${stopIndex}`}>
           <label className="flight-field">
             <span>경유 공항</span>
-            <select
+            <CityChoice
               value={stop.code}
-              onChange={(e) =>
+              options={airportChoices()}
+              onChange={(code) =>
                 onChange({
                   ...row,
-                  layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, code: e.target.value } : item)),
+                  layovers: row.layovers.map((item, i) => (i === stopIndex ? { ...item, code } : item)),
                 })
               }
-            >
-              {airportOptions()}
-            </select>
+            />
           </label>
           <label className="flight-field flight-date">
             <span>도착 날짜</span>
@@ -278,7 +278,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   const [title, setTitle] = useState(trip?.title && trip.title !== '새로운 여행' ? trip.title : '')
   const [draftTitle, setDraftTitle] = useState(title)
   const [coverPhotoId, setCoverPhotoId] = useState(trip?.coverPhotoId || '')
-  const [coverCity, setCoverCity] = useState(() => coverCityFor(market, initial.outbound.length ? initial.outbound : [blankSegment(todayIso())]))
+  const [coverCity, setCoverCity] = useState<string | null>(null)
   const [outbound, setOutbound] = useState<SegmentDraft[]>(
     initial.outbound.length ? initial.outbound : [blankSegment(todayIso())],
   )
@@ -288,8 +288,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(trip?.privateInfo || { ...EMPTY_PRIVATE })
   const [notes, setNotes] = useState(trip?.notes || '')
   const [error, setError] = useState('')
-  const cities = market === 'kr' ? KR_GALLERY_CITIES : GALLERY_CITIES
-  const photoCity = useMemo(() => coverCity || coverCityFor(market, outbound), [coverCity, market, outbound])
+  const cities = useMemo(() => {
+    const list = market === 'kr' ? KR_GALLERY_CITIES : GALLERY_CITIES
+    return [...list].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
+  }, [market])
+  const photoCity = coverCity ?? coverCityFor(market, outbound)
 
   function validate(list: SegmentDraft[], label: string): string {
     if (!list.length) return `${label} 항공을 입력해 주세요.`
@@ -477,11 +480,11 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
             />
             <label className="gallery-write-title">
               사진 도시
-              <select value={photoCity} onChange={(e) => setCoverCity(e.target.value)}>
-                {cities.map((row) => (
-                  <option key={row.slug} value={row.slug}>{row.label}</option>
-                ))}
-              </select>
+              <CityChoice
+                value={photoCity}
+                options={cities.map((row) => ({ value: row.slug, label: row.label }))}
+                onChange={setCoverCity}
+              />
             </label>
             {coverPhotoId ? (
               <button className="btn ghost" type="button" onClick={() => setCoverPhotoId('')}>사진 삭제</button>

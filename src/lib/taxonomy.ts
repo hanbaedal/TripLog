@@ -91,8 +91,13 @@ export async function loadTaxonomy(market: Market = 'cn'): Promise<TaxonomyBundl
   if (cached) return cached
   try {
     const data = await api<TaxonomyBundle>(`/taxonomy?market=${market}`)
+    const baseline = fallbackFor(market)
+    const seen = new Set((data.cities || []).map((row) => row.slug))
     const bundle = {
-      cities: data.cities || [],
+      cities: [
+        ...(data.cities || []),
+        ...baseline.cities.filter((row) => !seen.has(row.slug)),
+      ],
       categories: data.categories || [],
       sightTypes: data.sightTypes || [],
       foodTypes: data.foodTypes || [],

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { CityChoice } from './CityChoice'
 import type { GalleryCategory, Market, SightType } from '../types'
 import {
   loadTaxonomy,
@@ -158,14 +159,14 @@ export function GalleryTaxonomyFields({
               </button>
             </span>
           </span>
-          <select value={city} onChange={(e) => onCity(e.target.value)} required disabled={disabled}>
-            <option value="">선택</option>
-            {cities.map((row) => (
-              <option key={row.slug} value={row.slug}>
-                {row.label}
-              </option>
-            ))}
-          </select>
+          <CityChoice
+            value={city}
+            options={cities.map((row) => ({ value: row.slug, label: row.label }))}
+            onChange={onCity}
+            disabled={disabled}
+            required
+            emptyLabel="선택"
+          />
         </label>
         <label>
           <span className="gallery-taxonomy-field-head">

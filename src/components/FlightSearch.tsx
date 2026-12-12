@@ -10,6 +10,7 @@ import {
   searchFlights,
   type FlightLeg,
 } from '../lib/connect/engine'
+import { CityChoice, type CityOption } from './CityChoice'
 import { krw } from '../lib/costs'
 import { resolveDayCity } from '../lib/dayCity'
 
@@ -86,16 +87,17 @@ function krAirportGroups(returnLeg: boolean, side: 'from' | 'to') {
   return [['한국', list]] as ReturnType<typeof groupedOrigins>
 }
 
-function selectOptions(groups: ReturnType<typeof groupedOrigins>) {
-  return groups.map(([country, list]) => (
-    <optgroup key={country} label={country}>
-      {list.map((a) => (
-        <option key={a.code} value={a.code}>
-          {a.city} {a.name} ({a.code})
-        </option>
-      ))}
-    </optgroup>
-  ))
+function choiceOptions(groups: ReturnType<typeof groupedOrigins>): CityOption[] {
+  const seen = new Set<string>()
+  const rows: CityOption[] = []
+  for (const [, list] of groups) {
+    for (const airport of list) {
+      if (seen.has(airport.code)) continue
+      seen.add(airport.code)
+      rows.push({ value: airport.code, label: `${airport.city} ${airport.name} (${airport.code})` })
+    }
+  }
+  return rows.sort((a, b) => a.label.localeCompare(b.label, 'ko'))
 }
 
 function matchAirport(text: string, list: Airport[]) {
@@ -303,15 +305,11 @@ export function FlightSearch({ trip, focusDate, focusDayIndex, onClose, onManual
         <form className="search-form flight-search-form" onSubmit={submit}>
           <label>
             {copy.fromLabel}
-            <select value={from} onChange={(e) => setFrom(e.target.value)}>
-              {selectOptions(fromGroups)}
-            </select>
+            <CityChoice value={from} options={choiceOptions(fromGroups)} onChange={setFrom} />
           </label>
           <label>
             {copy.toLabel}
-            <select value={to} onChange={(e) => setTo(e.target.value)}>
-              {selectOptions(toGroups)}
-            </select>
+            <CityChoice value={to} options={choiceOptions(toGroups)} onChange={setTo} />
           </label>
           <label>
             {copy.dateLabel}

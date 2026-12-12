@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { HotelOffer, Trip } from '../types'
+import { GALLERY_CITIES } from '../data/galleryTaxonomy.js'
+import { CityChoice } from './CityChoice'
 import { hotelCities, searchHotels } from '../lib/connect/engine'
 import { dayCount } from '../lib/dates'
 import { resolveDayCity, stayWindowForStop } from '../lib/dayCity'
@@ -25,6 +27,10 @@ const CITY_ALIASES: Record<string, string[]> = {
   北京: ['베이징', '북경', '北京', 'PEK', 'PKX'],
   上海: ['상하이', '상해', '上海', 'PVG', 'SHA'],
   광저우: ['광저우', '广州', 'CAN'],
+  선전: ['선전', '심천', '深圳', 'SZX'],
+  대련: ['대련', '다롄', '大连', 'DLC'],
+  연태: ['연태', '옌타이', '烟台', 'YNT'],
+  청도: ['청도', '칭다오', '青岛', 'TAO'],
   서울: ['서울', '김포', '인천', 'GMP', 'ICN'],
   부산: ['부산', '김해', 'PUS'],
   제주: ['제주', 'CJU'],
@@ -38,6 +44,17 @@ function matchHotelCity(raw: string): string | undefined {
     if (aliases.some((a) => t.includes(a)) && cities.includes(canonical)) return canonical
   }
   return cities.find((c) => t.includes(c) || c.includes(t))
+}
+
+function chinaCityOptions(market: Trip['market'] | undefined, current: string) {
+  const names = new Set<string>(hotelCities())
+  if (market !== 'kr') {
+    for (const row of GALLERY_CITIES) names.add(row.label)
+  }
+  if (current.trim()) names.add(current.trim())
+  return [...names]
+    .sort((a, b) => a.localeCompare(b, 'ko'))
+    .map((name) => ({ value: name, label: name }))
 }
 
 function guessCity(destination: string, market?: Trip['market']): string {
@@ -66,7 +83,7 @@ export function HotelSearch({ trip, focusDate, focusDayIndex, onClose, onManual,
   const [busy, setBusy] = useState(false)
   const nights = Math.max(1, dayCount(checkIn, checkOut) - 1)
   const rooms = Math.max(1, Math.ceil(Math.max(1, trip.adults + trip.children) / 2))
-  const cityOptions = hotelCities().includes(city) ? hotelCities() : [city, ...hotelCities()]
+  const cityOptions = chinaCityOptions(trip.market, city)
 
   function openManual() {
     onManual({ city, checkIn, checkOut })
@@ -76,7 +93,7 @@ export function HotelSearch({ trip, focusDate, focusDayIndex, onClose, onManual,
     e.preventDefault()
     setBusy(true)
     try {
-      setRows(await searchHotels({ city, checkIn, nights }))
+      setRows(await searchHotels({ city: matchHotelCity(city) || city, checkIn, nights }))
     } finally {
       setBusy(false)
     }
@@ -95,13 +112,7 @@ export function HotelSearch({ trip, focusDate, focusDayIndex, onClose, onManual,
         <form className="search-form" onSubmit={submit}>
           <label>
             도시
-            <select value={city} onChange={(e) => setCity(e.target.value)}>
-              {cityOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <CityChoice value={city} options={cityOptions} onChange={setCity} />
           </label>
           <label>
             체크인
