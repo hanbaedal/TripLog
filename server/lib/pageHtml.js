@@ -21,7 +21,7 @@ function requestOrigin(req) {
 
 function absoluteUrl(origin, src) {
   const value = String(src || '').trim()
-  if (!value) return `${origin}/brand/apple-touch-icon.png`
+  if (!value) return `${origin}/brand/share-cover.png`
   if (/^https?:\/\//i.test(value)) return value
   return `${origin}${value.startsWith('/') ? value : `/${value}`}`
 }
@@ -47,7 +47,7 @@ async function previewFor(req) {
   const fallback = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    image: absoluteUrl(origin, '/brand/apple-touch-icon.png'),
+    image: absoluteUrl(origin, '/brand/share-cover.png'),
     url: `${origin}${req.originalUrl || '/'}`,
   }
   const shareId = String(req.query?.share || '').trim()

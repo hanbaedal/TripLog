@@ -1,11 +1,21 @@
 import { api } from './remote'
 
+const SITE_ORIGIN = 'https://triplog.my'
+
+/** 카카오에 등록한 주소와 맞추기 위해 www 와 기본 주소를 같은 출처로 둔다. */
+export function shareOrigin(): string {
+  if (typeof window === 'undefined') return SITE_ORIGIN
+  const host = window.location.hostname
+  if (host === 'triplog.my' || host === 'www.triplog.my') return SITE_ORIGIN
+  return window.location.origin
+}
+
 export function sampleShareUrl(sampleId: string, market: 'kr' | 'cn'): string {
   const params = new URLSearchParams()
   params.set('p', 'planner')
   params.set('m', market)
   params.set('fromSample', sampleId)
-  return `${window.location.origin}/?${params.toString()}`
+  return `${shareOrigin()}/?${params.toString()}`
 }
 
 export function tripShareUrl(shareId: string, market: 'kr' | 'cn'): string {
@@ -13,7 +23,7 @@ export function tripShareUrl(shareId: string, market: 'kr' | 'cn'): string {
   params.set('p', 'planner')
   params.set('m', market)
   params.set('share', shareId)
-  return `${window.location.origin}/?${params.toString()}`
+  return `${shareOrigin()}/?${params.toString()}`
 }
 
 export async function copyShareUrl(url: string): Promise<void> {
@@ -54,8 +64,14 @@ type KakaoShare = {
         title: string
         description: string
         imageUrl: string
+        imageWidth?: number
+        imageHeight?: number
         link: { mobileWebUrl: string; webUrl: string }
       }
+      buttons?: {
+        title: string
+        link: { mobileWebUrl: string; webUrl: string }
+      }[]
     }) => void
   }
 }
@@ -96,14 +112,18 @@ export async function shareToKakao(input: {
     const kakao = await loadKakaoSdk()
     if (!kakao) return false
     if (!kakao.isInitialized()) kakao.init(key)
+    const link = { mobileWebUrl: input.url, webUrl: input.url }
     kakao.Share.sendDefault({
       objectType: 'feed',
       content: {
         title: input.title,
         description: input.text,
-        imageUrl: input.imageUrl || `${window.location.origin}/brand/apple-touch-icon.png`,
-        link: { mobileWebUrl: input.url, webUrl: input.url },
+        imageUrl: input.imageUrl || `${shareOrigin()}/brand/share-cover.png`,
+        imageWidth: 800,
+        imageHeight: 800,
+        link,
       },
+      buttons: [{ title: '일정 보기', link }],
     })
     return true
   } catch {
