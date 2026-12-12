@@ -422,7 +422,7 @@ export function Planner({
             </div>
           </div>
           <div className="planner-actions">
-            {copyingSample && previewSampleId ? (
+            {user && copyingSample && previewSampleId ? (
               <button className="btn ghost" type="button" onClick={() => setShareOpen(true)}>
                 공유
               </button>
@@ -936,7 +936,7 @@ export function Planner({
           }}
         />
       ) : null}
-      {shareOpen && previewSampleId ? (
+      {shareOpen && user && previewSampleId ? (
         <div className="modal-back" role="presentation">
           <div className="modal share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
             <h2 id="share-sheet-title">추천 일정 공유</h2>
