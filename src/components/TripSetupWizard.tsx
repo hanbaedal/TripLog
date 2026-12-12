@@ -28,6 +28,7 @@ type Props = {
 }
 
 type Panel = 'title' | 'cover' | 'outbound' | 'inbound' | 'passport' | 'notes' | null
+type RouteKind = 'round' | 'multi'
 
 const EMPTY_PRIVATE: TripPrivateInfo = {
   passportName: '',
@@ -81,6 +82,89 @@ function airportChoices(): CityOption[] {
     })
     .sort((a, b) => a.city.localeCompare(b.city, 'ko') || a.name.localeCompare(b.name, 'ko'))
     .map((airport) => ({ value: airport.code, label: `${airport.city} (${airport.code})` }))
+}
+
+function daysBetween(from: string, to: string): number {
+  const start = new Date(`${from}T00:00:00`).getTime()
+  const end = new Date(`${to}T00:00:00`).getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 0
+  return Math.round((end - start) / 86_400_000)
+}
+
+function outboundEndDate(segments: SegmentDraft[]): string {
+  const last = segments[segments.length - 1]
+  return last?.arriveDate || last?.departDate || ''
+}
+
+function shiftSegment(row: SegmentDraft, days: number): SegmentDraft {
+  if (!days) return row
+  return {
+    ...row,
+    departDate: row.departDate ? addDays(row.departDate, days) : row.departDate,
+    arriveDate: row.arriveDate ? addDays(row.arriveDate, days) : row.arriveDate,
+    layovers: row.layovers.map((stop) => ({
+      ...stop,
+      arriveDate: stop.arriveDate ? addDays(stop.arriveDate, days) : stop.arriveDate,
+      departDate: stop.departDate ? addDays(stop.departDate, days) : stop.departDate,
+    })),
+  }
+}
+
+/** 첫 출국 날짜가 바뀌면 뒤 구간도 같은 날만큼 옮긴다. */
+function followFirstOutboundDate(segments: SegmentDraft[], previous: string, nextDate: string): SegmentDraft[] {
+  const delta = previous && nextDate ? daysBetween(previous, nextDate) : 0
+  return segments.map((row, index) => {
+    const moved = index === 0 ? row : shiftSegment(row, delta)
+    if (moved.arriveDate && moved.departDate && moved.arriveDate < moved.departDate) {
+      return { ...moved, arriveDate: moved.departDate }
+    }
+    if (index > 0 && nextDate && moved.departDate && moved.departDate < nextDate) {
+      return shiftSegment(moved, daysBetween(moved.departDate, nextDate))
+    }
+    return moved
+  })
+}
+
+function inferRouteKind(outbound: SegmentDraft[], inbound: SegmentDraft[]): RouteKind {
+  const home = outbound[0]?.fromCode
+  const lastOut = outbound[outbound.length - 1]?.toCode
+  const firstIn = inbound[0]?.fromCode
+  const lastIn = inbound[inbound.length - 1]?.toCode
+  if (home && lastOut && firstIn === lastOut && lastIn === home) return 'round'
+  if (!inbound[0]?.flightNo && !inbound.some((row) => row.flightNo)) return 'round'
+  return 'multi'
+}
+
+/** 왕복이면 입국은 출국이 마지막으로 도착한 도시에서 출발하고, 날짜는 출국일 뒤로 둔다. */
+function alignInbound(
+  outbound: SegmentDraft[],
+  inbound: SegmentDraft[],
+  routeKind: RouteKind,
+): SegmentDraft[] {
+  const end = outboundEndDate(outbound)
+  const home = outbound[0]?.fromCode
+  const lastTo = outbound[outbound.length - 1]?.toCode
+  const tentative = end ? addDays(end, 3) : inbound[0]?.departDate || todayIso()
+  return inbound.map((row, index) => {
+    let next = row
+    if (routeKind === 'round' && index === 0 && lastTo) next = { ...next, fromCode: lastTo }
+    if (routeKind === 'round' && index === inbound.length - 1 && home) next = { ...next, toCode: home }
+    const tooEarly = !next.departDate || (end && next.departDate <= end)
+    if (tooEarly) {
+      const date = index === 0 ? tentative : next.departDate && end && next.departDate > end ? next.departDate : tentative
+      next = {
+        ...next,
+        departDate: date,
+        arriveDate: !next.arriveDate || next.arriveDate <= end ? date : next.arriveDate,
+        layovers: next.layovers.map((stop) => ({
+          ...stop,
+          arriveDate: !stop.arriveDate || (end && stop.arriveDate <= end) ? date : stop.arriveDate,
+          departDate: !stop.departDate || (end && stop.departDate <= end) ? date : stop.departDate,
+        })),
+      }
+    }
+    return next
+  })
 }
 
 function coverCityFor(market: Market, segments: SegmentDraft[]): string {
@@ -138,6 +222,7 @@ function FlightCard({
   row,
   index,
   market,
+  minDate,
   onChange,
   onRemove,
 }: {
@@ -145,6 +230,7 @@ function FlightCard({
   row: SegmentDraft
   index: number
   market: Market
+  minDate?: string
   onChange: (next: SegmentDraft) => void
   onRemove?: () => void
 }) {
@@ -171,7 +257,7 @@ function FlightCard({
         </label>
         <label className="flight-field flight-date">
           <span>출발 날짜</span>
-          <input type="date" value={row.departDate} onChange={(e) => onChange({ ...row, departDate: e.target.value })} />
+          <input type="date" min={minDate} value={row.departDate} onChange={(e) => onChange({ ...row, departDate: e.target.value })} />
         </label>
         <TimeField label="출발 시간" value={row.departTime} onChange={(departTime) => onChange({ ...row, departTime })} />
         <label className="flight-field">
@@ -184,7 +270,7 @@ function FlightCard({
         </label>
         <label className="flight-field flight-date">
           <span>도착 날짜</span>
-          <input type="date" value={row.arriveDate} onChange={(e) => onChange({ ...row, arriveDate: e.target.value })} />
+          <input type="date" min={row.departDate || minDate} value={row.arriveDate} onChange={(e) => onChange({ ...row, arriveDate: e.target.value })} />
         </label>
         <TimeField label="도착 시간" value={row.arriveTime} onChange={(arriveTime) => onChange({ ...row, arriveTime })} />
       </div>
@@ -207,6 +293,7 @@ function FlightCard({
             <span>도착 날짜</span>
             <input
               type="date"
+              min={minDate}
               value={stop.arriveDate}
               onChange={(e) =>
                 onChange({
@@ -230,6 +317,7 @@ function FlightCard({
             <span>재출발 날짜</span>
             <input
               type="date"
+              min={stop.arriveDate || minDate}
               value={stop.departDate}
               onChange={(e) =>
                 onChange({
@@ -282,9 +370,16 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   const [outbound, setOutbound] = useState<SegmentDraft[]>(
     initial.outbound.length ? initial.outbound : [blankSegment(todayIso())],
   )
-  const [inbound, setInbound] = useState<SegmentDraft[]>(
-    initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), 'PVG', 'ICN')],
-  )
+  const [inbound, setInbound] = useState<SegmentDraft[]>(() => {
+    const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso())]
+    const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), 'PVG', 'ICN')]
+    return alignInbound(start, back, inferRouteKind(start, back))
+  })
+  const [routeKind, setRouteKind] = useState<RouteKind>(() => {
+    const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso())]
+    const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), 'PVG', 'ICN')]
+    return inferRouteKind(start, back)
+  })
   const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(trip?.privateInfo || { ...EMPTY_PRIVATE })
   const [notes, setNotes] = useState(trip?.notes || '')
   const [error, setError] = useState('')
@@ -360,11 +455,29 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     })
   }
 
-  function addSegment(list: SegmentDraft[], setList: (next: SegmentDraft[]) => void) {
+  function addSegment(list: SegmentDraft[], setList: (next: SegmentDraft[]) => void, role: 'outbound' | 'inbound') {
     const prev = list[list.length - 1]
     const fromCode = prev?.toCode || 'PVG'
-    const toCode = fromCode === 'ICN' ? 'GMP' : 'ICN'
-    setList([...list, blankSegment(prev?.arriveDate || prev?.departDate || todayIso(), fromCode, toCode)])
+    const home = outbound[0]?.fromCode || 'ICN'
+    const toCode = role === 'inbound' && routeKind === 'round' ? home : fromCode === 'ICN' ? 'GMP' : 'ICN'
+    const base = outbound[0]?.departDate || todayIso()
+    const date = prev?.arriveDate || prev?.departDate || base
+    setList([...list, blankSegment(date < base ? base : date, fromCode, toCode)])
+  }
+
+  function changeRoute(next: RouteKind) {
+    setRouteKind(next)
+    setInbound((current) => alignInbound(outbound, current, next))
+  }
+
+  function changeOutbound(index: number, row: SegmentDraft) {
+    const previousDate = outbound[0]?.departDate || ''
+    let next = outbound.map((item, i) => (i === index ? row : item))
+    if (index === 0 && row.departDate && row.departDate !== previousDate) {
+      next = followFirstOutboundDate(next, previousDate, row.departDate)
+    }
+    setOutbound(next)
+    setInbound((current) => alignInbound(next, current, routeKind))
   }
 
   const rows: { id: Panel; label: string; done: string }[] = [
@@ -384,6 +497,19 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
       <div className="modal-back setup-layer" role="presentation">
         <div className="modal trip-setup" role="dialog" aria-modal="true">
           <h2>{label} 항공</h2>
+          <div className="flight-route" role="group" aria-label="여정">
+            <button className={routeKind === 'round' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('round')}>
+              왕복
+            </button>
+            <button className={routeKind === 'multi' ? 'btn' : 'btn ghost'} type="button" onClick={() => changeRoute('multi')}>
+              다구간
+            </button>
+          </div>
+          <p className="muted flight-route-note">
+            {routeKind === 'round'
+              ? '구간을 추가하지 않으면 직항으로 둡니다. 입국 출발 도시는 출국이 마지막으로 도착한 도시입니다.'
+              : '구간을 추가해 여러 도시를 잇습니다. 입국 도시는 출국과 달라도 됩니다.'}
+          </p>
           <div className="flight-board">
             {list.map((row, index) => (
               <FlightCard
@@ -392,11 +518,15 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                 row={row}
                 index={index}
                 market={market}
-                onChange={(next) => setList(list.map((item, i) => (i === index ? next : item)))}
+                minDate={role === 'outbound' ? outbound[0]?.departDate : addDays(outboundEndDate(outbound) || outbound[0]?.departDate || todayIso(), 1)}
+                onChange={(next) => {
+                  if (role === 'outbound') changeOutbound(index, next)
+                  else setList(list.map((item, i) => (i === index ? next : item)))
+                }}
                 onRemove={index > 0 ? () => setList(list.filter((_, i) => i !== index)) : undefined}
               />
             ))}
-            <button className="btn ghost" type="button" onClick={() => addSegment(list, setList)}>
+            <button className="btn ghost" type="button" onClick={() => addSegment(list, setList, role)}>
               구간 추가
             </button>
           </div>
@@ -420,7 +550,15 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         <ol className="setup-menu">
           {rows.map((row, index) => (
             <li key={row.id}>
-              <button type="button" onClick={() => { setError(''); setDraftTitle(title); setPanel(row.id) }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('')
+                  setDraftTitle(title)
+                  if (row.id === 'inbound') setInbound((current) => alignInbound(outbound, current, routeKind))
+                  setPanel(row.id)
+                }}
+              >
                 <span>{index + 1}. {row.label}</span>
                 <small>{row.done}</small>
               </button>

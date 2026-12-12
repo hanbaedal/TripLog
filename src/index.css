@@ -706,9 +706,9 @@ p {
   width: min(1280px, calc(100% - 24px));
   margin: 0 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px 12px;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   padding: 4px 0;
 }
@@ -716,7 +716,16 @@ p {
 .trip-compact {
   display: grid;
   gap: 2px;
-  flex: 1 1 280px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.trip-cover-slot {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
   min-width: 0;
 }
 
@@ -756,18 +765,22 @@ p {
 }
 
 .trip-cover-thumb {
-  width: 46px;
-  height: 32px;
+  align-self: center;
+  height: calc(100% - 4px);
+  width: auto;
+  max-height: 118px;
+  aspect-ratio: 4 / 3;
   flex: 0 0 auto;
+  margin-inline: auto;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #f4f0e6;
   padding: 0;
   overflow: hidden;
   display: grid;
   place-items: center;
   color: var(--ink-soft);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
 }
 
 .trip-cover-thumb img {
@@ -1184,6 +1197,23 @@ p {
 .flight-board > .btn {
   padding: 4px 8px;
   font-size: 0.75rem;
+}
+
+.flight-route {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.flight-route .btn,
+.flight-route .btn.ghost {
+  padding: 4px 12px;
+  font-size: 0.82rem;
+}
+
+.flight-route-note {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
 }
 
 .flight-board {

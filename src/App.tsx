@@ -900,7 +900,6 @@ export default function App() {
                 }
               : undefined
           }
-          showPrivateInfo={Boolean(user && !samplePreview && !sampleEditId)}
         />
       ) : null}
       {view === 'guide' && user && guideTrip ? (

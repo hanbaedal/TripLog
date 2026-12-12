@@ -38,8 +38,6 @@ import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../l
 import { uid } from '../lib/id'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
-import type { TripPrivateInfo } from '../types'
-
 type Props = {
   trip: Trip
   user: User | null
@@ -62,8 +60,6 @@ type Props = {
   onUnpublish?: () => void
   /** 항공 스케줄·대표 사진을 수정하는 창 */
   onEditFlights?: () => void
-  /** 작성자에게만 출국 개인정보를 보여준다 */
-  showPrivateInfo?: boolean
 }
 
 type ItemPreset = {
@@ -219,7 +215,6 @@ export function Planner({
   onPublish,
   onUnpublish,
   onEditFlights,
-  showPrivateInfo = false,
 }: Props) {
   const days = dayCount(trip.startDate, trip.endDate)
   const [day, setDay] = useState(0)
@@ -231,7 +226,6 @@ export function Planner({
   const [importOpen, setImportOpen] = useState(false)
   const [shareHint, setShareHint] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
-  const [privateOpen, setPrivateOpen] = useState(false)
   const [activeShareUrl, setActiveShareUrl] = useState('')
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
@@ -396,19 +390,6 @@ export function Planner({
                   disabled={locked}
                 />
               </label>
-              {onEditFlights ? (
-                <button className="trip-cover-thumb" type="button" onClick={onEditFlights} aria-label="대표 사진과 비행 스케줄">
-                  {trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
-                    <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
-                  ) : (
-                    <span>대표</span>
-                  )}
-                </button>
-              ) : trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
-                <span className="trip-cover-thumb">
-                  <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
-                </span>
-              ) : null}
             </div>
             <div className="trip-dates">
               <label className="field field-date">
@@ -469,6 +450,21 @@ export function Planner({
               </label>
             </div>
           </div>
+          <div className="trip-cover-slot">
+            {onEditFlights ? (
+              <button className="trip-cover-thumb" type="button" onClick={onEditFlights} aria-label="대표 사진과 기초정보">
+                {trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
+                  <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
+                ) : (
+                  <span>대표</span>
+                )}
+              </button>
+            ) : trip.coverPhotoId && resolvePhotoSrc(trip.coverPhotoId, galleryPhotos) ? (
+              <span className="trip-cover-thumb">
+                <img src={resolvePhotoSrc(trip.coverPhotoId, galleryPhotos)} alt="" />
+              </span>
+            ) : null}
+          </div>
           <div className="planner-actions">
             {user && copyingSample && previewSampleId ? (
               <button
@@ -484,7 +480,7 @@ export function Planner({
             ) : null}
             {onEditFlights ? (
               <button className="btn ghost" type="button" onClick={onEditFlights}>
-                비행 스케줄
+                기초정보
               </button>
             ) : null}
             {user && !copyingSample && onPrepareTripShare ? (
@@ -537,11 +533,6 @@ export function Planner({
                 onClick={trip.publishedSampleId ? onUnpublish : onPublish}
               >
                 {trip.publishedSampleId ? '공개 취소' : '추천 일정에 공개'}
-              </button>
-            ) : null}
-            {showPrivateInfo ? (
-              <button className="btn ghost" type="button" onClick={() => setPrivateOpen(true)}>
-                출국 정보
               </button>
             ) : null}
             {user && onViewGuide ? (
@@ -1041,16 +1032,6 @@ export function Planner({
           }}
         />
       ) : null}
-      {privateOpen && showPrivateInfo ? (
-        <PrivateInfoModal
-          initial={trip.privateInfo}
-          onClose={() => setPrivateOpen(false)}
-          onSave={(info) => {
-            patch({ privateInfo: info })
-            setPrivateOpen(false)
-          }}
-        />
-      ) : null}
       {shareOpen && user && activeShareUrl ? (
         <div className="modal-back" role="presentation">
           <div className="modal share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">
@@ -1132,70 +1113,5 @@ export function Planner({
       ) : null}
     </div>
     </PageShell>
-  )
-}
-
-function PrivateInfoModal({
-  initial,
-  onClose,
-  onSave,
-}: {
-  initial?: TripPrivateInfo
-  onClose: () => void
-  onSave: (info: TripPrivateInfo) => void
-}) {
-  const [info, setInfo] = useState<TripPrivateInfo>({
-    passportName: initial?.passportName || '',
-    passportNo: initial?.passportNo || '',
-    passportExpiry: initial?.passportExpiry || '',
-    birthDate: initial?.birthDate || '',
-    nationality: initial?.nationality || '',
-    emergencyContact: initial?.emergencyContact || '',
-  })
-  return (
-    <div className="modal-back" role="presentation">
-      <form
-        className="modal"
-        onSubmit={(e) => {
-          e.preventDefault()
-          onSave(info)
-        }}
-      >
-        <h2>출국 정보</h2>
-        <p className="muted">작성자에게만 보입니다. 추천 일정과 공유 링크에는 포함되지 않습니다.</p>
-        <label className="gallery-write-title">
-          여권 영문 이름
-          <input value={info.passportName} onChange={(e) => setInfo({ ...info, passportName: e.target.value })} />
-        </label>
-        <label className="gallery-write-title">
-          여권 번호
-          <input value={info.passportNo} onChange={(e) => setInfo({ ...info, passportNo: e.target.value })} />
-        </label>
-        <label className="gallery-write-title">
-          여권 만료일
-          <input type="date" value={info.passportExpiry} onChange={(e) => setInfo({ ...info, passportExpiry: e.target.value })} />
-        </label>
-        <label className="gallery-write-title">
-          생년월일
-          <input type="date" value={info.birthDate} onChange={(e) => setInfo({ ...info, birthDate: e.target.value })} />
-        </label>
-        <label className="gallery-write-title">
-          국적
-          <input value={info.nationality} onChange={(e) => setInfo({ ...info, nationality: e.target.value })} />
-        </label>
-        <label className="gallery-write-title">
-          비상연락처
-          <input value={info.emergencyContact} onChange={(e) => setInfo({ ...info, emergencyContact: e.target.value })} />
-        </label>
-        <div className="modal-actions">
-          <button className="btn ghost" type="button" onClick={onClose}>
-            취소
-          </button>
-          <button className="btn" type="submit">
-            저장
-          </button>
-        </div>
-      </form>
-    </div>
   )
 }
