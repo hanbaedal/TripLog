@@ -138,6 +138,7 @@ const travelInfoSchema = new mongoose.Schema(
     sort: { type: Number, default: 80 },
     catalog: { type: Boolean, default: false },
     market: { type: String, enum: ['kr', 'cn'], default: 'cn', index: true },
+    spotCount: { type: Number },
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     ownerName: { type: String, default: '' },
     at: { type: Date, default: Date.now },
@@ -199,6 +200,7 @@ const travelSpotSchema = new mongoose.Schema(
   {
     spotId: { type: String, required: true, unique: true },
     cityId: { type: String, required: true, index: true },
+    cityIds: { type: [String], default: [] },
     name: { type: String, required: true, trim: true },
     nameZh: { type: String, default: '', trim: true },
     addressZh: { type: String, default: '', trim: true },

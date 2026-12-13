@@ -2,6 +2,7 @@ import { mergeGallery } from '../data/galleryPhotos'
 import { invalidateGalleryCache } from './galleryResolve'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../data/travelSpotCatalog.js'
+import { CN_FAMOUS_INFO, CN_FAMOUS_SPOTS, cnSpotBelongsToPlace } from '../data/cnFamousCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
 import { spotBelongsToPlace } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_SPOT_CATALOG } from '../data/krTravelSpotCatalog.js'
@@ -16,13 +17,14 @@ const GUEST_INQUIRY_KEY = 'triplog.inquiry.guestIds'
 function catalogTravel(): TravelInfo[] {
   return [
     ...(TRAVEL_INFO_CATALOG as TravelInfo[]).map((row) => ({ ...row, market: 'cn' as const, catalog: true })),
+    ...(CN_FAMOUS_INFO as TravelInfo[]).map((row) => ({ ...row, market: 'cn' as const, catalog: true })),
     ...(KR_TRAVEL_INFO_CATALOG as TravelInfo[]).map((row) => ({ ...row, catalog: true })),
   ]
 }
 
 function catalogSpots(cityId: string): TravelSpot[] {
-  const cn = (TRAVEL_SPOT_CATALOG as TravelSpot[])
-    .filter((row) => row.cityId === cityId)
+  const cn = [...(TRAVEL_SPOT_CATALOG as TravelSpot[]), ...(CN_FAMOUS_SPOTS as TravelSpot[])]
+    .filter((row) => row.cityId === cityId || cnSpotBelongsToPlace(row, cityId))
     .map((row) => ({ ...row, market: 'cn' as const, catalog: true }))
   const kr = (KR_TRAVEL_SPOT_CATALOG as TravelSpot[])
     .filter((row) => spotBelongsToPlace(row, cityId))
@@ -46,7 +48,7 @@ function mergeTravelInfo(remote: TravelInfo[], removedIds: string[] = []): Trave
   }
   for (const row of remote) {
     const seed = byId.get(row.id)
-    byId.set(row.id, seed ? { ...seed, ...row } : row)
+    byId.set(row.id, seed ? { ...seed, ...row, spotCount: row.spotCount ?? seed.spotCount } : row)
   }
   return [...byId.values()].sort((a, b) => (a.sort ?? 99) - (b.sort ?? 99))
 }

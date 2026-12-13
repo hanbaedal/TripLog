@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { PageShell } from './PageShell'
 import { ImagePicker } from './ImagePicker'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
+import { CN_CITY_REGION, CN_FAMOUS_INFO, CN_FAMOUS_REGIONS } from '../data/cnFamousCatalog.js'
 import { KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
 import { travelInfoMarket } from '../lib/market'
@@ -16,6 +17,7 @@ import type { SiteNav } from '../lib/siteNav'
 export function InfoPage(nav: SiteNav) {
   const [items, setItems] = useState<TravelInfo[]>(() => [
     ...(TRAVEL_INFO_CATALOG as TravelInfo[]).map((row) => ({ ...row, market: 'cn' as const, catalog: true })),
+    ...(CN_FAMOUS_INFO as TravelInfo[]).map((row) => ({ ...row, market: 'cn' as const, catalog: true })),
     ...(KR_TRAVEL_INFO_CATALOG as TravelInfo[]).map((row) => ({ ...row, catalog: true })),
   ])
   const [photos, setPhotos] = useState<GalleryPhoto[]>([])
@@ -147,7 +149,11 @@ export function InfoPage(nav: SiteNav) {
             <p className="kicker">{item.place}</p>
             <h3>{item.title}</h3>
             <p>{item.body}</p>
-            {item.spotCount ? <p className="muted">한국관광100선 {item.spotCount}곳</p> : null}
+            {item.spotCount ? (
+              <p className="muted">
+                {item.market === 'kr' ? '한국관광100선' : '중국 유명 관광지'} {item.spotCount}곳
+              </p>
+            ) : null}
           </div>
         </button>
         {item.ownerName && !item.catalog ? <p className="muted travel-card-meta">{item.ownerName}</p> : null}
@@ -261,7 +267,31 @@ export function InfoPage(nav: SiteNav) {
             ) : null}
           </>
         ) : (
-          <div className="travel-cards">{cards.map((item) => renderCard(item))}</div>
+          <>
+            {CN_FAMOUS_REGIONS.map((region) => {
+              const regionCard = cards.find((row) => row.id === region.id)
+              const cities = cards.filter((row) => CN_CITY_REGION[row.id as keyof typeof CN_CITY_REGION] === region.id)
+              return (
+                <section className="travel-region" key={region.id}>
+                  <h3>{region.label}</h3>
+                  <div className="travel-cards">
+                    {regionCard ? renderCard(regionCard) : null}
+                    {cities.map((item) => renderCard(item))}
+                  </div>
+                </section>
+              )
+            })}
+            {cards.some((row) => !CN_FAMOUS_REGIONS.some((region) => region.id === row.id) && !CN_CITY_REGION[row.id as keyof typeof CN_CITY_REGION]) ? (
+              <section className="travel-region">
+                <h3>기타</h3>
+                <div className="travel-cards">
+                  {cards
+                    .filter((row) => !CN_FAMOUS_REGIONS.some((region) => region.id === row.id) && !CN_CITY_REGION[row.id as keyof typeof CN_CITY_REGION])
+                    .map((item) => renderCard(item))}
+                </div>
+              </section>
+            ) : null}
+          </>
         )}
       </section>
     </PageShell>

@@ -3,6 +3,7 @@ import { FOOD_PHOTOS, GALLERY_PHOTOS, cityGalleryId } from './galleryCatalog.js'
 import { KR_GALLERY_PHOTOS, KR_RETIRED_GALLERY_IDS } from './krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from './krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from './krSubwayGalleryCatalog.js'
+import { CN_FAMOUS_GALLERY_PHOTOS } from './cnFamousCatalog.js'
 import { guessSightType, normalizeGalleryCategory, normalizeSightType } from './galleryTaxonomy.js'
 
 export type { GalleryPhoto }
@@ -15,6 +16,7 @@ const CATALOG_PHOTOS: GalleryPhoto[] = [
   ...(KR_GALLERY_PHOTOS as GalleryPhoto[]),
   ...(KR_SPOT_GALLERY_PHOTOS as GalleryPhoto[]),
   ...(KR_SUBWAY_GALLERY_PHOTOS as GalleryPhoto[]),
+  ...(CN_FAMOUS_GALLERY_PHOTOS as GalleryPhoto[]),
 ]
 
 const CATALOG_BY_ID = new Map<string, GalleryPhoto>(CATALOG_PHOTOS.map((row) => [row.id, row]))

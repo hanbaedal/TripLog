@@ -1,4 +1,5 @@
 import { KR_GALLERY_CITIES } from './krGalleryCatalog.js'
+import { CN_GALLERY_CITIES } from './cnFamousCatalog.js'
 
 export const GALLERY_CITIES = [
   { slug: 'dalian', label: '대련', labelZh: '大连' },
@@ -19,6 +20,7 @@ export const GALLERY_CITIES = [
   { slug: 'zhangjiajie', label: '장가계', labelZh: '张家界' },
   { slug: 'yunnan', label: '운남', labelZh: '云南' },
   { slug: 'guizhou', label: '귀주', labelZh: '贵州' },
+  ...CN_GALLERY_CITIES,
 ]
 
 export const GALLERY_CATEGORIES = [

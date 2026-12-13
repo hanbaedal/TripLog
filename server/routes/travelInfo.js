@@ -6,6 +6,7 @@ import { FOOD_PHOTOS, GALLERY_PHOTOS, cityGalleryId } from '../../src/data/galle
 import { KR_GALLERY_PHOTOS } from '../../src/data/krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from '../../src/data/krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from '../../src/data/krSubwayGalleryCatalog.js'
+import { CN_FAMOUS_GALLERY_PHOTOS, CN_FAMOUS_INFO, CN_FAMOUS_SPOTS } from '../../src/data/cnFamousCatalog.js'
 import { TRAVEL_INFO_CATALOG } from '../../src/data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../../src/data/travelSpotCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../../src/data/krTravelInfoCatalog.js'
@@ -86,6 +87,7 @@ const CATALOG_PHOTOS = [
   ...KR_GALLERY_PHOTOS,
   ...KR_SPOT_GALLERY_PHOTOS,
   ...KR_SUBWAY_GALLERY_PHOTOS,
+  ...CN_FAMOUS_GALLERY_PHOTOS,
 ]
 
 async function removedCatalogIds(kind) {
@@ -151,6 +153,7 @@ async function upsertSpotRow(row) {
   if (row.subwayRegion) $set.subwayRegion = row.subwayRegion
   if (row.subwayExit) $set.subwayExit = row.subwayExit
   if (row.walkMin != null) $set.walkMin = row.walkMin
+  if (Array.isArray(row.cityIds)) $set.cityIds = row.cityIds
   await TravelSpot.updateOne(
     { spotId: row.id },
     {
@@ -176,11 +179,17 @@ export async function seedTravelInfo() {
   for (const row of TRAVEL_INFO_CATALOG) {
     if (!removedInfo.has(row.id)) await upsertInfoRow(row)
   }
+  for (const row of CN_FAMOUS_INFO) {
+    if (!removedInfo.has(row.id)) await upsertInfoRow(row)
+  }
   for (const row of KR_TRAVEL_INFO_CATALOG) {
     if (!removedInfo.has(row.id)) await upsertInfoRow(row)
   }
   if (!removedInfo.has(KR_SUBWAY_TRAVEL_INFO.id)) await upsertInfoRow(KR_SUBWAY_TRAVEL_INFO)
   for (const row of TRAVEL_SPOT_CATALOG) {
+    if (!removedSpot.has(row.id)) await upsertSpotRow(row)
+  }
+  for (const row of CN_FAMOUS_SPOTS) {
     if (!removedSpot.has(row.id)) await upsertSpotRow(row)
   }
   for (const row of KR_TRAVEL_SPOT_CATALOG) {
@@ -258,10 +267,12 @@ travelInfoRouter.post('/spots/enrich-catalog', requireUser, async (req, res) => 
 travelInfoRouter.get('/:cityId/spots', async (req, res) => {
   const city = await TravelInfo.findOne({ infoId: req.params.cityId }).select('infoId market')
   const market = marketOf(city || { infoId: req.params.cityId })
-  const rows = await TravelSpot.find({ cityId: req.params.cityId }).sort({ sort: 1, at: -1 })
+  const rows = await TravelSpot.find({
+    $or: [{ cityId: req.params.cityId }, { cityIds: req.params.cityId }],
+  }).sort({ sort: 1, at: -1 })
   const removedIds = (await removedCatalogIds('spot')).filter((id) => {
-    const seed = [...TRAVEL_SPOT_CATALOG, ...KR_TRAVEL_SPOT_CATALOG, ...KR_SUBWAY_SPOT_CATALOG].find((row) => row.id === id)
-    return !seed || seed.cityId === req.params.cityId || spotBelongsToPlace(seed, req.params.cityId)
+    const seed = [...TRAVEL_SPOT_CATALOG, ...CN_FAMOUS_SPOTS, ...KR_TRAVEL_SPOT_CATALOG, ...KR_SUBWAY_SPOT_CATALOG].find((row) => row.id === id)
+    return !seed || seed.cityId === req.params.cityId || spotBelongsToPlace(seed, req.params.cityId) || (Array.isArray(seed.cityIds) && seed.cityIds.includes(req.params.cityId))
   })
   res.json({ spots: rows.map((row) => toSpot(row, market)), removedIds })
 })
