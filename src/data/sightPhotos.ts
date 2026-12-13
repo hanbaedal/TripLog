@@ -344,7 +344,7 @@ export function resolveItemPhoto(
     if (seed?.src && !isFragileRemote(seed.src)) return galleryMediaSrc(seed.src)
     return undefined
   }
-  const match = findGalleryPhotoForTitle(item.title || '', pool)
+  const match = findGalleryPhotoForTitle(item.title || '', pool, item.kind)
   if (match?.src) return galleryMediaSrc(match.src)
   const custom = item.photo?.trim()
   if (custom && !isFragileRemote(custom) && !/^\/uploads\//i.test(custom) && !/\/api\/gallery\//i.test(custom)) {

@@ -186,7 +186,7 @@ export function ItemModal({
     const canPhoto =
       kind === 'sight' || kind === 'meal' || kind === 'hotel' || kind === 'transport' || kind === 'shopping'
     if (!canPhoto || photoManual) return
-    const match = findGalleryPhotoForTitle(title, galleryPhotos)
+    const match = findGalleryPhotoForTitle(title, galleryPhotos, kind)
     setPhotoId(match?.id || '')
     setPhotoSrc('')
   }, [galleryPhotos, kind, photoManual, title])
@@ -302,7 +302,7 @@ export function ItemModal({
       kind === 'hotel' ||
       kind === 'transport' ||
       kind === 'shopping'
-    const matched = canPhoto && !photoManual ? findGalleryPhotoForTitle(trimmed, galleryPhotos) : undefined
+    const matched = canPhoto && !photoManual ? findGalleryPhotoForTitle(trimmed, galleryPhotos, kind) : undefined
     const nextPhotoId = canPhoto ? (photoManual ? photoId.trim() || undefined : matched?.id) : undefined
     let nextPhoto = canPhoto && photoManual ? photoSrc.trim() || undefined : undefined
     if (nextPhotoId) {

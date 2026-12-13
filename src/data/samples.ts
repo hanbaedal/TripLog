@@ -3,7 +3,6 @@ import { isSupervisor } from '../lib/auth'
 import { sampleMarket } from '../lib/market'
 import { SAMPLE_CATALOG } from './sampleCatalog.js'
 import { hasItemPhoto } from './sightPhotos'
-import { sampleCoverPhotoId } from './sampleCovers'
 import { addDays, dayCount, todayIso } from '../lib/dates'
 import { uid } from '../lib/id'
 import { api } from '../lib/remote'
@@ -75,10 +74,7 @@ export function cloneSampleTrip(sample: SampleRecord): Trip {
     items: (sample.trip.items || []).map((entry) => ({
       ...entry,
       id: uid('item'),
-      photoId:
-        hasItemPhoto(entry.kind)
-          ? entry.photoId || entry.photo || sampleCoverPhotoId(sample)
-          : entry.photoId,
+      photoId: hasItemPhoto(entry.kind) ? entry.photoId || undefined : entry.photoId,
       photo: undefined,
     })),
     market: sampleMarket(sample),
@@ -88,8 +84,13 @@ export function cloneSampleTrip(sample: SampleRecord): Trip {
 }
 
 export async function listSamples(): Promise<SampleRecord[]> {
-  const data = await api<{ samples: SampleRecord[] }>('/samples')
-  return (data.samples || []).sort(compareSamples)
+  try {
+    const data = await api<{ samples: SampleRecord[] }>('/samples')
+    if (Array.isArray(data.samples)) return data.samples.sort(compareSamples)
+  } catch {
+    // 목록을 받지 못하면 기본 추천 일정을 보여 준다.
+  }
+  return (SAMPLE_CATALOG as SampleRecord[]).slice().sort(compareSamples)
 }
 
 export async function saveSample(sample: SampleRecord): Promise<SampleRecord> {
