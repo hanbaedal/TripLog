@@ -7,6 +7,7 @@ import { KR_GALLERY_PHOTOS } from '../../src/data/krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from '../../src/data/krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from '../../src/data/krSubwayGalleryCatalog.js'
 import { CN_FAMOUS_GALLERY_PHOTOS, CN_FAMOUS_INFO, CN_FAMOUS_SPOTS } from '../../src/data/cnFamousCatalog.js'
+import { CN_CITY_SPOT_GALLERY_PHOTOS } from '../../src/data/cnCitySpotGallery.js'
 import { TRAVEL_INFO_CATALOG } from '../../src/data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../../src/data/travelSpotCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../../src/data/krTravelInfoCatalog.js'
@@ -88,6 +89,7 @@ const CATALOG_PHOTOS = [
   ...KR_SPOT_GALLERY_PHOTOS,
   ...KR_SUBWAY_GALLERY_PHOTOS,
   ...CN_FAMOUS_GALLERY_PHOTOS,
+  ...CN_CITY_SPOT_GALLERY_PHOTOS,
 ]
 
 async function removedCatalogIds(kind) {
@@ -147,6 +149,7 @@ async function upsertSpotRow(row) {
     tip: row.tip || '',
     sort: row.sort,
     photoId: cityPhotoId,
+    src: row.src || '',
   }
   if (row.subwayLine) $set.subwayLine = row.subwayLine
   if (row.subwayStation) $set.subwayStation = row.subwayStation

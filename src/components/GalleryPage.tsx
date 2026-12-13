@@ -8,7 +8,7 @@ import { listGallery, canEditGallery, removeGalleryPhoto } from '../lib/communit
 import { isSupervisor } from '../lib/auth'
 import { galleryCityLabel } from '../lib/galleryFilter'
 import { galleryPhotoMatchesCity } from '../lib/galleryCityMatch'
-import { KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
+import { KR_ADMIN_GROUPS, KR_ADMIN_REGIONS, KR_PROVINCE_INFO, krAdminRegionOfSlug } from '../data/krAttractionCities.js'
 import { galleryPhotoMarket } from '../lib/market'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import type { GalleryCategory, GalleryPhoto } from '../types'
@@ -77,6 +77,11 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
       slugs.delete(city.slug)
     }
     if (nav.market === 'kr') {
+      for (const region of KR_ADMIN_REGIONS) {
+        if (options.some((row) => row.slug === region.slug)) continue
+        if (!base.some((photo) => galleryPhotoMatchesCity(photo, region.slug))) continue
+        options.push({ slug: region.slug, label: region.label })
+      }
       for (const province of KR_PROVINCE_INFO) {
         if (options.some((row) => row.slug === province.slug)) continue
         if (!base.some((photo) => galleryPhotoMatchesCity(photo, province.slug))) continue
@@ -227,11 +232,32 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
                 disabled={!cityOptions.length}
               >
                 <option value="">전체</option>
-                {cityOptions.map((row) => (
-                  <option key={row.slug} value={row.slug}>
-                    {row.label}
-                  </option>
-                ))}
+                {nav.market === 'kr'
+                  ? KR_ADMIN_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.label}>
+                        {group.regions.flatMap((region) => {
+                          const regionOption = cityOptions.find((row) => row.slug === region.slug)
+                          const cityRows = cityOptions.filter((row) => krAdminRegionOfSlug(row.slug)?.slug === region.slug && row.slug !== region.slug)
+                          return [
+                            regionOption ? (
+                              <option key={regionOption.slug} value={regionOption.slug}>
+                                {region.label}
+                              </option>
+                            ) : null,
+                            ...cityRows.map((row) => (
+                              <option key={row.slug} value={row.slug}>
+                                {row.label}
+                              </option>
+                            )),
+                          ]
+                        })}
+                      </optgroup>
+                    ))
+                  : cityOptions.map((row) => (
+                      <option key={row.slug} value={row.slug}>
+                        {row.label}
+                      </option>
+                    ))}
               </select>
             </label>
             <label>
@@ -255,22 +281,81 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
             <p className="muted">선택한 조건에 맞는 사진이 없습니다.</p>
           ) : null}
 
-          {cityGroups.map((group) => (
-            <div className="gallery-city-group" key={group.slug}>
-              <div className="section-head gallery-city-head">
-                <h3>{group.label}</h3>
-                <span className="muted">{group.photos.length}장</span>
-              </div>
-              <GalleryManageCardList
-                photos={group.photos}
-                allowCatalogDelete={supervisor}
-                canManage={(photo) => canEditGallery(photo, nav.user)}
-                onOpen={(photo) => openSlide(photo.id, group.slug)}
-                onEdit={startEdit}
-                onRemove={removePhoto}
-              />
-            </div>
-          ))}
+          {nav.market === 'kr'
+            ? KR_ADMIN_GROUPS.map((admin) => {
+                const sections = admin.regions
+                  .map((region) => ({
+                    region,
+                    groups: cityGroups.filter((group) => {
+                      const hit = krAdminRegionOfSlug(group.slug)
+                      return hit?.slug === region.slug || group.slug === region.slug
+                    }),
+                  }))
+                  .filter((section) => section.groups.length)
+                if (!sections.length) return null
+                return (
+                  <section className="gallery-admin" key={admin.id}>
+                    <h2>{admin.label}</h2>
+                    {sections.map((section) => (
+                      <div key={section.region.slug}>
+                        <h3>{section.region.label}</h3>
+                        {section.groups.map((group) => (
+                          <div className="gallery-city-group" key={group.slug}>
+                            <div className="section-head gallery-city-head">
+                              <h3>{group.label}</h3>
+                              <span className="muted">{group.photos.length}장</span>
+                            </div>
+                            <GalleryManageCardList
+                              photos={group.photos}
+                              allowCatalogDelete={supervisor}
+                              canManage={(photo) => canEditGallery(photo, nav.user)}
+                              onOpen={(photo) => openSlide(photo.id, group.slug)}
+                              onEdit={startEdit}
+                              onRemove={removePhoto}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                )
+              })
+            : null}
+          {nav.market === 'kr'
+            ? cityGroups
+                .filter((group) => !krAdminRegionOfSlug(group.slug))
+                .map((group) => (
+                  <div className="gallery-city-group" key={`rest-${group.slug}`}>
+                    <div className="section-head gallery-city-head">
+                      <h3>{group.label}</h3>
+                      <span className="muted">{group.photos.length}장</span>
+                    </div>
+                    <GalleryManageCardList
+                      photos={group.photos}
+                      allowCatalogDelete={supervisor}
+                      canManage={(photo) => canEditGallery(photo, nav.user)}
+                      onOpen={(photo) => openSlide(photo.id, group.slug)}
+                      onEdit={startEdit}
+                      onRemove={removePhoto}
+                    />
+                  </div>
+                ))
+            : cityGroups.map((group) => (
+                <div className="gallery-city-group" key={group.slug}>
+                  <div className="section-head gallery-city-head">
+                    <h3>{group.label}</h3>
+                    <span className="muted">{group.photos.length}장</span>
+                  </div>
+                  <GalleryManageCardList
+                    photos={group.photos}
+                    allowCatalogDelete={supervisor}
+                    canManage={(photo) => canEditGallery(photo, nav.user)}
+                    onOpen={(photo) => openSlide(photo.id, group.slug)}
+                    onEdit={startEdit}
+                    onRemove={removePhoto}
+                  />
+                </div>
+              ))}
         </section>
       )}
 

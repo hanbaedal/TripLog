@@ -10,80 +10,141 @@ export const KR_PROVINCE_INFO = [
   { id: 'info-kr-jeju', slug: 'kr-jeju', label: '제주' },
 ]
 
+
+/** 2026년 행정구역. 강원·전북은 특별자치도, 전남·광주는 통합특별시로 묶는다. */
+export const KR_ADMIN_GROUPS = [
+  {
+    id: 'special',
+    label: '특별시',
+    regions: [{ slug: 'kr-seoul', label: '서울특별시', infoId: 'info-kr-seoul', single: true }],
+  },
+  {
+    id: 'integrated',
+    label: '통합특별시',
+    regions: [{ slug: 'kr-jeonnam-gwangju', label: '전남광주통합특별시', infoId: 'info-kr-jeonnam-gwangju' }],
+  },
+  {
+    id: 'metro',
+    label: '광역시',
+    regions: [
+      { slug: 'kr-busan', label: '부산광역시', infoId: 'info-kr-busan', single: true },
+      { slug: 'kr-incheon', label: '인천광역시', infoId: 'info-kr-incheon', single: true },
+      { slug: 'kr-daegu', label: '대구광역시', infoId: 'info-kr-daegu', single: true },
+      { slug: 'kr-daejeon', label: '대전광역시', infoId: 'info-kr-daejeon', single: true },
+      { slug: 'kr-ulsan', label: '울산광역시', infoId: 'info-kr-ulsan', single: true },
+    ],
+  },
+  {
+    id: 'special-city',
+    label: '특별자치시',
+    regions: [{ slug: 'kr-sejong', label: '세종특별자치시', infoId: 'info-kr-sejong', single: true }],
+  },
+  {
+    id: 'province',
+    label: '도',
+    regions: [
+      { slug: 'kr-gyeonggi', label: '경기도', infoId: 'info-kr-gyeonggi' },
+      { slug: 'kr-chungbuk', label: '충청북도', infoId: 'info-kr-chungbuk' },
+      { slug: 'kr-chungnam', label: '충청남도', infoId: 'info-kr-chungnam' },
+      { slug: 'kr-gyeongbuk', label: '경상북도', infoId: 'info-kr-gyeongbuk' },
+      { slug: 'kr-gyeongnam', label: '경상남도', infoId: 'info-kr-gyeongnam' },
+    ],
+  },
+  {
+    id: 'special-province',
+    label: '특별자치도',
+    regions: [
+      { slug: 'kr-gangwon', label: '강원특별자치도', infoId: 'info-kr-gangwon' },
+      { slug: 'kr-jeonbuk', label: '전북특별자치도', infoId: 'info-kr-jeonbuk' },
+      { slug: 'kr-jeju', label: '제주특별자치도', infoId: 'info-kr-jeju' },
+    ],
+  },
+]
+
+export const KR_ADMIN_REGIONS = KR_ADMIN_GROUPS.flatMap((group) => group.regions)
+
+export function krAdminRegionOfSlug(slug) {
+  const city = KR_ATTRACTION_CITIES.find((row) => row.slug === slug)
+  if (city) return KR_ADMIN_REGIONS.find((row) => row.slug === city.province) || null
+  return KR_ADMIN_REGIONS.find((row) => row.slug === slug) || null
+}
+
 export const KR_ATTRACTION_CITIES = [
-  { slug: 'kr-suwon', label: '수원', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-yongin', label: '용인', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-gapyeong', label: '가평', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-yangpyeong', label: '양평', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-paju', label: '파주', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-gwacheon', label: '과천', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-gwangmyeong', label: '광명', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-hwaseong', label: '화성', province: 'kr-gyeonggi', provinceLabel: '경기' },
-  { slug: 'kr-wonju', label: '원주', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-pyeongchang', label: '평창', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-chuncheon', label: '춘천', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-cheorwon', label: '철원', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-inje', label: '인제', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-gangneung', label: '강릉', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-donghae', label: '동해', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-sokcho', label: '속초', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-yangyang', label: '양양', province: 'kr-gangwon', provinceLabel: '강원' },
-  { slug: 'kr-daejeon', label: '대전', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-sejong', label: '세종', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-cheongju', label: '청주', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-jecheon', label: '제천', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-danyang', label: '단양', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-boeun', label: '보은', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-gongju', label: '공주', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-boryeong', label: '보령', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-cheonan', label: '천안', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-buyeo', label: '부여', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-yesan', label: '예산', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-seosan', label: '서산', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-asan', label: '아산', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-taean', label: '태안', province: 'kr-chungcheong', provinceLabel: '충청' },
-  { slug: 'kr-busan', label: '부산', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-daegu', label: '대구', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-ulsan', label: '울산', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-andong', label: '안동', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-bonghwa', label: '봉화', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-ulleung', label: '울릉', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-pohang', label: '포항', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-gyeongju', label: '경주', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-cheongsong', label: '청송', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-hadong', label: '하동', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-namhae', label: '남해', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-geoje', label: '거제', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-jinju', label: '진주', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-tongyeong', label: '통영', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-sacheon', label: '사천', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-sancheong', label: '산청', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-changnyeong', label: '창녕', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-yangsan', label: '양산', province: 'kr-gyeongsang', provinceLabel: '경상' },
-  { slug: 'kr-gwangju', label: '광주', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-jeonju', label: '전주', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-muju', label: '무주', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-wanju', label: '완주', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-namwon', label: '남원', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-sunchang', label: '순창', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-jeongeup', label: '정읍', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-jinan', label: '진안', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-buan', label: '부안', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-suncheon', label: '순천', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-mokpo', label: '목포', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-gokseong', label: '곡성', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-damyang', label: '담양', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-yeosu', label: '여수', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-gwangyang', label: '광양', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-jangheung', label: '장흥', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-sinan', label: '신안', province: 'kr-jeolla', provinceLabel: '전라' },
-  { slug: 'kr-jejusi', label: '제주시', province: 'kr-jeju', provinceLabel: '제주' },
-  { slug: 'kr-seogwipo', label: '서귀포', province: 'kr-jeju', provinceLabel: '제주' },
+  { slug: 'kr-suwon', label: '수원', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-yongin', label: '용인', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-gapyeong', label: '가평', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-yangpyeong', label: '양평', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-paju', label: '파주', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-gwacheon', label: '과천', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-gwangmyeong', label: '광명', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-hwaseong', label: '화성', province: 'kr-gyeonggi', provinceLabel: '경기도', legacyProvince: 'kr-gyeonggi' },
+  { slug: 'kr-wonju', label: '원주', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-pyeongchang', label: '평창', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-chuncheon', label: '춘천', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-cheorwon', label: '철원', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-inje', label: '인제', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-gangneung', label: '강릉', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-donghae', label: '동해', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-sokcho', label: '속초', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-yangyang', label: '양양', province: 'kr-gangwon', provinceLabel: '강원특별자치도', legacyProvince: 'kr-gangwon' },
+  { slug: 'kr-incheon', label: '인천', province: 'kr-incheon', provinceLabel: '인천광역시', legacyProvince: 'kr-incheon' },
+  { slug: 'kr-daejeon', label: '대전', province: 'kr-daejeon', provinceLabel: '대전광역시', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-sejong', label: '세종', province: 'kr-sejong', provinceLabel: '세종특별자치시', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-cheongju', label: '청주', province: 'kr-chungbuk', provinceLabel: '충청북도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-jecheon', label: '제천', province: 'kr-chungbuk', provinceLabel: '충청북도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-danyang', label: '단양', province: 'kr-chungbuk', provinceLabel: '충청북도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-boeun', label: '보은', province: 'kr-chungbuk', provinceLabel: '충청북도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-gongju', label: '공주', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-boryeong', label: '보령', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-cheonan', label: '천안', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-buyeo', label: '부여', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-yesan', label: '예산', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-seosan', label: '서산', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-asan', label: '아산', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-taean', label: '태안', province: 'kr-chungnam', provinceLabel: '충청남도', legacyProvince: 'kr-chungcheong' },
+  { slug: 'kr-busan', label: '부산', province: 'kr-busan', provinceLabel: '부산광역시', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-daegu', label: '대구', province: 'kr-daegu', provinceLabel: '대구광역시', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-ulsan', label: '울산', province: 'kr-ulsan', provinceLabel: '울산광역시', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-andong', label: '안동', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-bonghwa', label: '봉화', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-ulleung', label: '울릉', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-pohang', label: '포항', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-gyeongju', label: '경주', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-cheongsong', label: '청송', province: 'kr-gyeongbuk', provinceLabel: '경상북도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-hadong', label: '하동', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-namhae', label: '남해', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-geoje', label: '거제', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-jinju', label: '진주', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-tongyeong', label: '통영', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-sacheon', label: '사천', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-sancheong', label: '산청', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-changnyeong', label: '창녕', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-yangsan', label: '양산', province: 'kr-gyeongnam', provinceLabel: '경상남도', legacyProvince: 'kr-gyeongsang' },
+  { slug: 'kr-gwangju', label: '광주', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-jeonju', label: '전주', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-muju', label: '무주', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-wanju', label: '완주', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-namwon', label: '남원', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-sunchang', label: '순창', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-jeongeup', label: '정읍', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-jinan', label: '진안', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-buan', label: '부안', province: 'kr-jeonbuk', provinceLabel: '전북특별자치도', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-suncheon', label: '순천', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-mokpo', label: '목포', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-gokseong', label: '곡성', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-damyang', label: '담양', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-yeosu', label: '여수', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-gwangyang', label: '광양', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-jangheung', label: '장흥', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-sinan', label: '신안', province: 'kr-jeonnam-gwangju', provinceLabel: '전남광주통합특별시', legacyProvince: 'kr-jeolla' },
+  { slug: 'kr-jejusi', label: '제주시', province: 'kr-jeju', provinceLabel: '제주특별자치도', legacyProvince: 'kr-jeju' },
+  { slug: 'kr-seogwipo', label: '서귀포', province: 'kr-jeju', provinceLabel: '제주특별자치도', legacyProvince: 'kr-jeju' },
 ]
 
 const CITY_BY_SLUG = new Map(KR_ATTRACTION_CITIES.map((row) => [row.slug, row]))
 const CITY_BY_LABEL = new Map([
-  ['서울', { slug: 'kr-seoul', label: '서울', province: 'kr-seoul', provinceLabel: '서울' }],
+  ['서울', { slug: 'kr-seoul', label: '서울', province: 'kr-seoul', provinceLabel: '서울특별시', legacyProvince: 'kr-seoul' }],
+  ['서울특별시', { slug: 'kr-seoul', label: '서울', province: 'kr-seoul', provinceLabel: '서울특별시', legacyProvince: 'kr-seoul' }],
   ...KR_ATTRACTION_CITIES.map((row) => [row.label, row]),
 ])
 
@@ -231,6 +292,48 @@ export const KR_SPOT_CITIES = {
   우도: ['제주시'],
   성산일출봉: ['서귀포'],
   한라산: ['제주시', '서귀포'],
+  '창경궁': ['서울'],
+  '종묘': ['서울'],
+  '광장시장': ['서울'],
+  '익선동': ['서울'],
+  '월미도': ['인천'],
+  '인천 차이나타운': ['인천'],
+  '송도센트럴파크': ['인천'],
+  '을왕리해수욕장': ['인천'],
+  '강화 고인돌 유적': ['인천'],
+  '자갈치시장': ['부산'],
+  '흰여울문화마을': ['부산'],
+  '오륙도': ['부산'],
+  '김광석다시그리기길': ['대구'],
+  '앞산전망대': ['대구'],
+  '한밭수목원': ['대전'],
+  '성심당 본점 거리': ['대전'],
+  '간절곶': ['울산'],
+  '장생포 고래문화마을': ['울산'],
+  '세종호수공원': ['세종'],
+  '대통령기록관': ['세종'],
+  '화성행궁': ['수원'],
+  '자라섬': ['가평'],
+  '속초해수욕장': ['속초'],
+  '오죽헌': ['강릉'],
+  '소양강스카이워크': ['춘천'],
+  '상당산성': ['청주'],
+  '고수동굴': ['단양'],
+  '국립공주박물관': ['공주'],
+  '정림사지': ['부여'],
+  '대릉원': ['경주'],
+  '안동 도산서원': ['안동'],
+  '통영 동피랑 벽화마을': ['통영'],
+  '진주 남강과 촉석루': ['진주'],
+  '경기전': ['전주'],
+  '전동성당': ['전주'],
+  '여수 오동도': ['여수'],
+  '목포 유달산': ['목포'],
+  '메타세쿼이아길': ['담양'],
+  '천지연폭포': ['서귀포'],
+  '섭지코지': ['서귀포'],
+  '만장굴': ['제주시'],
+  '협재해수욕장': ['제주시'],
 }
 
 export function krCityInfoId(slug) {
@@ -247,20 +350,24 @@ export function assignKrSpotCity(spot, provinceId) {
   const cities = labels.map((label) => krAttractionCity(label)).filter(Boolean)
   const primary = cities[0]
   if (!primary) return { ...spot, provinceId }
+  const adminIds = [...new Set(cities.map((row) => `info-${row.province}`))]
   return {
     ...spot,
     cityId: krCityInfoId(primary.slug),
     provinceId,
+    adminId: `info-${primary.province}`,
+    adminIds,
     cityIds: cities.map((row) => krCityInfoId(row.slug)),
   }
 }
 
 export function spotBelongsToPlace(spot, placeId) {
-  if (spot.cityId === placeId || spot.provinceId === placeId) return true
-  return Array.isArray(spot.cityIds) && spot.cityIds.includes(placeId)
+  if (spot.cityId === placeId || spot.provinceId === placeId || spot.adminId === placeId) return true
+  if (Array.isArray(spot.cityIds) && spot.cityIds.includes(placeId)) return true
+  return Array.isArray(spot.adminIds) && spot.adminIds.includes(placeId)
 }
 
 export function krAttractionCityBySlug(slug) {
-  if (slug === 'kr-seoul') return { slug: 'kr-seoul', label: '서울', province: 'kr-seoul', provinceLabel: '서울' }
+  if (slug === 'kr-seoul') return { slug: 'kr-seoul', label: '서울', province: 'kr-seoul', provinceLabel: '서울특별시', legacyProvince: 'kr-seoul' }
   return CITY_BY_SLUG.get(slug) || null
 }

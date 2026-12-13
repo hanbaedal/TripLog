@@ -43,7 +43,9 @@ export function resolvePhotoSrc(
     const found = photos.find((row) => row.id === id)
     if (found?.src) return galleryMediaSrc(found.src)
     const catalog = galleryPhotoById(id) || (GALLERY_PHOTOS as GalleryPhoto[]).find((row) => row.id === id)
-    if (catalog?.src) return galleryMediaSrc(catalog.src)
+    if (catalog) return catalog.src ? galleryMediaSrc(catalog.src) : ''
+    const legacy = legacySrc?.trim() || ''
+    if (legacy) return galleryMediaSrc(legacy)
     return apiUrl(`/api/gallery/${encodeURIComponent(id)}/media`)
   }
   return galleryMediaSrc(legacySrc?.trim() || '')

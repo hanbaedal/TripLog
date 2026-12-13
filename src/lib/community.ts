@@ -2,10 +2,14 @@ import { mergeGallery } from '../data/galleryPhotos'
 import { invalidateGalleryCache } from './galleryResolve'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../data/travelSpotCatalog.js'
+import { CN_EXTRA_SPOTS } from '../data/cnExtraSpotCatalog.js'
+import { enrichCnSpotBody } from '../data/spotGuideText.js'
 import { CN_FAMOUS_INFO, CN_FAMOUS_SPOTS, cnSpotBelongsToPlace } from '../data/cnFamousCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
 import { spotBelongsToPlace } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_SPOT_CATALOG } from '../data/krTravelSpotCatalog.js'
+import { spotPhotoAllowed } from '../data/blockedSpotPhotos.js'
+import { PHOTO_CREDITS } from '../data/photoCredits.js'
 import { KR_SUBWAY_SPOT_CATALOG } from '../data/krSubwayTravelCatalog.js'
 import type { BoardPost, GalleryPhoto, Inquiry, Market, TravelInfo, TravelSpot, User } from '../types'
 import { isSupervisor } from './auth'
@@ -23,16 +27,36 @@ function catalogTravel(): TravelInfo[] {
 }
 
 function catalogSpots(cityId: string): TravelSpot[] {
-  const cn = [...(TRAVEL_SPOT_CATALOG as TravelSpot[]), ...(CN_FAMOUS_SPOTS as TravelSpot[])]
+  const cn = [...(CN_FAMOUS_SPOTS as TravelSpot[]), ...(TRAVEL_SPOT_CATALOG as TravelSpot[]), ...(CN_EXTRA_SPOTS as TravelSpot[])]
     .filter((row) => row.cityId === cityId || cnSpotBelongsToPlace(row, cityId))
-    .map((row) => ({ ...row, market: 'cn' as const, catalog: true }))
+    .map((row) => ({
+      ...row,
+      body: enrichCnSpotBody(row.name, row.body, row.tip),
+      src: spotPhotoAllowed(row.id) && (!String(row.id).includes('-extra-') || (PHOTO_CREDITS as Record<string, unknown>)[row.id])
+        ? row.src || `/samples/spots/${row.id}.jpg`
+        : '',
+      market: 'cn' as const,
+      catalog: true,
+    }))
   const kr = (KR_TRAVEL_SPOT_CATALOG as TravelSpot[])
     .filter((row) => spotBelongsToPlace(row, cityId))
-    .map((row) => ({ ...row, catalog: true }))
+    .map((row) => ({
+      ...row,
+      src: spotPhotoAllowed(row.id) && (!String(row.id).includes('-extra-') || (PHOTO_CREDITS as Record<string, unknown>)[row.id])
+        ? row.src || `/samples/spots/${row.id}.jpg`
+        : '',
+      catalog: true,
+    }))
   const subway = (KR_SUBWAY_SPOT_CATALOG as TravelSpot[])
     .filter((row) => row.cityId === cityId)
     .map((row) => ({ ...row, catalog: true }))
-  return [...cn, ...kr, ...subway]
+  const seen = new Set()
+  return [...cn, ...kr, ...subway].filter((row) => {
+    const key = String(row.nameZh || row.name || row.id).replace(/\s+/g, '')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 function filterTravelInfo(rows: TravelInfo[], market: Market): TravelInfo[] {
@@ -48,6 +72,10 @@ function mergeTravelInfo(remote: TravelInfo[], removedIds: string[] = []): Trave
   }
   for (const row of remote) {
     const seed = byId.get(row.id)
+    if (seed?.catalog) {
+      byId.set(row.id, { ...row, ...seed, spotCount: seed.spotCount ?? row.spotCount })
+      continue
+    }
     byId.set(row.id, seed ? { ...seed, ...row, spotCount: row.spotCount ?? seed.spotCount } : row)
   }
   return [...byId.values()].sort((a, b) => (a.sort ?? 99) - (b.sort ?? 99))
@@ -62,7 +90,23 @@ function mergeTravelSpots(cityId: string, remote: TravelSpot[], removedIds: stri
   }
   for (const row of remote) {
     const seed = byId.get(row.id)
-    byId.set(row.id, seed ? { ...seed, ...row } : row)
+    byId.set(
+      row.id,
+      seed
+        ? {
+            ...seed,
+            ...row,
+            body: seed.catalog ? seed.body : row.body || seed.body,
+            tip: seed.catalog ? seed.tip : row.tip || seed.tip,
+            src: (seed.src || '').startsWith('/samples/') ? seed.src : row.src || seed.src || '',
+            photoId: row.photoId || seed.photoId,
+            nameZh: row.nameZh || seed.nameZh,
+            cityIds: row.cityIds?.length ? row.cityIds : seed.cityIds,
+            adminId: seed.adminId || row.adminId,
+            adminIds: seed.adminIds || row.adminIds,
+          }
+        : row,
+    )
   }
   return [...byId.values()].sort((a, b) => (a.sort ?? 99) - (b.sort ?? 99))
 }
@@ -195,9 +239,14 @@ export async function replyInquiry(id: string, reply: string): Promise<Inquiry> 
 }
 
 export async function listTravelInfo(market?: Market): Promise<TravelInfo[]> {
-  const data = await api<{ items: TravelInfo[]; removedIds?: string[] }>('/travel-info')
-  const rows = mergeTravelInfo(data.items || [], data.removedIds || [])
-  return market ? filterTravelInfo(rows, market) : rows
+  try {
+    const data = await api<{ items: TravelInfo[]; removedIds?: string[] }>('/travel-info')
+    const rows = mergeTravelInfo(data.items || [], data.removedIds || [])
+    return market ? filterTravelInfo(rows, market) : rows
+  } catch {
+    const rows = mergeTravelInfo([], [])
+    return market ? filterTravelInfo(rows, market) : rows
+  }
 }
 
 export async function saveTravelInfo(item: Omit<TravelInfo, 'id' | 'at'> & { id?: string }): Promise<TravelInfo> {
@@ -220,8 +269,12 @@ export function canEditTravelInfo(item: TravelInfo, user?: User | null): boolean
 }
 
 export async function listTravelSpots(cityId: string): Promise<TravelSpot[]> {
-  const data = await api<{ spots: TravelSpot[]; removedIds?: string[] }>(`/travel-info/${encodeURIComponent(cityId)}/spots`)
-  return mergeTravelSpots(cityId, data.spots || [], data.removedIds || [])
+  try {
+    const data = await api<{ spots: TravelSpot[]; removedIds?: string[] }>(`/travel-info/${encodeURIComponent(cityId)}/spots`)
+    return mergeTravelSpots(cityId, data.spots || [], data.removedIds || [])
+  } catch {
+    return mergeTravelSpots(cityId, [], [])
+  }
 }
 
 export async function saveTravelSpot(

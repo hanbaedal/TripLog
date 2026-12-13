@@ -3,6 +3,9 @@
 import { KR_ATTRACTION_CITIES, krCityInfoId } from './krAttractionCities.js'
 import { KR_GALLERY_PHOTOS } from './krGalleryCatalog.js'
 import { KR_TRAVEL_SPOT_CATALOG } from './krTravelSpotCatalog.js'
+import { spotBelongsToPlace } from './krAttractionCities.js'
+import { spotPhotoAllowed } from './blockedSpotPhotos.js'
+import { PHOTO_CREDITS as photoCredits } from './photoCredits.js'
 
 function gallerySrc(photoId) {
   return KR_GALLERY_PHOTOS.find((row) => row.id === photoId)?.src || ''
@@ -12,9 +15,9 @@ export const KR_TRAVEL_INFO_CATALOG = [
   {
     id: 'info-kr-seoul',
     market: 'kr',
-    place: '서울',
-    title: '서울',
-    body: '한국관광100선 19곳. 경복궁·북촌·N서울타워·한강공원(통합) 등 도심 명소. 지하철·버스 중심 당일·1박 코스에 적합합니다.',
+    place: '서울특별시',
+    title: '서울특별시',
+    body: '서울특별시의 궁궐, 한옥 골목, 한강, 시장을 함께 소개합니다. 경복궁·종묘·북촌·광장시장처럼 지하철로 이어지는 도심 일정에 맞습니다.',
     photoId: 'kr-seoul',
     src: gallerySrc('kr-seoul'),
     catalog: true,
@@ -24,9 +27,9 @@ export const KR_TRAVEL_INFO_CATALOG = [
   {
     id: 'info-kr-gangwon',
     market: 'kr',
-    place: '강원',
-    title: '강원권',
-    body: '한국관광100선 14곳. 설악산·남이섬·속초 바다와 산간 드라이브가 어우러진 권역입니다. 자차·렌터카 이동을 권장합니다.',
+    place: '강원특별자치도',
+    title: '강원특별자치도',
+    body: '강원특별자치도는 설악산, 남이섬, 속초 바다, 강릉 해안이 한 권역에 있습니다. 산간과 동해안을 잇는 일정은 자차나 렌터카가 편합니다.',
     photoId: 'kr-gangwon',
     src: gallerySrc('kr-gangwon'),
     catalog: true,
@@ -48,9 +51,9 @@ export const KR_TRAVEL_INFO_CATALOG = [
   {
     id: 'info-kr-gyeonggi',
     market: 'kr',
-    place: '경기',
-    title: '경기권',
-    body: '한국관광100선 경기 15곳. 두물머리·아침고요·헤이리·수원화성 등 수도권 외곽 자연·예술·역사 코스입니다.',
+    place: '경기도',
+    title: '경기도',
+    body: '경기도는 수원화성, 두물머리, 아침고요수목원, 헤이리처럼 서울 바깥의 역사와 자연 코스가 중심입니다. 도시마다 카드로 나눠 관광지를 봅니다.',
     photoId: 'kr-gyeonggi',
     src: gallerySrc('kr-gyeonggi'),
     catalog: true,
@@ -84,9 +87,9 @@ export const KR_TRAVEL_INFO_CATALOG = [
   {
     id: 'info-kr-jeju',
     market: 'kr',
-    place: '제주',
-    title: '제주권',
-    body: '한국관광100선 6곳. 성산일출봉·우도·비자림·한라산·올레길. 항공+렌터카로 동서부를 알차게 도는 일정에 적합합니다.',
+    place: '제주특별자치도',
+    title: '제주특별자치도',
+    body: '제주특별자치도는 성산일출봉, 우도, 비자림, 한라산, 올레길과 함께 협재, 만장굴, 천지연까지 동서부를 나눠 소개합니다. 항공과 렌터카 일정에 맞습니다.',
     photoId: 'kr-jeju',
     src: gallerySrc('kr-jeju'),
     catalog: true,
@@ -95,8 +98,32 @@ export const KR_TRAVEL_INFO_CATALOG = [
   },
 ]
 
+const REGION_CARDS = [
+  ['info-kr-jeonnam-gwangju', '전남광주통합특별시', '광주 무등산과 순천만, 여수 밤바다, 목포 원도심을 한 통합특별시 안에서 소개합니다.', 'kr-jeolla'],
+  ['info-kr-chungbuk', '충청북도', '청주 상당산성, 단양 도담삼봉과 잔도, 제천 청풍호, 보은 법주사를 소개합니다.', 'kr-chungcheong'],
+  ['info-kr-chungnam', '충청남도', '공주 공산성, 부여 백제 유적, 태안 꽃지, 보령 대천, 아산 현충사를 소개합니다.', 'kr-chungcheong'],
+  ['info-kr-gyeongbuk', '경상북도', '경주 불국사와 동궁과 월지, 안동 하회마을과 도산서원, 포항 해안을 소개합니다.', 'kr-gyeongsang'],
+  ['info-kr-gyeongnam', '경상남도', '진주성, 통영 동피랑, 남해 독일마을, 거제 식물원, 창녕 우포늪을 소개합니다.', 'kr-gyeongsang'],
+  ['info-kr-jeonbuk', '전북특별자치도', '전주 한옥마을과 경기전, 남원 광한루, 내장산, 마이산, 변산반도를 소개합니다.', 'kr-jeolla'],
+]
+
+for (const [id, title, body, photoId] of REGION_CARDS) {
+  KR_TRAVEL_INFO_CATALOG.push({
+    id,
+    market: 'kr',
+    place: title,
+    title,
+    body,
+    photoId,
+    src: gallerySrc(photoId),
+    catalog: true,
+    sort: 8,
+    spotCount: 0,
+  })
+}
+
 function cityCover(slug) {
-  const spot = KR_TRAVEL_SPOT_CATALOG.find((row) => row.cityIds?.includes(krCityInfoId(slug)) || row.cityId === krCityInfoId(slug))
+  const spot = KR_TRAVEL_SPOT_CATALOG.find((row) => (row.cityIds?.includes(krCityInfoId(slug)) || row.cityId === krCityInfoId(slug)) && spotPhotoAllowed(row.id) && (!String(row.id).includes('-extra-') || photoCredits[row.id]))
   return {
     photoId: spot?.photoId || spot?.id || slug,
     src: spot?.id ? `/samples/spots/${spot.id}.jpg` : gallerySrc(slug),
@@ -110,8 +137,8 @@ export const KR_CITY_TRAVEL_INFO = KR_ATTRACTION_CITIES.map((city, index) => {
     id: krCityInfoId(city.slug),
     market: 'kr',
     place: city.provinceLabel,
-    title: city.label,
-    body: `${city.provinceLabel} ${city.label} 관광지입니다. ${names.slice(0, 3).join(' · ')}`,
+    title: city.provinceLabel.endsWith('시') && city.province === city.slug ? city.provinceLabel : city.label,
+    body: `${city.provinceLabel} ${city.label}의 관광지입니다. ${names.slice(0, 4).join(' · ')}의 위치, 볼거리, 이동 방법을 소개합니다.`,
     photoId: cover.photoId,
     src: cover.src,
     catalog: true,
@@ -121,3 +148,9 @@ export const KR_CITY_TRAVEL_INFO = KR_ATTRACTION_CITIES.map((city, index) => {
 })
 
 KR_TRAVEL_INFO_CATALOG.push(...KR_CITY_TRAVEL_INFO)
+
+for (const card of KR_TRAVEL_INFO_CATALOG) {
+  if (!card.catalog || card.market !== 'kr') continue
+  const count = KR_TRAVEL_SPOT_CATALOG.filter((spot) => spotBelongsToPlace(spot, card.id)).length
+  if (count) card.spotCount = count
+}

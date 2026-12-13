@@ -1,5 +1,15 @@
 import { KR_SAMPLE_CATALOG, KR_SAMPLE_GROUPS } from './krSampleCatalog.js'
-import { CN_FAMOUS_SAMPLES } from './cnFamousCatalog.js'
+import { CN_FAMOUS_SAMPLES, chinaFlightItems, chinaFareNote } from './cnFamousCatalog.js'
+import { catalogSightName } from './catalogSightName.js'
+import { chinaBreakfast, chinaLocalMeal } from './chinaLocalMeals.js'
+
+function addMinutes(hhmm, minutes) {
+  const [h, m] = hhmm.split(':').map(Number)
+  const total = h * 60 + m + minutes
+  const hh = String(Math.floor(total / 60) % 24).padStart(2, '0')
+  const mm = String(total % 60).padStart(2, '0')
+  return `${hh}:${mm}`
+}
 
 function addDays(iso, n) {
   const d = new Date(`${iso}T00:00:00`)
@@ -29,30 +39,33 @@ function buildSample({
   hotelPlace,
   nightly,
   days,
+  fare,
 }) {
   const start = '2026-09-15'
   const items = []
   const lastDay = nights
+  const plan = fare || {
+    airline,
+    budget: 360000 + nights * 18000,
+    out: { no: flightOut, depart: '08:20', arrive: '09:50' },
+    back: { no: flightIn, depart: '17:50', arrive: '20:20' },
+  }
+  const arrive = plan.out.arrive
+  const lateArrival = Boolean(plan.via) && arrive >= '13:00'
+  const carrySights = lateArrival && arrive >= '20:00'
+  const skipDinner = arrive >= '21:00'
+  const limoOut = lateArrival ? addMinutes(arrive, 25) : '10:20'
+  const hotelIn = lateArrival ? addMinutes(arrive, 70) : '15:00'
+  const limoBack = plan.via ? '12:50' : '15:20'
+  const returnName = plan.returnAirportName || airportName
 
+  items.push(...chinaFlightItems(id, plan, place, airport, lastDay, plan.returnAirport || airport, place).filter((item) => item.dayIndex === 0))
   items.push(
-    row(`${id}-f0`, 0, '08:20', 'flight', `${flightOut} 인천 → ${place}`, {
-      subtitle: airline,
-      place: `ICN 08:20 → ${airport} 09:50`,
-      cost: 360000 + nights * 18000,
-      flight: {
-        flightNo: flightOut,
-        airline,
-        destination: `${place} (${airport})`,
-        arriveTime: '09:50',
-        departTerminal: 'T1',
-      },
-    }),
-  )
-  items.push(
-    row(`${id}-t0`, 0, '10:20', 'transport', '공항 리무진', {
+    row(`${id}-t0`, 0, limoOut, 'transport', '공항 리무진', {
       transportMode: 'bus',
       place: `${airportName} → 시내`,
       cost: 16000,
+      note: chinaFareNote(plan),
     }),
   )
 
@@ -62,7 +75,7 @@ function buildSample({
     const stayPlace = day.hotelPlace || hotelPlace
     const stayCost = day.nightly ?? nightly
     items.push(
-      row(`${id}-h${d}`, d, d === 0 ? '15:00' : '12:00', 'hotel', stayName, {
+      row(`${id}-h${d}`, d, d === 0 ? hotelIn : '12:00', 'hotel', stayName, {
         place: stayPlace,
         cost: stayCost,
         budgetCost: stayCost,
@@ -78,39 +91,54 @@ function buildSample({
         }),
       )
     }
-    const sights = day.sights || (day.sight ? [day.sight] : [])
+    const ownSights = day.sights || (day.sight ? [day.sight] : [])
+    const carried = d === 1 && carrySights ? (days[0].sights || (days[0].sight ? [days[0].sight] : [])) : []
+    const sights = [...carried, ...ownSights]
+    if (!(d === 0 && carrySights)) {
     sights.forEach((sight, i) => {
-      const title = typeof sight === 'string' ? sight : sight.title
+      const title = catalogSightName(typeof sight === 'string' ? sight : sight.title)
       const sightPlace = typeof sight === 'string' ? day.sightPlace || '' : sight.place || day.sightPlace || ''
-      const hour = 9 + i * 2
-      const minute = 10 + (i % 3) * 15
+      const hour = d === 0 && lateArrival ? 16 + i : (d === 0 ? 11 : 9) + i * 2
+      const minute = d === 0 && lateArrival ? 40 : 10 + (i % 3) * 15
       items.push(
         row(`${id}-s${d}-${i}`, d, `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`, 'sight', title, {
           place: sightPlace,
-          cost: i === 0 ? day.sightCost || 0 : 0,
-        }),
+        cost: i === 0 ? day.sightCost || 0 : 0,
+      }),
       )
     })
+    if (!(d === 0 && lateArrival)) {
     items.push(
-      row(`${id}-l${d}`, d, d === 0 ? '12:30' : '12:10', 'meal', day.lunch, {
+      row(`${id}-b${d}`, d, '08:10', 'meal', chinaBreakfast(place, d), {
+        mealSlot: 'breakfast',
+        place: day.lunchPlace || day.sightPlace || place,
+        cost: 16000,
+      }),
+    )
+    items.push(
+      row(`${id}-l${d}`, d, d === 0 ? '12:20' : '12:10', 'meal', chinaLocalMeal(place, 'lunch', d, day.lunch), {
         mealSlot: 'lunch',
         place: day.lunchPlace,
         cost: 28000,
       }),
     )
+    }
+    }
+    if (!(d === 0 && skipDinner)) {
     items.push(
-      row(`${id}-d${d}`, d, '18:40', 'meal', day.dinner, {
+      row(`${id}-d${d}`, d, '18:40', 'meal', chinaLocalMeal(place, 'dinner', d, day.dinner), {
         mealSlot: 'dinner',
         place: day.dinnerPlace,
         cost: 52000,
       }),
     )
+    }
   }
 
   const last = days[nights] || days[days.length - 1]
   const lastSights = last.sights || (last.sight ? [last.sight] : [])
   lastSights.forEach((sight, i) => {
-    const title = typeof sight === 'string' ? sight : sight.title
+    const title = catalogSightName(typeof sight === 'string' ? sight : sight.title)
     const sightPlace = typeof sight === 'string' ? last.sightPlace || '' : sight.place || last.sightPlace || ''
     const hour = 9 + i * 2
     const minute = 10 + (i % 3) * 15
@@ -122,33 +150,27 @@ function buildSample({
     )
   })
   items.push(
-    row(`${id}-lL`, lastDay, '12:00', 'meal', last.lunch, {
+    row(`${id}-bL`, lastDay, '08:10', 'meal', chinaBreakfast(place, lastDay), {
+      mealSlot: 'breakfast',
+      place: last.lunchPlace || place,
+      cost: 16000,
+    }),
+  )
+  items.push(
+    row(`${id}-lL`, lastDay, '12:00', 'meal', chinaLocalMeal(place, 'lunch', lastDay, last.lunch), {
       mealSlot: 'lunch',
       place: last.lunchPlace,
       cost: 26000,
     }),
   )
   items.push(
-    row(`${id}-tL`, lastDay, '15:20', 'transport', '공항 리무진', {
+    row(`${id}-tL`, lastDay, limoBack, 'transport', '공항 리무진', {
       transportMode: 'bus',
-      place: `시내 → ${airportName}`,
+      place: `시내 → ${returnName}`,
       cost: 16000,
     }),
   )
-  items.push(
-    row(`${id}-fL`, lastDay, '17:50', 'flight', `${flightIn} ${place} → 인천`, {
-      subtitle: airline,
-      place: `${airport} 17:50 → ICN 20:20`,
-      cost: 0,
-      flight: {
-        flightNo: flightIn,
-        airline,
-        destination: '서울 (ICN)',
-        arriveTime: '20:20',
-        arriveTerminal: 'T1',
-      },
-    }),
-  )
+  items.push(...chinaFlightItems(id, plan, place, airport, lastDay, plan.returnAirport || airport, plan.returnAirportName || place).filter((item) => item.dayIndex === lastDay))
 
   return {
     id,
@@ -172,6 +194,26 @@ function buildSample({
   }
 }
 
+function directFare(airline, budget, outNo, inNo) {
+  return {
+    airline,
+    budget,
+    out: { no: outNo, depart: '08:20', arrive: '09:50' },
+    back: { no: inNo, depart: '17:50', arrive: '20:20' },
+  }
+}
+
+function viaFare(airline, budget, via, hubName, out1, out2, in1, in2, arrive = '14:20', depart = '08:40', hubArrive = '10:10', hubDepart = '12:00') {
+  return {
+    airline,
+    budget,
+    via,
+    hubName,
+    out: { no1: out1, no2: out2, depart, hubArrive, hubDepart, arrive },
+    back: { no1: in1, no2: in2, depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }
+}
+
 const CN_SAMPLE_CATALOG_INTERNAL = [
   buildSample({
     id: 'dalian',
@@ -181,9 +223,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '대련 3박4일',
     airport: 'DLC',
     airportName: '大连周水子国际机场',
-    airline: '대한항공',
-    flightOut: 'KE867',
-    flightIn: 'KE868',
+    airline: '중국남방항공',
+    flightOut: 'CZ677',
+    flightIn: 'CZ678',
+    fare: directFare('중국남방항공', 410000, 'CZ677', 'CZ678'),
     hotel: '대련 3성급 호텔',
     hotelPlace: '中山区人民路',
     nightly: 72000,
@@ -214,9 +257,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '연태 3박4일',
     airport: 'YNT',
     airportName: '烟台蓬莱国际机场',
-    airline: '아시아나항공',
-    flightOut: 'OZ323',
-    flightIn: 'OZ324',
+    airline: '중국동방항공',
+    flightOut: 'MU2076',
+    flightIn: 'MU2075',
+    fare: directFare('중국동방항공', 354000, 'MU2076', 'MU2075'),
     hotel: '연태 3성급 호텔',
     hotelPlace: '莱山区滨海路',
     nightly: 68000,
@@ -250,6 +294,7 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airline: '산둥항공',
     flightOut: 'SC4612',
     flightIn: 'SC4611',
+    fare: directFare('산둥항공', 424000, 'SC4612', 'SC4611'),
     hotel: '청도 3성급 호텔',
     hotelPlace: '市南区栈桥',
     nightly: 76000,
@@ -280,9 +325,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '하얼빈 3박4일',
     airport: 'HRB',
     airportName: '哈尔滨太平国际机场',
-    airline: '중국남방항공',
-    flightOut: 'CZ316',
-    flightIn: 'CZ315',
+    airline: '산둥항공',
+    flightOut: 'SC4612',
+    flightIn: 'SC4852',
+    fare: viaFare('산둥항공', 578000, 'TAO', '칭다오', 'SC4612', 'SC4851', 'SC4852', 'SC4611'),
     hotel: '하얼빈 3성급 호텔',
     hotelPlace: '道里区中央大街',
     nightly: 70000,
@@ -313,9 +359,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '베이징 고궁과 장성 닷새',
     airport: 'PEK',
     airportName: '北京 서우두',
-    airline: '중국국제항공',
-    flightOut: 'CA126',
-    flightIn: 'CA125',
+    airline: '중국남방항공',
+    flightOut: 'CZ317',
+    flightIn: 'CZ316',
+    fare: viaFare('중국남방항공', 548000, 'CAN', '광저우', 'CZ317', 'CZ3102', 'CZ3101', 'CZ318'),
     hotel: '베이징 3성급 호텔',
     hotelPlace: '동청구 왕푸징',
     nightly: 98000,
@@ -336,8 +383,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'PVG',
     airportName: '上海 푸동',
     airline: '중국동방항공',
-    flightOut: 'MU5032',
-    flightIn: 'MU5031',
+    flightOut: 'MU2072',
+    flightIn: 'MU5641',
+    fare: viaFare('중국동방항공', 564000, 'TAO', '칭다오', 'MU2072', 'MU5642', 'MU5641', 'MU2071', '21:25', '16:40', '17:50', '19:40'),
     hotel: '상하이 3성급 호텔',
     hotelPlace: '황푸구 난징둥루',
     nightly: 100000,
@@ -357,9 +405,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '홍콩 빅토리아 닷새',
     airport: 'HKG',
     airportName: '香港 국제공항',
-    airline: '캐세이퍼시픽항공',
-    flightOut: 'CX411',
-    flightIn: 'CX410',
+    airline: '중국동방항공',
+    flightOut: 'MU5032',
+    flightIn: 'MU722',
+    fare: viaFare('중국동방항공', 692000, 'PVG', '상하이', 'MU5032', 'MU721', 'MU722', 'MU5031'),
     hotel: '홍콩 3성급 호텔',
     hotelPlace: '주룽 침사추이',
     nightly: 145000,
@@ -379,9 +428,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '백두산 천지 닷새',
     airport: 'YNJ',
     airportName: '옌지 차오양촨',
-    airline: '중국남방항공',
-    flightOut: 'CZ368',
-    flightIn: 'CZ367',
+    airline: '산둥항공',
+    flightOut: 'SC4612',
+    flightIn: 'SC4862',
+    fare: viaFare('산둥항공', 560000, 'TAO', '칭다오', 'SC4612', 'SC4861', 'SC4862', 'SC4611'),
     hotel: '이도백하 3성급 호텔',
     hotelPlace: '안투현 이도백하',
     nightly: 85000,
@@ -424,8 +474,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'XIY',
     airportName: '西安 셴양',
     airline: '중국동방항공',
-    flightOut: 'MU2103',
+    flightOut: 'MU2072',
     flightIn: 'MU2104',
+    fare: viaFare('중국동방항공', 520000, 'TAO', '칭다오', 'MU2072', 'MU2103', 'MU2104', 'MU2071'),
     hotel: '시안 3성급 호텔',
     hotelPlace: '베이린구 동대가',
     nightly: 76000,
@@ -445,9 +496,10 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     title: '청두 판다와 골목 엿새',
     airport: 'TFU',
     airportName: '成都 톈푸',
-    airline: '쓰촨항공',
-    flightOut: '3U3912',
-    flightIn: '3U3911',
+    airline: '중국국제항공',
+    flightOut: 'CA126',
+    flightIn: 'CA1402',
+    fare: viaFare('중국국제항공', 646000, 'PEK', '베이징', 'CA126', 'CA1401', 'CA1402', 'CA125'),
     hotel: '청두 3성급 호텔',
     hotelPlace: '칭양구 쿠안자이샹즈',
     nightly: 74000,
@@ -469,8 +521,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'CGO',
     airportName: '정저우 신정',
     airline: '중국남방항공',
-    flightOut: 'CZ350',
-    flightIn: 'CZ349',
+    flightOut: 'CZ317',
+    flightIn: 'CZ3462',
+    fare: viaFare('중국남방항공', 560000, 'CAN', '광저우', 'CZ317', 'CZ3461', 'CZ3462', 'CZ318'),
     hotel: '린저우 3성급 호텔',
     hotelPlace: '린저우시 태항대협곡',
     nightly: 68000,
@@ -514,8 +567,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'TXN',
     airportName: '黄山 툰시',
     airline: '중국동방항공',
-    flightOut: 'MU2096',
-    flightIn: 'MU2095',
+    flightOut: 'MU5032',
+    flightIn: 'MU5618',
+    fare: viaFare('중국동방항공', 580000, 'PVG', '상하이', 'MU5032', 'MU5617', 'MU5618', 'MU5031'),
     hotel: '황산 북해 3성급 호텔',
     hotelPlace: '황산 경구 북해',
     nightly: 110000,
@@ -561,6 +615,7 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airline: '춘추항공',
     flightOut: '9C8612',
     flightIn: '9C8611',
+    fare: directFare('춘추항공', 450000, '9C8612', '9C8611'),
     hotel: '장가계 3성급 호텔',
     hotelPlace: '우링위안구',
     nightly: 80000,
@@ -582,8 +637,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'KMG',
     airportName: '쿤밍 창수이',
     airline: '중국동방항공',
-    flightOut: 'MU5702',
-    flightIn: 'MU5701',
+    flightOut: 'MU5032',
+    flightIn: 'MU5942',
+    fare: { ...viaFare('중국동방항공', 526000, 'PVG', '상하이', 'MU5032', 'MU5701', 'MU5941', 'MU5031'), returnAirport: 'LJG', returnAirportName: '리장 싼이' },
     hotel: '쿤밍 3성급 호텔',
     hotelPlace: '우화구 취후',
     nightly: 72000,
@@ -632,8 +688,9 @@ const CN_SAMPLE_CATALOG_INTERNAL = [
     airport: 'KWE',
     airportName: '구이양 롱동바오',
     airline: '중국남방항공',
-    flightOut: 'CZ3472',
-    flightIn: 'CZ3471',
+    flightOut: 'CZ317',
+    flightIn: 'CZ3472',
+    fare: viaFare('중국남방항공', 540000, 'CAN', '광저우', 'CZ317', 'CZ3471', 'CZ3472', 'CZ318'),
     hotel: '구이양 3성급 호텔',
     hotelPlace: '난밍구',
     nightly: 70000,

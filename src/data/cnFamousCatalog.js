@@ -1,5 +1,7 @@
 /** 중국 유명 관광지 100곳. 문체여유부 5A(2025-03-11)와 유네스코·대표 명소를 지역별로 묶었습니다. */
 
+import { chinaBreakfast, chinaLocalMeal } from './chinaLocalMeals.js'
+
 export const CN_FAMOUS_REGIONS = [
   { id: 'info-cn-huabei', slug: 'huabei', label: '화북', place: '华北', cover: 'beijing', sort: 20 },
   { id: 'info-cn-dongbei', slug: 'dongbei', label: '동북', place: '东北', cover: 'harbin', sort: 21 },
@@ -300,41 +302,201 @@ function threeStarHotel(name, place) {
   return `${raw} 3성급 호텔`
 }
 
-function sample(id, sort, nights, place, title, airport, airportName, airline, flightOut, flightIn, hotel, hotelPlace, days, returnAirport = airport) {
+function plusMinutes(hhmm, minutes) {
+  const [h, m] = hhmm.split(':').map(Number)
+  const total = h * 60 + m + minutes
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+export function chinaFareNote(fare) {
+  if (fare.via) return `${fare.airline} ${fare.hubName} 환승 · 성인 2명 왕복 계획 운임`
+  return `${fare.airline} 직항 · 성인 2명 왕복 계획 운임`
+}
+
+export function chinaFlightItems(id, fare, place, airport, lastDay, returnAirport, lastPlace) {
+  const note = chinaFareNote(fare)
+  const items = []
+  if (!fare.via) {
+    items.push({
+      id: `${id}-f0`,
+      dayIndex: 0,
+      time: fare.out.depart,
+      kind: 'flight',
+      title: `${fare.out.no} 인천 → ${place}`,
+      subtitle: fare.airline,
+      place: `ICN ${fare.out.depart} → ${airport} ${fare.out.arrive}`,
+      cost: fare.budget,
+      budgetCost: fare.budget,
+      note,
+      flight: {
+        flightNo: fare.out.no,
+        airline: fare.airline,
+        destination: `${place} (${airport})`,
+        arriveTime: fare.out.arrive,
+        departTerminal: 'T1',
+        journey: 'outbound',
+        journeyKind: 'direct',
+        fromCode: 'ICN',
+      },
+    })
+    items.push({
+      id: `${id}-fL`,
+      dayIndex: lastDay,
+      time: fare.back.depart,
+      kind: 'flight',
+      title: `${fare.back.no} ${lastPlace} → 인천`,
+      subtitle: fare.airline,
+      place: `${returnAirport} ${fare.back.depart} → ICN ${fare.back.arrive}`,
+      cost: 0,
+      budgetCost: 0,
+      note,
+      flight: {
+        flightNo: fare.back.no,
+        airline: fare.airline,
+        destination: '서울 (ICN)',
+        arriveTime: fare.back.arrive,
+        arriveTerminal: 'T1',
+        journey: 'return',
+        journeyKind: 'direct',
+        fromCode: returnAirport,
+      },
+    })
+    return items
+  }
+  const legs = [
+    {
+      id: `${id}-f0`,
+      dayIndex: 0,
+      time: fare.out.depart,
+      title: `${fare.out.no1} 인천 → ${fare.hubName}`,
+      place: `ICN ${fare.out.depart} → ${fare.via} ${fare.out.hubArrive}`,
+      cost: fare.budget,
+      flightNo: fare.out.no1,
+      destination: `${fare.hubName} (${fare.via})`,
+      arriveTime: fare.out.hubArrive,
+      journey: 'outbound',
+      fromCode: 'ICN',
+    },
+    {
+      id: `${id}-f1`,
+      dayIndex: 0,
+      time: fare.out.hubDepart,
+      title: `${fare.out.no2} ${fare.hubName} → ${place}`,
+      place: `${fare.via} ${fare.out.hubDepart} → ${airport} ${fare.out.arrive}`,
+      cost: 0,
+      flightNo: fare.out.no2,
+      destination: `${place} (${airport})`,
+      arriveTime: fare.out.arrive,
+      journey: 'outbound',
+      fromCode: fare.via,
+    },
+    {
+      id: `${id}-fL`,
+      dayIndex: lastDay,
+      time: fare.back.depart,
+      title: `${fare.back.no1} ${lastPlace} → ${fare.hubName}`,
+      place: `${returnAirport} ${fare.back.depart} → ${fare.via} ${fare.back.hubArrive}`,
+      cost: 0,
+      flightNo: fare.back.no1,
+      destination: `${fare.hubName} (${fare.via})`,
+      arriveTime: fare.back.hubArrive,
+      journey: 'return',
+      fromCode: returnAirport,
+    },
+    {
+      id: `${id}-fL2`,
+      dayIndex: lastDay,
+      time: fare.back.hubDepart,
+      title: `${fare.back.no2} ${fare.hubName} → 인천`,
+      place: `${fare.via} ${fare.back.hubDepart} → ICN ${fare.back.arrive}`,
+      cost: 0,
+      flightNo: fare.back.no2,
+      destination: '서울 (ICN)',
+      arriveTime: fare.back.arrive,
+      journey: 'return',
+      fromCode: fare.via,
+    },
+  ]
+  for (const leg of legs) {
+    items.push({
+      id: leg.id,
+      dayIndex: leg.dayIndex,
+      time: leg.time,
+      kind: 'flight',
+      title: leg.title,
+      subtitle: fare.airline,
+      place: leg.place,
+      cost: leg.cost,
+      budgetCost: leg.cost,
+      note,
+      flight: {
+        flightNo: leg.flightNo,
+        airline: fare.airline,
+        destination: leg.destination,
+        arriveTime: leg.arriveTime,
+        departTerminal: 'T1',
+        journey: leg.journey,
+        journeyKind: 'connection',
+        fromCode: leg.fromCode,
+      },
+    })
+  }
+  return items
+}
+
+function sample(id, sort, nights, place, title, airport, airportName, airline, flightOut, flightIn, hotel, hotelPlace, days, returnAirport = airport, fare) {
+  if (returnAirport && typeof returnAirport === 'object') {
+    fare = returnAirport
+    returnAirport = airport
+  }
   const start = '2026-09-15'
   const items = []
-  items.push({
-    id: `${id}-f0`,
-    dayIndex: 0,
-    time: '08:20',
-    kind: 'flight',
-    title: `${flightOut} 인천 → ${place}`,
-    subtitle: airline,
-    place: `ICN 08:20 → ${airport} 09:50`,
-    cost: 420000,
-    flight: { flightNo: flightOut, airline, destination: `${place} (${airport})`, arriveTime: '09:50', departTerminal: 'T1' },
-  })
+  const plan = fare || {
+    airline,
+    budget: 420000,
+    out: { no: flightOut, depart: '08:20', arrive: '09:50' },
+    back: { no: flightIn, depart: '17:50', arrive: '20:20' },
+  }
+  const lateArrival = Boolean(plan.via) && plan.out.arrive >= '13:00'
+  const carrySights = lateArrival && plan.out.arrive >= '20:00'
+  const skipDinner = plan.out.arrive >= '21:00'
+  items.push(...chinaFlightItems(id, plan, place, airport, nights, returnAirport, days[nights].place).filter((item) => item.dayIndex === 0))
+  if (!lateArrival) {
+    items.push({ id: `${id}-t0`, dayIndex: 0, time: '10:20', kind: 'transport', title: '공항 이동', transportMode: 'bus', place: `${airportName} → ${place}`, cost: 16000 })
+  }
   for (let d = 0; d < nights; d += 1) {
     const day = days[d]
     const stayPlace = day.hotelPlace || hotelPlace
     const stayCost = threeStarNightly(`${day.hotel || hotel} ${stayPlace} ${day.place || ''}`)
-    items.push({ id: `${id}-h${d}`, dayIndex: d, time: d === 0 ? '15:00' : '12:00', kind: 'hotel', title: threeStarHotel(day.hotel || hotel, stayPlace), place: stayPlace, cost: stayCost, budgetCost: stayCost, note: '3성급 1박 기준' })
+    if (d === 0 && lateArrival) {
+    items.push({ id: `${id}-t0`, dayIndex: 0, time: plusMinutes(plan.out.arrive, 25), kind: 'transport', title: '공항 이동', transportMode: 'bus', place: `${airportName} → ${place}`, cost: 16000 })
+  }
+  const hotelIn = d === 0 && lateArrival && plan.out.arrive >= '15:10' ? plusMinutes(plan.out.arrive, 70) : d === 0 && lateArrival ? '16:20' : d === 0 ? '15:00' : '12:00'
+    items.push({ id: `${id}-h${d}`, dayIndex: d, time: hotelIn, kind: 'hotel', title: threeStarHotel(day.hotel || hotel, stayPlace), place: stayPlace, cost: stayCost, budgetCost: stayCost, note: '3성급 1박 기준' })
     if (day.move) {
       items.push({ id: `${id}-tr${d}`, dayIndex: d, time: '08:40', kind: 'transport', title: day.move, transportMode: 'train', place: day.movePlace || '', cost: 28000 })
     }
-    day.sights.forEach((sight, i) => {
-      items.push({
-        id: `${id}-s${d}-${i}`,
-        dayIndex: d,
-        time: `${String(9 + i * 2).padStart(2, '0')}:10`,
-        kind: 'sight',
-        title: sight,
-        place: day.place,
-        cost: i === 0 ? 18000 : 0,
+    if (!(d === 0 && carrySights)) {
+      const sights = d === 1 && carrySights ? [...days[0].sights, ...day.sights] : day.sights
+      sights.forEach((sight, i) => {
+        items.push({
+          id: `${id}-s${d}-${i}`,
+          dayIndex: d,
+          time: d === 0 && lateArrival ? `${String(16 + i).padStart(2, '0')}:40` : `${String((d === 0 ? 11 : 9) + i * 2).padStart(2, '0')}:10`,
+          kind: 'sight',
+          title: sight,
+          place: d === 1 && carrySights && i < days[0].sights.length ? days[0].place : day.place,
+          cost: i === 0 ? 18000 : 0,
+        })
       })
-    })
-    items.push({ id: `${id}-l${d}`, dayIndex: d, time: '12:30', kind: 'meal', title: day.lunch, mealSlot: 'lunch', place: day.place, cost: 28000 })
-    items.push({ id: `${id}-d${d}`, dayIndex: d, time: '18:40', kind: 'meal', title: day.dinner, mealSlot: 'dinner', place: day.place, cost: 48000 })
+      if (!(d === 0 && lateArrival)) {
+        items.push({ id: `${id}-b${d}`, dayIndex: d, time: '08:00', kind: 'meal', title: chinaBreakfast(day.place, d), mealSlot: 'breakfast', place: day.place, cost: 16000 })
+        items.push({ id: `${id}-l${d}`, dayIndex: d, time: d === 0 ? '12:20' : '12:30', kind: 'meal', title: chinaLocalMeal(day.place, 'lunch', d, day.lunch), mealSlot: 'lunch', place: day.place, cost: 28000 })
+      }
+    }
+    if (!(d === 0 && skipDinner)) {
+      items.push({ id: `${id}-d${d}`, dayIndex: d, time: '18:40', kind: 'meal', title: chinaLocalMeal(day.place, 'dinner', d, day.dinner), mealSlot: 'dinner', place: day.place, cost: 48000 })
+    }
   }
   const last = days[nights]
   last.sights.forEach((sight, i) => {
@@ -348,18 +510,11 @@ function sample(id, sort, nights, place, title, airport, airportName, airline, f
       cost: 0,
     })
   })
-  items.push({ id: `${id}-lL`, dayIndex: nights, time: '12:00', kind: 'meal', title: last.lunch, mealSlot: 'lunch', place: last.place, cost: 26000 })
-  items.push({
-    id: `${id}-fL`,
-    dayIndex: nights,
-    time: '17:50',
-    kind: 'flight',
-    title: `${flightIn} ${last.place} → 인천`,
-    subtitle: airline,
-    place: `${returnAirport} 17:50 → ICN 20:20`,
-    cost: 0,
-    flight: { flightNo: flightIn, airline, destination: '서울 (ICN)', arriveTime: '20:20', arriveTerminal: 'T1' },
-  })
+  items.push({ id: `${id}-bL`, dayIndex: nights, time: '08:00', kind: 'meal', title: chinaBreakfast(last.place, nights), mealSlot: 'breakfast', place: last.place, cost: 16000 })
+  items.push({ id: `${id}-lL`, dayIndex: nights, time: '12:00', kind: 'meal', title: chinaLocalMeal(last.place, 'lunch', nights, last.lunch), mealSlot: 'lunch', place: last.place, cost: 26000 })
+  const returnCity = { TSN: '톈진', HRB: '하얼빈', PVG: '상하이', TAO: '청도', DYG: '장가계', DNH: '둔황', LJG: '리장', KWL: '구이린', PEK: '베이징' }[returnAirport] || last.place
+  items.push({ id: `${id}-tL`, dayIndex: nights, time: plan.via ? '13:10' : '15:20', kind: 'transport', title: '공항 이동', transportMode: 'bus', place: `${last.place} → ${returnAirport}`, cost: 16000 })
+  items.push(...chinaFlightItems(id, plan, place, airport, nights, returnAirport, returnCity).filter((item) => item.dayIndex === nights))
   return {
     id,
     sort,
@@ -389,14 +544,28 @@ export const CN_FAMOUS_SAMPLES = [
     { place: '베이징', sights: ['만리장성 무톈위', '명십삼릉'], lunch: '장성 입구', dinner: '베이징 요리' },
     { place: '청더', move: '베이징 → 청더', movePlace: '베이징 → 청더', hotel: '청더 호텔', hotelPlace: '청더', sights: ['청더 피서산장'], lunch: '청더', dinner: '청더 석식' },
     { place: '톈진', move: '청더 → 톈진', sights: ['톈진 고문화거리'], lunch: '톈진' },
-  ], 'TSN'),
+  ], 'TSN', {
+    airline: '중국남방항공',
+    budget: 548000,
+    via: 'CAN',
+    hubName: '광저우',
+    out: { no1: 'CZ317', no2: 'CZ3102', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'CZ3101', no2: 'CZ318', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
   sample('cn-dongbei', 21, 4, '동북', '동북 하얼빈과 백두산 5일', 'HRB', '哈尔滨太平国际机场', '중국남방항공', 'CZ316', 'CZ315', '하얼빈 호텔', '중앙대가', [
     { place: '하얼빈', sights: ['성 소피아 성당', '중앙대가'], lunch: '하얼빈', dinner: '러시아 요리' },
     { place: '하얼빈', sights: ['태양도'], lunch: '태양도', dinner: '하얼빈 석식' },
     { place: '백두산', move: '하얼빈 → 백두산', hotel: '이도백하 호텔', hotelPlace: '이도백하', sights: ['백두산 천지'], lunch: '북파', dinner: '온천 석식' },
     { place: '선양', move: '백두산 → 선양', hotel: '선양 호텔', hotelPlace: '선양', sights: ['선양고궁'], lunch: '선양', dinner: '동북 요리' },
     { place: '하얼빈', move: '선양 → 하얼빈', sights: ['중앙대가'], lunch: '하얼빈' },
-  ]),
+  ], 'HRB', {
+    airline: '산둥항공',
+    budget: 578000,
+    via: 'TAO',
+    hubName: '칭다오',
+    out: { no1: 'SC4612', no2: 'SC4851', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'SC4852', no2: 'SC4611', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
   sample('cn-huadong', 22, 5, '화동', '화동 상하이 쑤저우 항저우 황산 6일', 'PVG', '上海浦东国际机场', '중국동방항공', 'MU5032', 'MU5031', '상하이 호텔', '황푸', [
     { place: '상하이', sights: ['와이탄', '위위안'], lunch: '위위안', dinner: '와이탄 야경' },
     { place: '쑤저우', move: '상하이 → 쑤저우', hotel: '쑤저우 호텔', hotelPlace: '쑤저우', sights: ['졸정원', '한산사'], lunch: '쑤저우', dinner: '쑤저우 석식' },
@@ -404,28 +573,54 @@ export const CN_FAMOUS_SAMPLES = [
     { place: '황산', move: '항저우 → 황산', hotel: '황산 호텔', hotelPlace: '툰시', sights: ['황산'], lunch: '황산', dinner: '황산 석식' },
     { place: '황산', hotel: '황산 호텔', hotelPlace: '툰시', sights: ['훙춘 고촌', '시디'], lunch: '이현', dinner: '툰시' },
     { place: '상하이', move: '황산 → 상하이', sights: ['동방명주'], lunch: '푸둥' },
-  ]),
+  ], 'PVG', {
+    airline: '중국동방항공',
+    budget: 564000,
+    via: 'TAO',
+    hubName: '칭다오',
+    out: { no1: 'MU2072', no2: 'MU5642', depart: '16:40', hubArrive: '17:50', hubDepart: '19:40', arrive: '21:25' },
+    back: { no1: 'MU5641', no2: 'MU2071', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
   sample('cn-shandong', 23, 4, '산둥', '산둥 청도 태산 곡부 5일', 'TAO', '青岛胶东国际机场', '산둥항공', 'SC4612', 'SC4611', '청도 호텔', '스난', [
     { place: '청도', sights: ['잔교', '팔대관'], lunch: '청도', dinner: '해산물' },
     { place: '청도', sights: ['라오산'], lunch: '라오산', dinner: '맥주 거리' },
     { place: '타이안', move: '청도 → 타이안', hotel: '타이안 호텔', hotelPlace: '타이안', sights: ['태산'], lunch: '타이안', dinner: '타이안 석식' },
     { place: '취푸', move: '타이안 → 취푸', hotel: '취푸 호텔', hotelPlace: '취푸', sights: ['곡부 삼공'], lunch: '취푸', dinner: '취푸 석식' },
     { place: '청도', move: '취푸 → 청도', sights: ['잔교'], lunch: '청도' },
-  ], 'TAO'),
+  ], 'TAO', {
+    airline: '산둥항공',
+    budget: 424000,
+    out: { no: 'SC4612', depart: '08:20', arrive: '09:50' },
+    back: { no: 'SC4611', depart: '17:50', arrive: '20:20' },
+  }),
   sample('cn-zhongyuan', 24, 4, '중원', '중원 뤄양 숭산 장가계 5일', 'LYA', '洛阳北郊机场', '중국남방항공', 'CZ3398', 'CZ3397', '뤄양 호텔', '뤄양', [
     { place: '뤄양', sights: ['룽먼석굴', '백마사'], lunch: '뤄양', dinner: '뤄양 석식' },
     { place: '덩펑', move: '뤄양 → 덩펑', hotel: '덩펑 호텔', hotelPlace: '덩펑', sights: ['소림사'], lunch: '덩펑', dinner: '덩펑 석식' },
     { place: '장가계', move: '덩펑 → 장가계', hotel: '장가계 호텔', hotelPlace: '우링위안', sights: ['장가계 무릉원'], lunch: '무릉원', dinner: '장가계' },
     { place: '장가계', hotel: '장가계 호텔', hotelPlace: '우링위안', sights: ['톈먼산'], lunch: '톈먼산', dinner: '장가계 석식' },
     { place: '펑황', move: '장가계 → 펑황', sights: ['펑황고성'], lunch: '펑황' },
-  ], 'DYG'),
+  ], 'DYG', {
+    airline: '중국남방항공',
+    budget: 560000,
+    via: 'CAN',
+    hubName: '광저우',
+    out: { no1: 'CZ317', no2: 'CZ3398', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'CZ3397', no2: 'CZ318', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
   sample('cn-xibei', 25, 4, '서북', '서북 시안과 둔황 5일', 'XIY', '西安咸阳国际机场', '중국동방항공', 'MU2103', 'MU2104', '시안 호텔', '베이린', [
     { place: '시안', sights: ['시안 성벽', '대안탑'], lunch: '회민가', dinner: '시안 요리' },
     { place: '시안', sights: ['병마용', '화청궁'], lunch: '린퉁', dinner: '시안 석식' },
     { place: '화산', move: '시안 → 화산', hotel: '화산 호텔', hotelPlace: '화인', sights: ['화산'], lunch: '화산', dinner: '화산 석식' },
     { place: '둔황', move: '시안 → 둔황', hotel: '둔황 호텔', hotelPlace: '둔황', sights: ['막고굴'], lunch: '둔황', dinner: '둔황 석식' },
     { place: '둔황', sights: ['명사산·월아천'], lunch: '둔황' },
-  ], 'DNH'),
+  ], 'DNH', {
+    airline: '중국동방항공',
+    budget: 520000,
+    via: 'TAO',
+    hubName: '칭다오',
+    out: { no1: 'MU2072', no2: 'MU2103', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'MU2341', no2: 'MU2071', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
   sample('cn-xinan', 26, 6, '서남', '서남 청두 주자이 윈난 7일', 'TFU', '成都天府国际机场', '쓰촨항공', '3U3912', '3U3911', '청두 호텔', '칭양', [
     { place: '청두', sights: ['청두 판다기지', '두보초당'], lunch: '청두', dinner: '훠궈' },
     { place: '청두', sights: ['두장옌', '청성산'], lunch: '두장옌', dinner: '청두' },
@@ -434,14 +629,28 @@ export const CN_FAMOUS_SAMPLES = [
     { place: '다리', move: '쿤밍 → 다리', hotel: '다리 호텔', hotelPlace: '다리 고성', sights: ['다리 고성'], lunch: '다리', dinner: '다리 석식' },
     { place: '리장', move: '다리 → 리장', hotel: '리장 호텔', hotelPlace: '리장 고성', sights: ['리장 고성', '옥룡설산'], lunch: '리장', dinner: '리장 석식' },
     { place: '리장', sights: ['리장 고성'], lunch: '리장' },
-  ], 'LJG'),
-  sample('cn-nanbu', 27, 4, '남부', '남부 홍콩 마카오 계림 5일', 'HKG', '香港国际机场', '캐세이퍼시픽', 'CX411', 'CX410', '홍콩 호텔', '침사추이', [
+  ], 'LJG', {
+    airline: '중국국제항공',
+    budget: 646000,
+    via: 'PEK',
+    hubName: '베이징',
+    out: { no1: 'CA126', no2: 'CA1401', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'CA1402', no2: 'CA125', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
+  sample('cn-nanbu', 27, 4, '남부', '남부 홍콩 마카오 계림 5일', 'HKG', '香港国际机场', '중국동방항공', 'MU5032', 'MU722', '홍콩 호텔', '침사추이', [
     { place: '홍콩', sights: ['빅토리아피크'], lunch: '홍콩', dinner: '침사추이' },
     { place: '마카오', move: '홍콩 → 마카오', hotel: '마카오 호텔', hotelPlace: '마카오', sights: ['성 바울 성당 유적'], lunch: '마카오', dinner: '마카오 석식' },
     { place: '광저우', move: '마카오 → 광저우', hotel: '광저우 호텔', hotelPlace: '광저우', sights: ['광저우탑'], lunch: '광저우', dinner: '광저우 석식' },
     { place: '구이린', move: '광저우 → 구이린', hotel: '구이린 호텔', hotelPlace: '구이린', sights: ['리강'], lunch: '리강', dinner: '구이린' },
     { place: '양숴', move: '구이린 → 양숴', sights: ['양숴 서거리'], lunch: '양숴' },
-  ], 'KWL'),
+  ], 'KWL', {
+    airline: '중국동방항공',
+    budget: 692000,
+    via: 'PVG',
+    hubName: '상하이',
+    out: { no1: 'MU5032', no2: 'MU721', depart: '08:40', hubArrive: '10:10', hubDepart: '12:00', arrive: '14:20' },
+    back: { no1: 'MU9781', no2: 'MU5031', depart: '15:20', hubArrive: '17:10', hubDepart: '18:40', arrive: '21:10' },
+  }),
 ]
 
 export function cnSpotBelongsToPlace(spot, cityId) {

@@ -3500,8 +3500,26 @@ p {
   padding: 10px 12px;
 }
 
+.travel-admin {
+  margin-top: 28px;
+}
+
+.travel-admin > h2 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+}
+
 .travel-region {
   margin-top: 22px;
+}
+
+.gallery-admin {
+  margin-top: 28px;
+}
+
+.gallery-admin > h2 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
 }
 
 .travel-region h3 {

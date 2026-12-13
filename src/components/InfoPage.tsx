@@ -4,7 +4,7 @@ import { PageShell } from './PageShell'
 import { ImagePicker } from './ImagePicker'
 import { TRAVEL_INFO_CATALOG } from '../data/travelInfoCatalog.js'
 import { CN_CITY_REGION, CN_FAMOUS_INFO, CN_FAMOUS_REGIONS } from '../data/cnFamousCatalog.js'
-import { KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
+import { KR_ADMIN_GROUPS, KR_ADMIN_REGIONS, KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../data/krTravelInfoCatalog.js'
 import { travelInfoMarket } from '../lib/market'
 import { cityGalleryId } from '../data/galleryCatalog.js'
@@ -42,7 +42,10 @@ export function InfoPage(nav: SiteNav) {
         .sort((a, b) => (a.title || a.place).localeCompare(b.title || b.place, 'ko')),
     [items, nav.market],
   )
-  const provinceIds = useMemo(() => new Set(KR_PROVINCE_INFO.map((row) => row.id)), [])
+  const provinceIds = useMemo(
+    () => new Set([...KR_PROVINCE_INFO.map((row) => row.id), ...KR_ADMIN_REGIONS.map((row) => row.infoId)]),
+    [],
+  )
   const cityIds = useMemo(
     () => new Set(cards.filter((row) => row.catalog && row.market === 'kr' && !provinceIds.has(row.id)).map((row) => row.id)),
     [cards, provinceIds],
@@ -151,7 +154,7 @@ export function InfoPage(nav: SiteNav) {
             <p>{item.body}</p>
             {item.spotCount ? (
               <p className="muted">
-                {item.market === 'kr' ? '한국관광100선' : '중국 유명 관광지'} {item.spotCount}곳
+                {item.market === 'kr' ? '관광지' : '관광지'} {item.spotCount}곳
               </p>
             ) : null}
           </div>
@@ -244,21 +247,28 @@ export function InfoPage(nav: SiteNav) {
 
         {nav.market === 'kr' ? (
           <>
-            {KR_PROVINCE_INFO.map((province) => {
-              const provinceCard = cards.find((row) => row.id === province.id)
-              const cities = cards
-                .filter((row) => cityIds.has(row.id) && row.place === province.label)
-                .sort((a, b) => a.title.localeCompare(b.title, 'ko'))
-              return (
-                <section className="travel-region" key={province.id}>
-                  <h3>{province.label}</h3>
-                  <div className="travel-cards">
-                    {provinceCard ? renderCard(provinceCard) : null}
-                    {cities.map((item) => renderCard(item))}
-                  </div>
-                </section>
-              )
-            })}
+            {KR_ADMIN_GROUPS.map((group) => (
+              <section className="travel-admin" key={group.id}>
+                <h2>{group.label}</h2>
+                {group.regions.map((region) => {
+                  const regionCard = cards.find((row) => row.id === region.infoId)
+                  const cities = 'single' in region && region.single
+                    ? []
+                    : cards
+                        .filter((row) => cityIds.has(row.id) && row.place === region.label)
+                        .sort((a, b) => a.title.localeCompare(b.title, 'ko'))
+                  return (
+                    <section className="travel-region" key={region.slug}>
+                      <h3>{region.label}</h3>
+                      <div className="travel-cards">
+                        {regionCard ? renderCard(regionCard) : null}
+                        {cities.map((item) => renderCard(item))}
+                      </div>
+                    </section>
+                  )
+                })}
+              </section>
+            ))}
             {cards.some((row) => !row.catalog) ? (
               <section className="travel-region">
                 <h3>직접 등록</h3>

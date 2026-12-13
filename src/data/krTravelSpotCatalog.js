@@ -1,4 +1,6 @@
 import { assignKrSpotCity } from './krAttractionCities.js'
+import { KR_EXTRA_SPOTS } from './krExtraSpotCatalog.js'
+import { enrichKrSpotBody } from './spotGuideText.js'
 
 /** 한국관광100선(2025·2026) — 설나그네 블로그 지역별 리스트 기준 */
 
@@ -193,4 +195,28 @@ export const KR_TRAVEL_SPOT_CATALOG = [
   ...build('info-kr-gyeongsang', GYEONGSANG),
   ...build('info-kr-jeolla', JEOLLA),
   ...build('info-kr-jeju', JEJU),
-].map((row) => assignKrSpotCity(row, row.cityId))
+].map((row) => {
+  const assigned = assignKrSpotCity(row, row.cityId)
+  return { ...assigned, body: enrichKrSpotBody(assigned.name, assigned.body, assigned.tip) }
+})
+
+const EXTRA_ASSIGNED = KR_EXTRA_SPOTS.map((row, index) => {
+  const assigned = assignKrSpotCity(
+    {
+      id: row.id,
+      cityId: 'info-kr-extra',
+      name: row.name,
+      body: row.body,
+      tip: row.tip,
+      sort: 80 + index,
+      catalog: true,
+      market: 'kr',
+      photoId: row.id,
+      query: row.query,
+    },
+    'info-kr-extra',
+  )
+  return assigned
+})
+
+KR_TRAVEL_SPOT_CATALOG.push(...EXTRA_ASSIGNED)

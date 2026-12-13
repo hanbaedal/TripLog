@@ -9,6 +9,20 @@ function addDays(iso, n) {
   return `${y}-${m}-${day}`
 }
 
+import { catalogSightName } from './catalogSightName.js'
+
+function krBreakfast(place) {
+  return {
+    서울: '서울 설렁탕',
+    강원: '강원 감자옹심이',
+    충청: '충청 올갱이국',
+    경기: '수원 설렁탕',
+    경상: '부산 돼지국밥',
+    전라: '전주 콩나물국밥',
+    제주: '제주 몸국',
+  }[place] || '지역 아침 정식'
+}
+
 function row(id, dayIndex, time, kind, title, extra = {}) {
   return { id, dayIndex, time, kind, title, cost: 0, ...extra }
 }
@@ -94,7 +108,7 @@ function buildKrSample({
     }
     const sights = day.sights || (day.sight ? [day.sight] : [])
     sights.forEach((sight, i) => {
-      const sightTitle = typeof sight === 'string' ? sight : sight.title
+      const sightTitle = catalogSightName(typeof sight === 'string' ? sight : sight.title)
       const sightPlace = typeof sight === 'string' ? day.sightPlace || '' : sight.place || day.sightPlace || ''
       const hour = 9 + i * 2
       items.push(
@@ -105,15 +119,13 @@ function buildKrSample({
         }),
       )
     })
-    if (day.breakfast) {
-      items.push(
-        row(`${id}-b${d}`, d, '09:00', 'meal', day.breakfast, {
-          mealSlot: 'breakfast',
-          place: day.breakfastPlace,
-          cost: day.breakfastCost || 24000,
-        }),
-      )
-    }
+    items.push(
+      row(`${id}-b${d}`, d, '08:20', 'meal', day.breakfast || krBreakfast(place), {
+        mealSlot: 'breakfast',
+        place: day.breakfastPlace || day.lunchPlace || place,
+        cost: day.breakfastCost || 18000,
+      }),
+    )
     items.push(
       row(`${id}-l${d}`, d, '12:30', 'meal', day.lunch, {
         mealSlot: 'lunch',
@@ -143,7 +155,7 @@ function buildKrSample({
   }
   const lastSights = last.sights || (last.sight ? [last.sight] : [])
   lastSights.forEach((sight, i) => {
-    const sightTitle = typeof sight === 'string' ? sight : sight.title
+    const sightTitle = catalogSightName(typeof sight === 'string' ? sight : sight.title)
     const sightPlace = typeof sight === 'string' ? last.sightPlace || '' : sight.place || last.sightPlace || ''
     items.push(
       row(`${id}-sL-${i}`, lastDay, `${String(9 + i * 2).padStart(2, '0')}:00`, 'sight', sightTitle, {
@@ -152,15 +164,13 @@ function buildKrSample({
       }),
     )
   })
-  if (last.breakfast) {
-    items.push(
-      row(`${id}-bL`, lastDay, '09:30', 'meal', last.breakfast, {
-        mealSlot: 'breakfast',
-        place: last.breakfastPlace,
-        cost: last.breakfastCost || 28000,
-      }),
-    )
-  }
+  items.push(
+    row(`${id}-bL`, lastDay, '08:20', 'meal', last.breakfast || krBreakfast(place), {
+      mealSlot: 'breakfast',
+      place: last.breakfastPlace || last.lunchPlace || place,
+      cost: last.breakfastCost || 18000,
+    }),
+  )
   items.push(
     row(`${id}-lL`, lastDay, '12:00', 'meal', last.lunch, {
       mealSlot: 'lunch',
@@ -307,9 +317,11 @@ export const KR_SAMPLE_CATALOG = [
       {
         sights: ['경복궁', '북촌한옥마을', 'N서울타워', '한강공원(여의도)'],
         sightPlace: '종로·용산·여의도',
+        breakfast: '서울 설렁탕',
+        breakfastPlace: '종로',
         lunch: '광장시장 빈대떡·마약김밥',
         lunchPlace: '종로',
-        dinner: '명동 갈비·냉면',
+        dinner: '명동 갈비·평양냉면',
         dinnerPlace: '명동',
         sightCost: 3000,
         transport: '종로 → 남산 → 여의도',
@@ -338,9 +350,11 @@ export const KR_SAMPLE_CATALOG = [
         nightly: 68000,
         sights: ['남이섬', '원대리 자작나무숲'],
         sightPlace: '춘천·인제',
+        breakfast: '춘천 감자옹심이',
+        breakfastPlace: '춘천',
         lunch: '춘천 닭갈비',
         lunchPlace: '춘천',
-        dinner: '속초 아바이마을',
+        dinner: '속초 오징어순대·가자미식해',
         dinnerPlace: '속초',
         sightCost: 12000,
         transport: '춘천 → 속초',
@@ -357,19 +371,21 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 28000,
         sights: ['설악산 국립공원(권금성)', '경포호·경포해변'],
         sightPlace: '설악·강릉',
-        lunch: '막국수',
+        breakfast: '속초 섭국',
+        breakfastPlace: '속초',
+        lunch: '속초 막국수',
         lunchPlace: '속초',
-        dinner: '강릉 초당두부',
+        dinner: '강릉 초당두부·짬뽕순두부',
         dinnerPlace: '강릉',
         sightCost: 18000,
       },
       {
         sights: ['안목해변 커피거리', '정동진역·레일바이크'],
         sightPlace: '강릉·정동진',
-        breakfast: '안목 브런치',
-        breakfastPlace: '안목해변',
-        lunch: '강릉 커피·빵',
-        lunchPlace: '안목',
+        breakfast: '강릉 초당순두부',
+        breakfastPlace: '강릉',
+        lunch: '강릉 감자옹심이·장칼국수',
+        lunchPlace: '강릉',
         sightCost: 22000,
       },
     ],
@@ -392,9 +408,11 @@ export const KR_SAMPLE_CATALOG = [
         nightly: 62000,
         sights: ['단양 도담삼봉', '단양강 잔도', '제천 의림지'],
         sightPlace: '단양·제천',
-        lunch: '단양 떡갈비',
+        breakfast: '단양 마늘 정식',
+        breakfastPlace: '단양',
+        lunch: '단양 마늘떡갈비',
         lunchPlace: '단양',
-        dinner: '약채락',
+        dinner: '제천 약채정식',
         dinnerPlace: '제천',
         sightCost: 15000,
       },
@@ -407,16 +425,20 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 38000,
         sights: ['청남대', '공주 공산성'],
         sightPlace: '청주·공주',
-        lunch: '청주 육개장',
+        breakfast: '청주 올갱이국',
+        breakfastPlace: '청주',
+        lunch: '청주 육거리 순대국밥',
         lunchPlace: '청주',
-        dinner: '알밤막걸리·한정식',
+        dinner: '공주 알밤정식',
         dinnerPlace: '공주',
         sightCost: 8000,
       },
       {
         sights: ['공주 무령왕릉·왕릉원', '부여 궁남지'],
         sightPlace: '공주·부여',
-        lunch: '부여 eel/민물매운탕',
+        breakfast: '공주 알밤죽',
+        breakfastPlace: '공주',
+        lunch: '부여 민물매운탕',
         lunchPlace: '부여',
         sightCost: 12000,
       },
@@ -440,9 +462,11 @@ export const KR_SAMPLE_CATALOG = [
         nightly: 70000,
         sights: ['양평 두물머리', '아침고요수목원', '가평 쁘띠프랑스'],
         sightPlace: '양평·가평',
-        lunch: '연핫도그·두물머리',
+        breakfast: '양평 해장국',
+        breakfastPlace: '양평',
+        lunch: '양평 두부전골',
         lunchPlace: '양평',
-        dinner: '가평 막국수',
+        dinner: '가평 잣막국수',
         dinnerPlace: '가평',
         sightCost: 22000,
       },
@@ -455,16 +479,20 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 45000,
         sights: ['파주 임진각', '헤이리 예술마을', '한국민속촌(야간)'],
         sightPlace: '파주·용인',
-        lunch: '파주 통일빵',
+        breakfast: '파주 장단콩 순두부',
+        breakfastPlace: '파주',
+        lunch: '파주 장단콩 비지찌개',
         lunchPlace: '파주',
-        dinner: '민속촌 야간',
+        dinner: '용인 백암순대',
         dinnerPlace: '용인',
         sightCost: 28000,
       },
       {
         sights: ['수원 화성 성곽길', '행궁동·행리단길'],
         sightPlace: '수원',
-        lunch: '행궁동 카페·브런치',
+        breakfast: '수원 설렁탕',
+        breakfastPlace: '수원',
+        lunch: '수원 왕갈비',
         lunchPlace: '수원',
         sightCost: 0,
       },
@@ -488,9 +516,11 @@ export const KR_SAMPLE_CATALOG = [
         nightly: 80000,
         sights: ['경주 불국사·석굴암', '대릉원·황리단길', '동궁과 월지(안압지)'],
         sightPlace: '경주',
-        lunch: '경주 한정식',
+        breakfast: '경주 콩나물국밥',
+        breakfastPlace: '경주',
+        lunch: '경주 쌈밥정식',
         lunchPlace: '경주',
-        dinner: '황리단길',
+        dinner: '경주 교동법주와 한정식',
         dinnerPlace: '경주',
         sightCost: 24000,
       },
@@ -503,18 +533,20 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 52000,
         sights: ['호미곶 일출', '스페이스워크', '해운대·더베이101'],
         sightPlace: '포항·부산',
+        breakfast: '포항 물회',
+        breakfastPlace: '포항',
         lunch: '포항 과메기',
         lunchPlace: '포항',
-        dinner: '해운대 야경',
+        dinner: '부산 밀면·돼지국밥',
         dinnerPlace: '부산',
         sightCost: 8000,
       },
       {
         sights: ['청사포 스카이캡슐', '광안리 해변'],
         sightPlace: '부산',
-        breakfast: '광안리 브런치',
-        breakfastPlace: '광안리',
-        lunch: '돼지국밥',
+        breakfast: '부산 돼지국밥',
+        breakfastPlace: '부산',
+        lunch: '부산 밀면',
         lunchPlace: '부산',
         sightCost: 15000,
       },
@@ -541,9 +573,11 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 28000,
         sights: ['전주 한옥마을', '담양 죽녹원·메타세쿼이아길'],
         sightPlace: '전주·담양',
-        lunch: '전주 비빔밥·가맥',
+        breakfast: '전주 콩나물국밥',
+        breakfastPlace: '전주',
+        lunch: '전주 비빔밥',
         lunchPlace: '전주',
-        dinner: '담양 떡갈비',
+        dinner: '담양 떡갈비·대나무통밥',
         dinnerPlace: '담양',
         sightCost: 10000,
       },
@@ -556,16 +590,20 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 48000,
         sights: ['순천만국가정원', '순천만습지(낙조)'],
         sightPlace: '순천',
-        lunch: '순천 떡갈비',
+        breakfast: '순천 꼬막정식',
+        breakfastPlace: '순천',
+        lunch: '순천 꼬막비빔밥',
         lunchPlace: '순천',
-        dinner: '여수 밤바다·낭만포차',
+        dinner: '여수 게장백반',
         dinnerPlace: '여수',
         sightCost: 18000,
       },
       {
         sights: ['여수 오동도', '여수 해상케이블카'],
         sightPlace: '여수',
-        lunch: '갓김치·회',
+        breakfast: '여수 돌산갓김치 백반',
+        breakfastPlace: '여수',
+        lunch: '여수 갓김치·서대회',
         lunchPlace: '여수',
         sightCost: 22000,
       },
@@ -593,9 +631,11 @@ export const KR_SAMPLE_CATALOG = [
         nightly: 92000,
         sights: ['협재·금능해수욕장', '산방산·용머리해안'],
         sightPlace: '서귀포',
-        lunch: '고기국수',
+        breakfast: '제주 고기국수',
+        breakfastPlace: '협재',
+        lunch: '제주 고기국수',
         lunchPlace: '협재',
-        dinner: '흑돼지',
+        dinner: '제주 흑돼지 구이',
         dinnerPlace: '서귀포',
         sightCost: 8000,
       },
@@ -608,16 +648,20 @@ export const KR_SAMPLE_CATALOG = [
         transportCost: 35000,
         sights: ['천지연폭포', '비자림', '섭지코지'],
         sightPlace: '서귀포·성산',
-        lunch: '갈치조림',
+        breakfast: '제주 몸국',
+        breakfastPlace: '서귀포',
+        lunch: '서귀포 갈치조림',
         lunchPlace: '서귀포',
-        dinner: '성산 해물',
+        dinner: '성산 옥돔구이',
         dinnerPlace: '성산',
         sightCost: 14000,
       },
       {
         sights: ['성산일출봉', '우도', '동문시장'],
         sightPlace: '성산·제주시',
-        lunch: '동문시장 간식',
+        breakfast: '제주 고기국수',
+        breakfastPlace: '성산',
+        lunch: '제주시 동문시장 고기국수·오메기떡',
         lunchPlace: '제주시',
         sightCost: 20000,
       },

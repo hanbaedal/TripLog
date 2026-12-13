@@ -16,6 +16,14 @@ import { SUBWAY_LINES } from '../data/krSubwayTravelCatalog.js'
 import { CITY_REGION_ZH } from '../data/spotLocale.js'
 import { loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { formatSpotLabel, mapSearchLinks } from '../lib/mapLinks'
+import { PHOTO_CREDITS as photoCredits } from '../data/photoCredits.js'
+
+function photoCredit(id?: string) {
+  const row = id ? photoCredits[id as keyof typeof photoCredits] : null
+  if (!row || typeof row !== 'object') return ''
+  const credit = row as { artist?: string; license?: string }
+  return [credit.artist, credit.license].filter(Boolean).join(' · ')
+}
 import type { GalleryPhoto, TravelInfo, TravelSpot } from '../types'
 import type { SiteNav } from '../lib/siteNav'
 
@@ -124,6 +132,7 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
           {nav.market === 'cn' && spot.addressZh ? <p className="travel-address">{spot.addressZh}</p> : null}
           <p>{spot.body}</p>
           {spot.tip ? <p className="muted">{spot.tip}</p> : null}
+          {photoCredit(spot.photoId || spot.id) ? <p className="muted">{photoCredit(spot.photoId || spot.id)}</p> : null}
           <div className="travel-map-links">
             {nav.market === 'kr' ? (
               <>

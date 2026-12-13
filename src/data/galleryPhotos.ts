@@ -4,6 +4,13 @@ import { KR_GALLERY_PHOTOS, KR_RETIRED_GALLERY_IDS } from './krGalleryCatalog.js
 import { KR_SPOT_GALLERY_PHOTOS } from './krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from './krSubwayGalleryCatalog.js'
 import { CN_FAMOUS_GALLERY_PHOTOS } from './cnFamousCatalog.js'
+import { CN_CITY_SPOT_GALLERY_PHOTOS } from './cnCitySpotGallery.js'
+import { SAMPLE_MEAL_PHOTOS } from './sampleMealPhotos.js'
+import { KR_EXTRA_SPOTS } from './krExtraSpotCatalog.js'
+import { CN_EXTRA_SPOTS } from './cnExtraSpotCatalog.js'
+import { krAttractionCity } from './krAttractionCities.js'
+import { spotPhotoAllowed } from './blockedSpotPhotos.js'
+import { PHOTO_CREDITS as photoCredits } from './photoCredits.js'
 import { guessSightType, normalizeGalleryCategory, normalizeSightType } from './galleryTaxonomy.js'
 
 export type { GalleryPhoto }
@@ -17,6 +24,32 @@ const CATALOG_PHOTOS: GalleryPhoto[] = [
   ...(KR_SPOT_GALLERY_PHOTOS as GalleryPhoto[]),
   ...(KR_SUBWAY_GALLERY_PHOTOS as GalleryPhoto[]),
   ...(CN_FAMOUS_GALLERY_PHOTOS as GalleryPhoto[]),
+  ...(CN_CITY_SPOT_GALLERY_PHOTOS as GalleryPhoto[]),
+  ...(SAMPLE_MEAL_PHOTOS as GalleryPhoto[]),
+  ...KR_EXTRA_SPOTS.map((spot) => {
+    const city = krAttractionCity(spot.city)
+    return {
+      id: spot.id,
+      title: spot.name,
+      src: photoCredits[spot.id as keyof typeof photoCredits] ? `/samples/spots/${spot.id}.jpg` : '',
+      catalog: true,
+      city: city?.slug || 'kr-seoul',
+      cities: city ? [city.slug] : [],
+      category: 'sight' as const,
+      sightType: 'town' as const,
+      market: 'kr' as const,
+    }
+  }),
+  ...CN_EXTRA_SPOTS.map((spot) => ({
+    id: spot.id,
+    title: spot.name,
+    src: photoCredits[spot.id as keyof typeof photoCredits] ? `/samples/spots/${spot.id}.jpg` : '',
+    catalog: true,
+    city: String(spot.cityId || '').replace(/^info-/, ''),
+    category: 'sight' as const,
+    sightType: 'town' as const,
+    market: 'cn' as const,
+  })),
 ]
 
 const CATALOG_BY_ID = new Map<string, GalleryPhoto>(CATALOG_PHOTOS.map((row) => [row.id, row]))
@@ -27,6 +60,7 @@ export function hasDisplayableGallerySrc(photo: Pick<GalleryPhoto, 'src'>): bool
 }
 
 function resolveGallerySrc(photo: GalleryPhoto, seed?: GalleryPhoto): string {
+  if (!spotPhotoAllowed(photo.id) || (seed && !spotPhotoAllowed(seed.id))) return ''
   const fromServer = (photo.src || '').trim()
   const fromSeed = (seed?.src || '').trim()
   const catalog = Boolean(photo.catalog ?? seed?.catalog)
