@@ -177,6 +177,20 @@ export const GalleryCatalogRemoval =
   mongoose.models.GalleryCatalogRemoval ||
   mongoose.model('GalleryCatalogRemoval', galleryCatalogRemovalSchema)
 
+/** 카탈로그 여행 정보·관광지 삭제 기록 — seedTravelInfo가 다시 넣지 않도록 */
+const travelCatalogRemovalSchema = new mongoose.Schema(
+  {
+    kind: { type: String, required: true, enum: ['info', 'spot'] },
+    catalogId: { type: String, required: true },
+    at: { type: Date, default: Date.now },
+  },
+  { versionKey: false },
+)
+travelCatalogRemovalSchema.index({ kind: 1, catalogId: 1 }, { unique: true })
+export const TravelCatalogRemoval =
+  mongoose.models.TravelCatalogRemoval ||
+  mongoose.model('TravelCatalogRemoval', travelCatalogRemovalSchema)
+
 export const BoardPost = mongoose.models.BoardPost || mongoose.model('BoardPost', boardSchema)
 export const Inquiry = mongoose.models.Inquiry || mongoose.model('Inquiry', inquirySchema)
 export const TravelInfo = mongoose.models.TravelInfo || mongoose.model('TravelInfo', travelInfoSchema)

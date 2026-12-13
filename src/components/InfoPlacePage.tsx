@@ -283,9 +283,13 @@ export function InfoPlacePage({ cityId, ...nav }: Props) {
 
   async function remove(id: string) {
     if (!window.confirm('이 관광지를 삭제할까요?')) return
-    await removeTravelSpot(id)
-    setSpots((cur) => cur.filter((row) => row.id !== id))
-    if (editing?.id === id) reset()
+    try {
+      await removeTravelSpot(id)
+      setSpots((cur) => cur.filter((row) => row.id !== id))
+      if (editing?.id === id) reset()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '삭제하지 못했습니다.')
+    }
   }
 
   if (!city) {

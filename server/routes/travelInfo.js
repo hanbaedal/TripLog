@@ -1,13 +1,17 @@
 import { Router } from 'express'
 import crypto from 'node:crypto'
-import { GalleryPhoto, TravelInfo, TravelSpot } from '../models.js'
+import { GalleryPhoto, TravelCatalogRemoval, TravelInfo, TravelSpot } from '../models.js'
 import { requireUser, isSupervisorUser } from '../auth.js'
+import { FOOD_PHOTOS, GALLERY_PHOTOS, cityGalleryId } from '../../src/data/galleryCatalog.js'
+import { KR_GALLERY_PHOTOS } from '../../src/data/krGalleryCatalog.js'
+import { KR_SPOT_GALLERY_PHOTOS } from '../../src/data/krSpotGalleryCatalog.js'
+import { KR_SUBWAY_GALLERY_PHOTOS } from '../../src/data/krSubwayGalleryCatalog.js'
 import { TRAVEL_INFO_CATALOG } from '../../src/data/travelInfoCatalog.js'
 import { TRAVEL_SPOT_CATALOG } from '../../src/data/travelSpotCatalog.js'
 import { KR_TRAVEL_INFO_CATALOG } from '../../src/data/krTravelInfoCatalog.js'
 import { KR_TRAVEL_SPOT_CATALOG } from '../../src/data/krTravelSpotCatalog.js'
 import { KR_SUBWAY_TRAVEL_INFO, KR_SUBWAY_SPOT_CATALOG } from '../../src/data/krSubwayTravelCatalog.js'
-import { cityGalleryId } from '../../src/data/galleryCatalog.js'
+import { spotBelongsToPlace } from '../../src/data/krAttractionCities.js'
 import { enrichSpotFields } from '../lib/spotEnrich.js'
 
 export const travelInfoRouter = Router()
@@ -76,12 +80,35 @@ function canManage(user, doc) {
   return Boolean(doc.ownerId && String(doc.ownerId) === String(user._id))
 }
 
+const CATALOG_PHOTOS = [
+  ...GALLERY_PHOTOS,
+  ...FOOD_PHOTOS,
+  ...KR_GALLERY_PHOTOS,
+  ...KR_SPOT_GALLERY_PHOTOS,
+  ...KR_SUBWAY_GALLERY_PHOTOS,
+]
+
+async function removedCatalogIds(kind) {
+  const rows = await TravelCatalogRemoval.find({ kind }, { catalogId: 1 }).lean()
+  return rows.map((row) => row.catalogId)
+}
+
+async function rememberCatalogRemoval(kind, catalogId) {
+  await TravelCatalogRemoval.updateOne(
+    { kind, catalogId },
+    { $set: { kind, catalogId, at: new Date() } },
+    { upsert: true },
+  )
+}
+
 async function resolvePhotoRef(photoId, fallbackPhotoId) {
   const id = String(photoId || fallbackPhotoId || '').trim()
   if (!id) return null
   const photo = await GalleryPhoto.findOne({ photoId: id })
-  if (!photo) return null
-  return { photoId: id, src: photo.src }
+  if (photo?.src) return { photoId: id, src: photo.src }
+  const catalog = CATALOG_PHOTOS.find((row) => row.id === id)
+  if (!catalog?.src) return null
+  return { photoId: id, src: catalog.src }
 }
 
 async function upsertInfoRow(row) {
@@ -144,27 +171,29 @@ async function upsertSpotRow(row) {
 }
 
 export async function seedTravelInfo() {
+  const removedInfo = new Set(await removedCatalogIds('info'))
+  const removedSpot = new Set(await removedCatalogIds('spot'))
   for (const row of TRAVEL_INFO_CATALOG) {
-    await upsertInfoRow(row)
+    if (!removedInfo.has(row.id)) await upsertInfoRow(row)
   }
   for (const row of KR_TRAVEL_INFO_CATALOG) {
-    await upsertInfoRow(row)
+    if (!removedInfo.has(row.id)) await upsertInfoRow(row)
   }
-  await upsertInfoRow(KR_SUBWAY_TRAVEL_INFO)
+  if (!removedInfo.has(KR_SUBWAY_TRAVEL_INFO.id)) await upsertInfoRow(KR_SUBWAY_TRAVEL_INFO)
   for (const row of TRAVEL_SPOT_CATALOG) {
-    await upsertSpotRow(row)
+    if (!removedSpot.has(row.id)) await upsertSpotRow(row)
   }
   for (const row of KR_TRAVEL_SPOT_CATALOG) {
-    await upsertSpotRow(row)
+    if (!removedSpot.has(row.id)) await upsertSpotRow(row)
   }
   for (const row of KR_SUBWAY_SPOT_CATALOG) {
-    await upsertSpotRow(row)
+    if (!removedSpot.has(row.id)) await upsertSpotRow(row)
   }
 }
 
 travelInfoRouter.get('/', async (_req, res) => {
   const rows = await TravelInfo.find().sort({ sort: 1, at: -1 })
-  res.json({ items: rows.map(toInfo) })
+  res.json({ items: rows.map(toInfo), removedIds: await removedCatalogIds('info') })
 })
 
 travelInfoRouter.post('/spots/enrich', requireUser, async (req, res) => {
@@ -230,7 +259,11 @@ travelInfoRouter.get('/:cityId/spots', async (req, res) => {
   const city = await TravelInfo.findOne({ infoId: req.params.cityId }).select('infoId market')
   const market = marketOf(city || { infoId: req.params.cityId })
   const rows = await TravelSpot.find({ cityId: req.params.cityId }).sort({ sort: 1, at: -1 })
-  res.json({ spots: rows.map((row) => toSpot(row, market)) })
+  const removedIds = (await removedCatalogIds('spot')).filter((id) => {
+    const seed = [...TRAVEL_SPOT_CATALOG, ...KR_TRAVEL_SPOT_CATALOG, ...KR_SUBWAY_SPOT_CATALOG].find((row) => row.id === id)
+    return !seed || seed.cityId === req.params.cityId || spotBelongsToPlace(seed, req.params.cityId)
+  })
+  res.json({ spots: rows.map((row) => toSpot(row, market)), removedIds })
 })
 
 travelInfoRouter.post('/:cityId/spots', requireUser, async (req, res) => {
@@ -299,6 +332,7 @@ travelInfoRouter.delete('/spots/:id', requireUser, async (req, res) => {
     res.status(404).json({ error: '관광지를 찾지 못했거나 권한이 없습니다.' })
     return
   }
+  if (doc.catalog) await rememberCatalogRemoval('spot', doc.spotId)
   await doc.deleteOne()
   res.json({ ok: true })
 })
@@ -359,6 +393,11 @@ travelInfoRouter.delete('/:id', requireUser, async (req, res) => {
   if (!doc || !canManage(req.user, doc)) {
     res.status(404).json({ error: '글을 찾지 못했거나 권한이 없습니다.' })
     return
+  }
+  if (doc.catalog) {
+    await rememberCatalogRemoval('info', doc.infoId)
+    const spots = await TravelSpot.find({ cityId: doc.infoId, catalog: true }, { spotId: 1 }).lean()
+    for (const spot of spots) await rememberCatalogRemoval('spot', spot.spotId)
   }
   await TravelSpot.deleteMany({ cityId: doc.infoId })
   await doc.deleteOne()

@@ -366,6 +366,13 @@ p {
   transform: translateY(-1px);
 }
 
+.btn:disabled,
+.btn:disabled:hover {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .btn.ghost {
   background: transparent;
   color: var(--ink);

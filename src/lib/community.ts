@@ -37,9 +37,13 @@ function filterTravelInfo(rows: TravelInfo[], market: Market): TravelInfo[] {
   return rows.filter((row) => travelInfoMarket(row) === market)
 }
 
-function mergeTravelInfo(remote: TravelInfo[]): TravelInfo[] {
+function mergeTravelInfo(remote: TravelInfo[], removedIds: string[] = []): TravelInfo[] {
+  const removed = new Set(removedIds)
   const byId = new Map<string, TravelInfo>()
-  for (const row of catalogTravel()) byId.set(row.id, row)
+  for (const row of catalogTravel()) {
+    if (removed.has(row.id)) continue
+    byId.set(row.id, row)
+  }
   for (const row of remote) {
     const seed = byId.get(row.id)
     byId.set(row.id, seed ? { ...seed, ...row } : row)
@@ -47,9 +51,13 @@ function mergeTravelInfo(remote: TravelInfo[]): TravelInfo[] {
   return [...byId.values()].sort((a, b) => (a.sort ?? 99) - (b.sort ?? 99))
 }
 
-function mergeTravelSpots(cityId: string, remote: TravelSpot[]): TravelSpot[] {
+function mergeTravelSpots(cityId: string, remote: TravelSpot[], removedIds: string[] = []): TravelSpot[] {
+  const removed = new Set(removedIds)
   const byId = new Map<string, TravelSpot>()
-  for (const row of catalogSpots(cityId)) byId.set(row.id, row)
+  for (const row of catalogSpots(cityId)) {
+    if (removed.has(row.id)) continue
+    byId.set(row.id, row)
+  }
   for (const row of remote) {
     const seed = byId.get(row.id)
     byId.set(row.id, seed ? { ...seed, ...row } : row)
@@ -185,8 +193,8 @@ export async function replyInquiry(id: string, reply: string): Promise<Inquiry> 
 }
 
 export async function listTravelInfo(market?: Market): Promise<TravelInfo[]> {
-  const data = await api<{ items: TravelInfo[] }>('/travel-info')
-  const rows = mergeTravelInfo(data.items || [])
+  const data = await api<{ items: TravelInfo[]; removedIds?: string[] }>('/travel-info')
+  const rows = mergeTravelInfo(data.items || [], data.removedIds || [])
   return market ? filterTravelInfo(rows, market) : rows
 }
 
@@ -210,8 +218,8 @@ export function canEditTravelInfo(item: TravelInfo, user?: User | null): boolean
 }
 
 export async function listTravelSpots(cityId: string): Promise<TravelSpot[]> {
-  const data = await api<{ spots: TravelSpot[] }>(`/travel-info/${encodeURIComponent(cityId)}/spots`)
-  return mergeTravelSpots(cityId, data.spots || [])
+  const data = await api<{ spots: TravelSpot[]; removedIds?: string[] }>(`/travel-info/${encodeURIComponent(cityId)}/spots`)
+  return mergeTravelSpots(cityId, data.spots || [], data.removedIds || [])
 }
 
 export async function saveTravelSpot(

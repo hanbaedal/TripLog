@@ -129,9 +129,13 @@ export function InfoPage(nav: SiteNav) {
 
   async function remove(id: string) {
     if (!window.confirm('이 글을 삭제할까요?')) return
-    await removeTravelInfo(id)
-    setItems((cur) => cur.filter((row) => row.id !== id))
-    if (editing?.id === id) reset()
+    try {
+      await removeTravelInfo(id)
+      setItems((cur) => cur.filter((row) => row.id !== id))
+      if (editing?.id === id) reset()
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '삭제하지 못했습니다.')
+    }
   }
 
   function renderCard(item: TravelInfo) {

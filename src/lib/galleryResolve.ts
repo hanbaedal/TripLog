@@ -1,6 +1,6 @@
 import type { GalleryCategory, GalleryPhoto, SightType, User } from '../types'
 import { GALLERY_PHOTOS } from '../data/galleryCatalog.js'
-import { hasDisplayableGallerySrc, mergeGallery } from '../data/galleryPhotos'
+import { galleryPhotoById, hasDisplayableGallerySrc, mergeGallery } from '../data/galleryPhotos'
 import { compressImage } from './imageFile'
 import { apiUrl } from './remote'
 import type { GalleryFilter } from './galleryFilter'
@@ -42,7 +42,7 @@ export function resolvePhotoSrc(
   if (id) {
     const found = photos.find((row) => row.id === id)
     if (found?.src) return galleryMediaSrc(found.src)
-    const catalog = (GALLERY_PHOTOS as GalleryPhoto[]).find((row) => row.id === id)
+    const catalog = galleryPhotoById(id) || (GALLERY_PHOTOS as GalleryPhoto[]).find((row) => row.id === id)
     if (catalog?.src) return galleryMediaSrc(catalog.src)
     return apiUrl(`/api/gallery/${encodeURIComponent(id)}/media`)
   }
