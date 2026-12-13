@@ -14,6 +14,7 @@ import {
 } from '../data/galleryTaxonomy.js'
 import type { GalleryCategory, GalleryPhoto, SightType } from '../types'
 import type { Market } from './market'
+import { galleryPhotoMatchesCity } from './galleryCityMatch'
 
 export {
   GALLERY_CATEGORIES,
@@ -66,7 +67,7 @@ export function filterGalleryPhotos(
   }
 
   if (filter.city) {
-    const byCity = photos.filter((row) => row.city === filter.city)
+    const byCity = photos.filter((row) => galleryPhotoMatchesCity(row, filter.city || ''))
     if (byCity.length) return { items: byCity, relaxed: true }
   }
 
@@ -75,7 +76,7 @@ export function filterGalleryPhotos(
 
 function matchPhoto(row: GalleryPhoto, filter: GalleryFilter, strictSight: boolean): boolean {
   if (filter.category && row.category !== filter.category) return false
-  if (filter.city && row.city !== filter.city) return false
+  if (filter.city && !galleryPhotoMatchesCity(row, filter.city)) return false
   if (filter.sightType && row.category === 'sight') {
     if (strictSight && row.sightType && row.sightType !== filter.sightType) return false
   }

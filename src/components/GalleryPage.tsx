@@ -7,6 +7,8 @@ import { GallerySlidePanel } from './GallerySlidePanel'
 import { listGallery, canEditGallery, removeGalleryPhoto } from '../lib/community'
 import { isSupervisor } from '../lib/auth'
 import { galleryCityLabel } from '../lib/galleryFilter'
+import { galleryPhotoMatchesCity } from '../lib/galleryCityMatch'
+import { KR_PROVINCE_INFO } from '../data/krAttractionCities.js'
 import { galleryPhotoMarket } from '../lib/market'
 import { loadTaxonomy, type TaxonomyRow } from '../lib/taxonomy'
 import type { GalleryCategory, GalleryPhoto } from '../types'
@@ -69,9 +71,17 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
     const slugs = new Set(base.map((photo) => photo.city || 'dalian'))
     const options: { slug: string; label: string }[] = []
     for (const city of cities) {
-      if (!slugs.has(city.slug)) continue
+      const matched = base.some((photo) => galleryPhotoMatchesCity(photo, city.slug))
+      if (!matched && !slugs.has(city.slug)) continue
       options.push({ slug: city.slug, label: city.label })
       slugs.delete(city.slug)
+    }
+    if (nav.market === 'kr') {
+      for (const province of KR_PROVINCE_INFO) {
+        if (options.some((row) => row.slug === province.slug)) continue
+        if (!base.some((photo) => galleryPhotoMatchesCity(photo, province.slug))) continue
+        options.push({ slug: province.slug, label: province.label })
+      }
     }
     for (const slug of slugs) {
       options.push({ slug, label: galleryCityLabel(slug) || slug })
@@ -90,7 +100,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
       .filter((photo) => {
         if (galleryPhotoMarket(photo) !== nav.market) return false
         if (categoryFilter && photo.category !== categoryFilter) return false
-        if (cityFilter && (photo.city || 'dalian') !== cityFilter) return false
+        if (cityFilter && !galleryPhotoMatchesCity(photo, cityFilter)) return false
         return true
       })
       .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'))
@@ -99,10 +109,12 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
   const cityGroups = useMemo((): CityGroup[] => {
     const buckets = new Map<string, GalleryPhoto[]>()
     for (const photo of filtered) {
-      const slug = photo.city || 'dalian'
-      const list = buckets.get(slug) || []
-      list.push(photo)
-      buckets.set(slug, list)
+      const slugs = photo.cities?.length ? photo.cities : [photo.city || 'dalian']
+      for (const slug of slugs) {
+        const list = buckets.get(slug) || []
+        list.push(photo)
+        buckets.set(slug, list)
+      }
     }
 
     const groups: CityGroup[] = []
@@ -127,7 +139,7 @@ export function GalleryPage({ focusId, returnToHome = false, ...nav }: Props) {
 
   const slideItems = useMemo(() => {
     if (!slideCity) return filtered
-    return filtered.filter((photo) => (photo.city || 'dalian') === slideCity)
+    return filtered.filter((photo) => galleryPhotoMatchesCity(photo, slideCity))
   }, [filtered, slideCity])
 
   function openSlide(id: string, city?: string) {

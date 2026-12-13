@@ -154,6 +154,8 @@ export type GalleryPhoto = {
   title: string
   src: string
   city?: string
+  /** 관광지가 걸친 도시. 갤러리 도시 필터는 이 목록도 본다. */
+  cities?: string[]
   category?: GalleryCategory
   sightType?: SightType
   market?: Market

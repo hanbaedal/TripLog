@@ -1,6 +1,6 @@
 import type { GalleryCategory, GalleryPhoto, SightType } from '../types'
 import { FOOD_PHOTOS, GALLERY_PHOTOS, cityGalleryId } from './galleryCatalog.js'
-import { KR_GALLERY_PHOTOS } from './krGalleryCatalog.js'
+import { KR_GALLERY_PHOTOS, KR_RETIRED_GALLERY_IDS } from './krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from './krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from './krSubwayGalleryCatalog.js'
 import { guessSightType, normalizeGalleryCategory, normalizeSightType } from './galleryTaxonomy.js'
@@ -18,6 +18,7 @@ const CATALOG_PHOTOS: GalleryPhoto[] = [
 ]
 
 const CATALOG_BY_ID = new Map<string, GalleryPhoto>(CATALOG_PHOTOS.map((row) => [row.id, row]))
+const RETIRED_GALLERY_IDS = new Set(KR_RETIRED_GALLERY_IDS)
 
 export function hasDisplayableGallerySrc(photo: Pick<GalleryPhoto, 'src'>): boolean {
   return Boolean((photo.src || '').trim())
@@ -37,7 +38,8 @@ function resolveGallerySrc(photo: GalleryPhoto, seed?: GalleryPhoto): string {
 function enrichGalleryPhoto(photo: GalleryPhoto): GalleryPhoto {
   const seed = CATALOG_BY_ID.get(photo.id)
   const category = normalizeGalleryCategory(photo.category || seed?.category || 'sight') as GalleryCategory
-  const city = photo.city || seed?.city || 'dalian'
+  const city = (seed?.catalog ? seed.city : '') || photo.city || seed?.city || 'dalian'
+  const cities = seed?.cities?.length ? seed.cities : photo.cities
   const guessedSight =
     photo.sightType ||
     seed?.sightType ||
@@ -54,6 +56,7 @@ function enrichGalleryPhoto(photo: GalleryPhoto): GalleryPhoto {
     ...seed,
     ...photo,
     city,
+    cities,
     category,
     sightType: sightType || undefined,
     src,
@@ -73,10 +76,11 @@ export function mergeGallery(userPhotos: GalleryPhoto[]): GalleryPhoto[] {
   // 서버에 목록이 있으면 서버가 기준(삭제된 카탈로그를 시드가 다시 붙이지 않음)
   if (userPhotos.length) {
     for (const row of userPhotos) {
+      if (RETIRED_GALLERY_IDS.has(row.id)) continue
       const enriched = enrichGalleryPhoto(row)
       if (!hasDisplayableGallerySrc(enriched) && !enriched.mediaMissing) continue
       const seed = CATALOG_BY_ID.get(enriched.id)
-      byId.set(enriched.id, seed ? { ...seed, ...enriched, src: enriched.src } : enriched)
+      byId.set(enriched.id, seed ? { ...seed, ...enriched, src: enriched.src, city: enriched.city, cities: enriched.cities, title: seed.title || enriched.title } : enriched)
     }
     return [...byId.values()]
   }

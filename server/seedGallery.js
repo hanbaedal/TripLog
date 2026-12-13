@@ -1,6 +1,6 @@
 import { GalleryCatalogRemoval, GalleryPhoto } from './models.js'
 import { FOOD_PHOTOS, GALLERY_PHOTOS } from '../src/data/galleryCatalog.js'
-import { KR_GALLERY_PHOTOS } from '../src/data/krGalleryCatalog.js'
+import { KR_GALLERY_PHOTOS, KR_RETIRED_GALLERY_IDS } from '../src/data/krGalleryCatalog.js'
 import { KR_SPOT_GALLERY_PHOTOS } from '../src/data/krSpotGalleryCatalog.js'
 import { KR_SUBWAY_GALLERY_PHOTOS } from '../src/data/krSubwayGalleryCatalog.js'
 import { normalizeCity, normalizeGalleryCategory, normalizeSightType } from '../src/data/galleryTaxonomy.js'
@@ -55,4 +55,6 @@ export async function seedGallery() {
     if (removed.has(row.id)) continue
     await upsertCatalogPhoto(row)
   }
+
+  await GalleryPhoto.deleteMany({ photoId: { $in: KR_RETIRED_GALLERY_IDS }, catalog: true })
 }

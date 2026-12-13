@@ -101,9 +101,9 @@ const CITY_LEGACY = {
   경상: 'kr-gyeongsang',
   전라: 'kr-jeolla',
   제주: 'kr-jeju',
-  부산: 'kr-gyeongsang',
-  경주: 'kr-gyeongsang',
-  전주: 'kr-jeolla',
+  부산: 'kr-busan',
+  경주: 'kr-gyeongju',
+  전주: 'kr-jeonju',
 }
 
 export function citySlugFromPlace(place) {

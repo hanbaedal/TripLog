@@ -9,7 +9,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-2",
@@ -19,7 +22,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-3",
@@ -29,7 +35,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-4",
@@ -39,7 +48,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-5",
@@ -49,7 +61,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-6",
@@ -59,7 +74,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-7",
@@ -69,7 +87,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-8",
@@ -79,7 +100,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-9",
@@ -89,7 +113,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-10",
@@ -99,7 +126,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-11",
@@ -109,7 +139,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-12",
@@ -119,7 +152,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-13",
@@ -129,7 +165,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-14",
@@ -139,7 +178,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-15",
@@ -149,7 +191,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-16",
@@ -159,7 +204,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-17",
@@ -169,7 +217,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-18",
@@ -179,7 +230,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-seoul-19",
@@ -189,7 +243,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seoul",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seoul"
+    ]
   },
   {
     "id": "spot-kr-gangwon-1",
@@ -199,7 +256,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-wonju",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-wonju"
+    ]
   },
   {
     "id": "spot-kr-gangwon-2",
@@ -209,7 +269,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-donghae",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-donghae"
+    ]
   },
   {
     "id": "spot-kr-gangwon-3",
@@ -219,7 +282,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-pyeongchang",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-pyeongchang"
+    ]
   },
   {
     "id": "spot-kr-gangwon-4",
@@ -229,7 +295,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-chuncheon",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-chuncheon"
+    ]
   },
   {
     "id": "spot-kr-gangwon-5",
@@ -239,7 +308,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-cheorwon",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-cheorwon"
+    ]
   },
   {
     "id": "spot-kr-gangwon-6",
@@ -249,7 +321,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-wonju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-wonju"
+    ]
   },
   {
     "id": "spot-kr-gangwon-7",
@@ -259,7 +334,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-inje",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-inje"
+    ]
   },
   {
     "id": "spot-kr-gangwon-8",
@@ -269,7 +347,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gangneung",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gangneung"
+    ]
   },
   {
     "id": "spot-kr-gangwon-9",
@@ -279,7 +360,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-donghae",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-donghae"
+    ]
   },
   {
     "id": "spot-kr-gangwon-10",
@@ -289,7 +373,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-donghae",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-donghae"
+    ]
   },
   {
     "id": "spot-kr-gangwon-11",
@@ -299,7 +386,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-donghae",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-donghae"
+    ]
   },
   {
     "id": "spot-kr-gangwon-12",
@@ -309,7 +399,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sokcho",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sokcho"
+    ]
   },
   {
     "id": "spot-kr-gangwon-13",
@@ -319,7 +412,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-pyeongchang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-pyeongchang"
+    ]
   },
   {
     "id": "spot-kr-gangwon-14",
@@ -329,7 +425,11 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sokcho",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sokcho",
+      "kr-yangyang"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-1",
@@ -339,7 +439,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-daejeon",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-daejeon"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-2",
@@ -349,7 +452,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sejong",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sejong"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-3",
@@ -359,7 +465,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-cheongju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-cheongju"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-4",
@@ -369,7 +478,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-boeun",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-boeun"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-5",
@@ -379,7 +491,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jecheon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jecheon"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-6",
@@ -389,7 +504,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-danyang",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-danyang"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-7",
@@ -399,7 +517,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-danyang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-danyang"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-8",
@@ -409,7 +530,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-danyang",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-danyang"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-9",
@@ -419,7 +543,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-boeun",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-boeun"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-10",
@@ -429,7 +556,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gongju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gongju"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-11",
@@ -439,7 +569,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-taean",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-taean"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-12",
@@ -449,7 +582,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-cheonan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-cheonan"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-13",
@@ -459,7 +595,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-buyeo",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-buyeo"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-14",
@@ -469,7 +608,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-boryeong",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-boryeong"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-15",
@@ -479,7 +621,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yesan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yesan"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-16",
@@ -489,7 +634,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yesan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yesan"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-17",
@@ -499,7 +647,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seosan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seosan"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-18",
@@ -509,7 +660,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-asan",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-asan"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-19",
@@ -519,7 +673,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-buyeo",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-buyeo"
+    ]
   },
   {
     "id": "spot-kr-chungcheong-20",
@@ -529,7 +686,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gongju",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gongju"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-1",
@@ -539,7 +699,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yongin",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yongin"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-2",
@@ -549,7 +712,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yongin",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yongin"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-3",
@@ -559,7 +725,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gapyeong",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gapyeong"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-4",
@@ -569,7 +738,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yangpyeong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yangpyeong"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-5",
@@ -579,7 +751,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-paju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-paju"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-6",
@@ -589,7 +764,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwacheon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwacheon"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-7",
@@ -599,7 +777,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-paju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-paju"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-8",
@@ -609,7 +790,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yongin",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yongin"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-9",
@@ -619,7 +803,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwangmyeong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwangmyeong"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-10",
@@ -629,7 +816,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-hwaseong",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-hwaseong"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-11",
@@ -639,7 +829,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-hwaseong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-hwaseong"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-12",
@@ -649,7 +842,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwacheon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwacheon"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-13",
@@ -659,7 +855,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwacheon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwacheon"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-14",
@@ -669,7 +868,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-paju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-paju"
+    ]
   },
   {
     "id": "spot-kr-gyeonggi-15",
@@ -679,7 +881,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-suwon",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-suwon"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-1",
@@ -689,7 +894,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-2",
@@ -699,7 +907,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-3",
@@ -709,7 +920,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-4",
@@ -719,7 +933,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-5",
@@ -729,7 +946,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-6",
@@ -739,7 +959,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-7",
@@ -749,7 +972,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-8",
@@ -759,7 +985,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-9",
@@ -769,7 +998,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-10",
@@ -779,7 +1011,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-11",
@@ -789,7 +1024,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-12",
@@ -799,7 +1037,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-busan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-busan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-13",
@@ -809,7 +1050,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-daegu",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-daegu"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-14",
@@ -819,7 +1063,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-daegu",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-daegu"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-15",
@@ -829,7 +1076,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-daegu",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-daegu"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-16",
@@ -839,7 +1089,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-daegu",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-daegu"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-17",
@@ -849,7 +1102,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-ulsan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-ulsan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-18",
@@ -859,7 +1115,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-ulsan",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-ulsan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-19",
@@ -869,7 +1128,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-ulsan",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-ulsan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-20",
@@ -879,7 +1141,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-andong",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-andong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-21",
@@ -889,7 +1154,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-bonghwa",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-bonghwa"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-22",
@@ -899,7 +1167,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-ulleung",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-ulleung"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-23",
@@ -909,7 +1180,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-pohang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-pohang"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-24",
@@ -919,7 +1193,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-25",
@@ -929,7 +1206,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-26",
@@ -939,7 +1219,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-ulleung",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-ulleung"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-27",
@@ -949,7 +1232,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-28",
@@ -959,7 +1245,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-29",
@@ -969,7 +1258,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-cheongsong",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-cheongsong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-30",
@@ -979,7 +1271,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-cheongsong",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-cheongsong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-31",
@@ -989,7 +1284,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-32",
@@ -999,7 +1297,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gyeongju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gyeongju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-33",
@@ -1009,7 +1310,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-hadong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-hadong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-34",
@@ -1019,7 +1323,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-geoje",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-geoje"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-35",
@@ -1029,7 +1336,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jinju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jinju"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-36",
@@ -1039,7 +1349,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-namhae",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-namhae"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-37",
@@ -1049,7 +1362,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sacheon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sacheon"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-38",
@@ -1059,7 +1375,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-tongyeong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-tongyeong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-39",
@@ -1069,7 +1388,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sacheon",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sacheon"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-40",
@@ -1079,7 +1401,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sancheong",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sancheong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-41",
@@ -1089,7 +1414,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-changnyeong",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-changnyeong"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-42",
@@ -1099,7 +1427,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yangsan",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yangsan"
+    ]
   },
   {
     "id": "spot-kr-gyeongsang-43",
@@ -1109,7 +1440,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-hadong",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-hadong"
+    ]
   },
   {
     "id": "spot-kr-jeolla-1",
@@ -1119,7 +1453,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwangju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwangju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-2",
@@ -1129,7 +1466,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwangju",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwangju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-3",
@@ -1139,7 +1479,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jeonju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jeonju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-4",
@@ -1149,7 +1492,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-muju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-muju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-5",
@@ -1159,7 +1505,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-muju",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-muju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-6",
@@ -1169,7 +1518,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-wanju",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-wanju"
+    ]
   },
   {
     "id": "spot-kr-jeolla-7",
@@ -1179,7 +1531,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-namwon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-namwon"
+    ]
   },
   {
     "id": "spot-kr-jeolla-8",
@@ -1189,7 +1544,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-namwon",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-namwon"
+    ]
   },
   {
     "id": "spot-kr-jeolla-9",
@@ -1199,7 +1557,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sunchang",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sunchang"
+    ]
   },
   {
     "id": "spot-kr-jeolla-10",
@@ -1209,7 +1570,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jeongeup",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jeongeup"
+    ]
   },
   {
     "id": "spot-kr-jeolla-11",
@@ -1219,7 +1583,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jinan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jinan"
+    ]
   },
   {
     "id": "spot-kr-jeolla-12",
@@ -1229,7 +1596,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-buan",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-buan"
+    ]
   },
   {
     "id": "spot-kr-jeolla-13",
@@ -1239,7 +1609,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-suncheon",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-suncheon"
+    ]
   },
   {
     "id": "spot-kr-jeolla-14",
@@ -1249,7 +1622,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-mokpo",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-mokpo"
+    ]
   },
   {
     "id": "spot-kr-jeolla-15",
@@ -1259,7 +1635,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-mokpo",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-mokpo"
+    ]
   },
   {
     "id": "spot-kr-jeolla-16",
@@ -1269,7 +1648,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gokseong",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gokseong"
+    ]
   },
   {
     "id": "spot-kr-jeolla-17",
@@ -1279,7 +1661,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-damyang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-damyang"
+    ]
   },
   {
     "id": "spot-kr-jeolla-18",
@@ -1289,7 +1674,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-yeosu",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-yeosu"
+    ]
   },
   {
     "id": "spot-kr-jeolla-19",
@@ -1299,7 +1687,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwangyang",
     "category": "sight",
     "sightType": "palace",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwangyang"
+    ]
   },
   {
     "id": "spot-kr-jeolla-20",
@@ -1309,7 +1700,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-damyang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-damyang"
+    ]
   },
   {
     "id": "spot-kr-jeolla-21",
@@ -1319,7 +1713,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-gwangyang",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-gwangyang"
+    ]
   },
   {
     "id": "spot-kr-jeolla-22",
@@ -1329,7 +1726,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-suncheon",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-suncheon"
+    ]
   },
   {
     "id": "spot-kr-jeolla-23",
@@ -1339,7 +1739,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jangheung",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jangheung"
+    ]
   },
   {
     "id": "spot-kr-jeolla-24",
@@ -1349,7 +1752,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-mokpo",
     "category": "sight",
     "sightType": "beach",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-mokpo"
+    ]
   },
   {
     "id": "spot-kr-jeolla-25",
@@ -1359,7 +1765,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-sinan",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-sinan"
+    ]
   },
   {
     "id": "spot-kr-jeju-1",
@@ -1369,7 +1778,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seogwipo",
     "category": "sight",
     "sightType": "park",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seogwipo"
+    ]
   },
   {
     "id": "spot-kr-jeju-2",
@@ -1379,7 +1791,11 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jejusi",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jejusi",
+      "kr-seogwipo"
+    ]
   },
   {
     "id": "spot-kr-jeju-3",
@@ -1389,7 +1805,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jejusi",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jejusi"
+    ]
   },
   {
     "id": "spot-kr-jeju-4",
@@ -1399,7 +1818,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jejusi",
     "category": "sight",
     "sightType": "town",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jejusi"
+    ]
   },
   {
     "id": "spot-kr-jeju-5",
@@ -1409,7 +1831,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-seogwipo",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-seogwipo"
+    ]
   },
   {
     "id": "spot-kr-jeju-6",
@@ -1419,6 +1844,10 @@ export const KR_SPOT_GALLERY_PHOTOS = [
     "city": "kr-jejusi",
     "category": "sight",
     "sightType": "mountain",
-    "market": "kr"
+    "market": "kr",
+    "cities": [
+      "kr-jejusi",
+      "kr-seogwipo"
+    ]
   }
 ]
