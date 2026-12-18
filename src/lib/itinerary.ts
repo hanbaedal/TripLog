@@ -225,6 +225,24 @@ export function applyFlightSetup(
 ): Trip {
   const outbound = usableSegments(input.outbound)
   const inbound = usableSegments(input.inbound)
+  const cover = (input.coverPhotoId || '').trim()
+  const stored = base ? flightDraftsFromTrip(base) : null
+  const flightsUntouched =
+    Boolean(base && stored) &&
+    JSON.stringify(stored?.outbound) === JSON.stringify(outbound) &&
+    JSON.stringify(stored?.inbound) === JSON.stringify(inbound)
+  if (base && flightsUntouched) {
+    return {
+      ...base,
+      title: input.title.trim() || base.title,
+      notes: input.notes ?? base.notes,
+      privateInfo: input.privateInfo ?? base.privateInfo,
+      coverPhotoId: cover || undefined,
+      market: input.market || base.market,
+      savedByUser: true,
+      setupTransport: input.setupTransport ?? base.setupTransport,
+    }
+  }
   const outboundKind = journeyKindOf(outbound)
   const returnKind = journeyKindOf(inbound)
   const dates = [...outbound, ...inbound].flatMap((row) => [row.departDate, row.arriveDate].filter(Boolean))
@@ -232,10 +250,12 @@ export function applyFlightSetup(
   const endDate = dates.slice().sort().slice(-1)[0] || startDate
   const lastOut = outbound[outbound.length - 1]
   const destAirport = lastOut ? airportForMarket(lastOut.toCode, input.market) : undefined
-  const destination =
+  const lastCity =
     destAirport && (input.market === 'kr' || (destAirport.code !== 'ICN' && destAirport.code !== 'GMP'))
       ? cityLabelOfAirport(destAirport)
-      : base?.destination || ''
+      : ''
+  const destination =
+    base?.destination && lastCity && base.destination !== lastCity ? base.destination : lastCity || base?.destination || ''
   const flights = [
     ...outbound.map((row, index) =>
       segmentItem(startDate, row, 'outbound', outboundKind, index, outbound.length, input.market),
@@ -249,7 +269,6 @@ export function applyFlightSetup(
   const kept = (base?.items || [])
     .filter((item) => !isSetupSkeleton(item) && !replaced.has(item.id))
     .map((item) => ({ ...item, dayIndex: Math.min(item.dayIndex, Math.max(0, span - 1)) }))
-  const cover = (input.coverPhotoId || '').trim()
   return syncInflightMeals({
     id: base?.id || uid('trip'),
     title: input.title.trim() || destination || '새로운 여행',

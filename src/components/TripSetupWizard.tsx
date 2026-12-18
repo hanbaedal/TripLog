@@ -452,6 +452,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   const [inbound, setInbound] = useState<SegmentDraft[]>(() => {
     const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso(), homeCode, awayCode)]
     const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), awayCode, homeCode)]
+    if (trip && initial.inbound.length) return back
     return alignInbound(start, back, kr ? 'round' : inferRouteKind(start, back), kr)
   })
   const [routeKind, setRouteKind] = useState<RouteKind>(() => {
