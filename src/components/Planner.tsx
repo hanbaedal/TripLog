@@ -13,12 +13,11 @@ import type {
 } from '../types'
 import { SIGHT_TYPES } from '../data/galleryTaxonomy.js'
 import { PageShell } from './PageShell'
-import { FlightSearch } from './FlightSearch'
 import { HotelSearch } from './HotelSearch'
 import { ItemModal } from './ItemModal'
 import { LegSuggest } from './LegSuggest'
 import { ImportDayModal } from './ImportDayModal'
-import { attachFlight, attachHotel } from '../lib/connect/attach'
+import { attachHotel } from '../lib/connect/attach'
 import {
   BUDGET_KINDS,
   KIND_LABEL,
@@ -82,9 +81,8 @@ type ItemPreset = {
 
 const MAIN_CHIPS: {
   label: string
-  action: 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping' | 'reserve'
+  action: 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping' | 'reserve'
 }[] = [
-  { label: '+ 항공', action: 'flight' },
   { label: '+ 호텔', action: 'hotel' },
   { label: '+ 식비', action: 'meal' },
   { label: '+ 관광', action: 'sight' },
@@ -223,7 +221,7 @@ export function Planner({
   const [editing, setEditing] = useState<TripItem | null>(null)
   const [preset, setPreset] = useState<ItemPreset | null>(null)
   const [chipMenu, setChipMenu] = useState<null | 'meal' | 'sight' | 'transport' | 'shopping'>(null)
-  const [search, setSearch] = useState<null | 'flight' | 'hotel'>(null)
+  const [search, setSearch] = useState<null | 'hotel'>(null)
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [shareHint, setShareHint] = useState('')
@@ -233,13 +231,6 @@ export function Planner({
   const open = editing !== null || preset !== null
   const locked = !user
 
-  useEffect(() => {
-    if (locked || copyingSample) return
-    const next = syncInflightMeals(trip)
-    if (JSON.stringify(next.items) === JSON.stringify(trip.items)) return
-    if (onPersistTrip) onPersistTrip(next)
-    else onChange(next)
-  }, [copyingSample, locked, onChange, onPersistTrip, trip])
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
 
@@ -330,6 +321,10 @@ export function Planner({
 
   function openItem(item: TripItem) {
     if (locked) return
+    if (item.kind === 'flight') {
+      onEditFlights?.()
+      return
+    }
     setPreset(null)
     setEditing(item)
   }
@@ -337,7 +332,7 @@ export function Planner({
   const [followSight, setFollowSight] = useState<TripItem | null>(null)
 
   function saveItem(item: TripItem) {
-    if (locked) return
+    if (locked || item.kind === 'flight') return
     const exists = trip.items.some((it) => it.id === item.id)
     const draft = {
       ...trip,
@@ -345,7 +340,7 @@ export function Planner({
         ? trip.items.map((it) => (it.id === item.id ? item : it))
         : [...trip.items, item],
     }
-    const next = item.kind === 'flight' || item.kind === 'meal' ? syncInflightMeals(draft) : draft
+    const next = item.kind === 'meal' ? syncInflightMeals(draft) : draft
     onChange(next)
     setEditing(null)
     setPreset(null)
@@ -406,8 +401,9 @@ export function Planner({
   function deleteItem(id: string) {
     if (locked) return
     const removed = trip.items.find((it) => it.id === id)
+    if (removed?.kind === 'flight') return
     const draft = { ...trip, items: trip.items.filter((it) => it.id !== id) }
-    const next = removed?.kind === 'flight' ? syncInflightMeals(draft) : draft
+    const next = draft
     onChange(next)
     setEditing(null)
     setPreset(null)
@@ -417,7 +413,10 @@ export function Planner({
   /** 다른 일정에서 고른 항목을 현재 일차에 새 항목으로 추가한다 (기존 항목은 유지) */
   function importItems(items: TripItem[]) {
     if (locked || items.length === 0) return
-    const added = items.map((item) => ({ ...item, id: uid('item'), dayIndex: selected }))
+    const added = items
+      .filter((item) => item.kind !== 'flight')
+      .map((item) => ({ ...item, id: uid('item'), dayIndex: selected }))
+    if (added.length === 0) return
     const next = { ...trip, items: [...trip.items, ...added] }
     onChange(next)
     if (added.some((item) => item.photoId || item.photo)) void refreshGalleryPhotos()
@@ -692,14 +691,10 @@ export function Planner({
                 MAIN_CHIPS.map((chip) => (
                   <button
                     key={chip.label}
-                    className={`chip ${chip.action === 'flight' || chip.action === 'hotel' ? 'connect' : ''}`}
+                    className={`chip ${chip.action === 'hotel' ? 'connect' : ''}`}
                     type="button"
                     onClick={() => {
                       setEditing(null)
-                      if (chip.action === 'flight') {
-                        setSearch('flight')
-                        return
-                      }
                       if (chip.action === 'hotel') {
                         setSearch('hotel')
                         return
@@ -1027,32 +1022,6 @@ export function Planner({
           }}
           onSave={saveItem}
           onDelete={editing ? () => deleteItem(editing.id) : undefined}
-        />
-      ) : null}
-      {search === 'flight' && !locked ? (
-        <FlightSearch
-          trip={trip}
-          focusDate={dateOn(trip.startDate, selected)}
-          focusDayIndex={selected}
-          onClose={() => setSearch(null)}
-          onManual={(draft) => {
-            if (draft.date && draft.date >= trip.startDate && draft.date <= trip.endDate) {
-              const idx = dayCount(trip.startDate, draft.date) - 1
-              if (idx >= 0 && idx < days) setDay(idx)
-            }
-            setSearch(null)
-            setPreset({
-              kind: 'flight',
-              flightDraft: {
-                destination: draft.toLabel,
-                note: `${draft.fromLabel} → ${draft.toLabel}`,
-              },
-            })
-          }}
-          onPick={(offer) => {
-            onChange(attachFlight(trip, offer))
-            setSearch(null)
-          }}
         />
       ) : null}
       {search === 'hotel' && !locked ? (
