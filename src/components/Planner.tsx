@@ -232,7 +232,7 @@ export function Planner({
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
-  const publicShare = Boolean(copyingSample) && !(user && previewSampleId)
+  const publicShare = Boolean(copyingSample)
 
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
