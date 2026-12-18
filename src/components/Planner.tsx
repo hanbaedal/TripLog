@@ -16,6 +16,7 @@ import { PageShell } from './PageShell'
 import { FlightSearch } from './FlightSearch'
 import { HotelSearch } from './HotelSearch'
 import { ItemModal } from './ItemModal'
+import { LegSuggest } from './LegSuggest'
 import { ImportDayModal } from './ImportDayModal'
 import { attachFlight, attachHotel } from '../lib/connect/attach'
 import {
@@ -36,6 +37,7 @@ import { dayLines, syncInflightMeals } from '../lib/itinerary'
 import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
+import { addMinutes, type LegChoice, type MealChoice } from '../lib/placeLeg'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 type Props = {
@@ -332,6 +334,8 @@ export function Planner({
     setEditing(item)
   }
 
+  const [followSight, setFollowSight] = useState<TripItem | null>(null)
+
   function saveItem(item: TripItem) {
     if (locked) return
     const exists = trip.items.some((it) => it.id === item.id)
@@ -345,8 +349,58 @@ export function Planner({
     onChange(next)
     setEditing(null)
     setPreset(null)
+    setFollowSight(!exists && item.kind === 'sight' ? item : null)
     if (item.photoId || item.photo) void refreshGalleryPhotos()
     if (onPersistTrip) void onPersistTrip(next)
+  }
+
+  function addFollow(item: TripItem) {
+    const next = { ...trip, items: [...trip.items, item] }
+    onChange(next)
+    if (onPersistTrip) void onPersistTrip(next)
+  }
+
+  function addLeg(choice: LegChoice) {
+    if (!followSight) return
+    const from = trip.items
+      .filter((item) => item.dayIndex === followSight.dayIndex && item.id !== followSight.id && item.time <= followSight.time)
+      .sort((a, b) => a.time.localeCompare(b.time))
+      .at(-1)
+    const start = addMinutes(followSight.time, -Math.min(choice.minutes, 90))
+    addFollow({
+      id: uid('item'),
+      dayIndex: followSight.dayIndex,
+      time: start >= (from?.time || '00:00') ? start : addMinutes(from?.time || followSight.time, 5),
+      kind: 'transport',
+      title: `${from?.title || '출발'} → ${followSight.title}`,
+      place: followSight.place,
+      note: `${choice.minutes}분 예상. ${choice.note}`,
+      transportMode: choice.mode,
+      budgetCost: choice.cost,
+    })
+  }
+
+  function addMeal(choice: MealChoice) {
+    if (!followSight) return
+    const time =
+      choice.slot === 'lunch'
+        ? followSight.time < '12:00'
+          ? '12:30'
+          : addMinutes(followSight.time, 60)
+        : choice.slot === 'dinner'
+          ? '18:30'
+          : '15:30'
+    addFollow({
+      id: uid('item'),
+      dayIndex: followSight.dayIndex,
+      time,
+      kind: 'meal',
+      mealSlot: choice.slot,
+      title: choice.title,
+      place: followSight.place || trip.destination,
+      note: choice.note,
+      budgetCost: choice.cost,
+    })
   }
 
   function deleteItem(id: string) {
@@ -947,6 +1001,15 @@ export function Planner({
         </aside>
       </div>
 
+      {followSight && !locked ? (
+        <LegSuggest
+          trip={trip}
+          sight={followSight}
+          onPickLeg={addLeg}
+          onPickMeal={addMeal}
+          onClose={() => setFollowSight(null)}
+        />
+      ) : null}
       {open && !locked ? (
         <ItemModal
           dayIndex={selected}

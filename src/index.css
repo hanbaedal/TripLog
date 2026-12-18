@@ -2248,6 +2248,28 @@ p {
   line-height: 0;
 }
 
+.leg-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.leg-choice {
+  text-align: left;
+  border: 1px solid rgba(28, 25, 20, 0.12);
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+.leg-choice span {
+  color: var(--muted, #6d6458);
+  font-size: 13px;
+}
+.leg-meal-title {
+  margin: 16px 0 0;
+  font-size: 16px;
+}
 .modal-actions {
   display: flex;
   flex-wrap: wrap;
