@@ -93,6 +93,53 @@ function defaultTime(kind: ItemKind, mealSlot?: MealSlot): string {
   return '10:30'
 }
 
+function DurationStepper({ minutes, onChange }: { minutes: number; onChange: (next: number) => void }) {
+  const safe = Math.max(0, minutes)
+  const hour = Math.floor(safe / 60)
+  const minute = safe % 60
+
+  function setParts(nextHour: number, nextMinute: number) {
+    let hourValue = nextHour
+    let minuteValue = nextMinute
+    if (minuteValue >= 60) {
+      hourValue += 1
+      minuteValue = 0
+    } else if (minuteValue < 0) {
+      hourValue -= 1
+      minuteValue = 55
+    }
+    hourValue = Math.max(0, Math.min(48, hourValue))
+    onChange(hourValue * 60 + minuteValue)
+  }
+
+  return (
+    <div className="time-stepper">
+      <div className="time-stepper-row" role="group" aria-label="소요">
+        <div className="stepper time-stepper-unit">
+          <button type="button" aria-label="시간 감소" onClick={() => setParts(hour - 1, minute)}>
+            −
+          </button>
+          <strong aria-live="polite">{String(hour).padStart(2, '0')}</strong>
+          <button type="button" aria-label="시간 증가" onClick={() => setParts(hour + 1, minute)}>
+            +
+          </button>
+          <span className="time-stepper-unit-label">시</span>
+        </div>
+        <div className="stepper time-stepper-unit">
+          <button type="button" aria-label="분 감소" onClick={() => setParts(hour, minute - 5)}>
+            −
+          </button>
+          <strong aria-live="polite">{String(minute).padStart(2, '0')}</strong>
+          <button type="button" aria-label="분 증가" onClick={() => setParts(hour, minute + 5)}>
+            +
+          </button>
+          <span className="time-stepper-unit-label">분</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function uid(): string {
   return crypto.randomUUID()
 }
@@ -529,14 +576,8 @@ export function ItemModal({
                 <TimeStepper value={time} onChange={setTime} required />
               </label>
               <label>
-                소요(분)
-                <input
-                  type="number"
-                  min={0}
-                  step={5}
-                  value={duration}
-                  onChange={(e) => setDuration(Math.max(0, Number(e.target.value) || 0))}
-                />
+                소요
+                <DurationStepper minutes={duration} onChange={setDuration} />
               </label>
               <label className="span-2">
                 끝
