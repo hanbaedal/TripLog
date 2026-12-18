@@ -30,6 +30,7 @@ function clockMinutes(time: string): number | null {
 
 export function itemDuration(item: TripItem): number {
   if (typeof item.durationMinutes === 'number' && item.durationMinutes > 0) return item.durationMinutes
+  if (item.title === '기내식') return 30
   if (item.kind === 'flight' && item.flight?.arriveTime) {
     const start = clockMinutes(item.time)
     const end = clockMinutes(item.flight.arriveTime)

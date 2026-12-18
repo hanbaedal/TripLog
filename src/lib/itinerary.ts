@@ -108,6 +108,28 @@ function flightNote(item: TripItem): string {
   return `기내식 · ${no}`
 }
 
+/** 이 항공 시간에 걸리는 기내식. 조식·중식·석식 이름만 돌려준다. */
+export function inflightMealLabels(trip: Trip, flight: TripItem): string[] {
+  if (flight.kind !== 'flight') return []
+  const date = flight.flight?.departDate || dateOn(trip.startDate, flight.dayIndex)
+  const labels: string[] = []
+  for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
+    const meal = trip.items.find((row) => row.kind === 'meal' && row.mealSlot === slot && row.title === '기내식')
+    if (!meal || !covers(flight, trip, date, meal.time || MEAL_CLOCK[slot])) continue
+    labels.push(MEAL_NAME[slot])
+  }
+  return labels
+}
+
+/** 기내식은 착륙 시각을 넘기지 않는다. */
+function inflightMinutes(flight: TripItem, clock: string): number {
+  const arrive = flight.flight?.arriveTime || ''
+  if (!/^\d{2}:\d{2}$/.test(arrive) || !/^\d{2}:\d{2}$/.test(clock) || arrive <= clock) return 20
+  const [ah, am] = arrive.split(':').map(Number)
+  const [ch, cm] = clock.split(':').map(Number)
+  return Math.max(10, Math.min(30, ah * 60 + am - (ch * 60 + cm)))
+}
+
 /** 비행 시간에 걸리면 조식·중식·석식을 기내식으로 채운다. 이미 음식점이 있으면 유지한다. */
 export function syncInflightMeals(trip: Trip): Trip {
   const flights = trip.items.filter((item) => item.kind === 'flight')
@@ -134,6 +156,7 @@ export function syncInflightMeals(trip: Trip): Trip {
         id: existing?.id || uid('meal'),
         dayIndex: day,
         time: clock,
+        durationMinutes: inflightMinutes(flight, clock),
         kind: 'meal',
         mealSlot: slot,
         title: '기내식',
@@ -735,39 +758,25 @@ export type DayLine =
   | { type: 'placeholder'; key: string; slot: MealSlot; time: string; label: string }
   | { type: 'item'; key: string; item: TripItem; depth: number }
 
-/** 오전(조식)·오후(중식)·저녁(석식) 소제목으로 나누고, 기내식 아래 항공은 한 단계 들여 둔다. */
+/** 오전·오후·저녁으로 나누고, 기내식은 그 항공 시간 안에 들여 둔다. */
 export function dayLines(trip: Trip, dayIndex: number): DayLine[] {
-  const date = dateOn(trip.startDate, dayIndex)
   const items = trip.items.filter((item) => item.dayIndex === dayIndex)
-  const flights = trip.items.filter((item) => item.kind === 'flight')
-  const nested = new Set<string>()
-  for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
-    const meal = items.find((item) => item.kind === 'meal' && item.mealSlot === slot && item.title === '기내식')
-    if (!meal) continue
-    const clock = meal.time || MEAL_CLOCK[slot]
-    for (const flight of flights) {
-      if (covers(flight, trip, date, clock)) nested.add(flight.id)
-    }
+  function withMeals(item: TripItem): DayLine[] {
+    return [{ type: 'item', key: item.id, item, depth: 1 }]
   }
 
   function mealLine(slot: 'breakfast' | 'lunch' | 'dinner'): DayLine[] {
     const clock = MEAL_CLOCK[slot]
     const meal = items.find((item) => item.kind === 'meal' && item.mealSlot === slot)
-    const cover = flights.filter((flight) => covers(flight, trip, date, meal?.time || clock))
-    if (meal?.title === '기내식') cover.forEach((flight) => nested.add(flight.id))
     if (!meal) {
       return [{ type: 'placeholder', key: `ph-${slot}`, slot, time: clock, label: MEAL_NAME[slot] }]
     }
-    const lines: DayLine[] = [{ type: 'item', key: meal.id, item: meal, depth: 1 }]
-    if (meal.title === '기내식') {
-      for (const flight of cover) lines.push({ type: 'item', key: `${meal.id}-${flight.id}`, item: flight, depth: 2 })
-    }
-    return lines
+    if (meal.title === '기내식') return []
+    return [{ type: 'item', key: meal.id, item: meal, depth: 1 }]
   }
 
   const loose = items
     .filter((item) => {
-      if (nested.has(item.id)) return false
       if (item.kind === 'meal' && (item.mealSlot === 'breakfast' || item.mealSlot === 'lunch' || item.mealSlot === 'dinner')) {
         return false
       }
@@ -776,9 +785,7 @@ export function dayLines(trip: Trip, dayIndex: number): DayLine[] {
     .sort((a, b) => a.time.localeCompare(b.time))
 
   const before = (from: string, to: string) =>
-    loose
-      .filter((item) => item.time >= from && item.time < to)
-      .map((item) => ({ type: 'item' as const, key: item.id, item, depth: 1 }))
+    loose.filter((item) => item.time >= from && item.time < to).flatMap(withMeals)
 
   return [
     { type: 'heading', key: 'morning', title: '오전' },

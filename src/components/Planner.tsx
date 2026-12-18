@@ -32,7 +32,7 @@ import { itemActual, itemBudget } from '../lib/tripItem'
 import { rescaleConnectItems } from '../lib/pax'
 import { dateOn, dayCount, formatShort } from '../lib/dates'
 import { resolveDayCity } from '../lib/dayCity'
-import { dayLines, syncInflightMeals } from '../lib/itinerary'
+import { dayLines, inflightMealLabels, syncInflightMeals } from '../lib/itinerary'
 import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
@@ -759,7 +759,10 @@ export function Planner({
                 <>
                   <span className={`badge ${item.kind}`}>{badgeText(item)}</span>
                   <h3>{item.title}</h3>
-                  {formatItemSpan(item) ? <div className="meta item-span">{formatItemSpan(item)}</div> : null}
+                  {item.title === '기내식' ? null : formatItemSpan(item) ? <div className="meta item-span">{formatItemSpan(item)}</div> : null}
+                  {inflightMealLabels(trip, item).length ? (
+                    <div className="meta">기내식 · {inflightMealLabels(trip, item).join(' · ')}</div>
+                  ) : null}
                   <div className="meta">
                     {[item.place, publicShare ? '' : item.subtitle, item.note].filter(Boolean).join(' · ')}
                   </div>
