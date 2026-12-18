@@ -47,6 +47,18 @@ const tripSchema = new mongoose.Schema(
     coverPhotoId: { type: String, default: '' },
     notes: { type: String, default: '' },
     setupTransport: { type: String, default: '' },
+    flightFare: {
+      type: new mongoose.Schema(
+        {
+          budget: { type: Number, default: 0 },
+          purchase1: { type: Number, default: 0 },
+          purchase2: { type: Number, default: 0 },
+          purchase3: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     market: { type: String, enum: ['kr', 'cn'], default: 'cn', index: true },
     updatedAt: { type: Date, default: Date.now },
   },

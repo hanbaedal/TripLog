@@ -21,6 +21,22 @@ tripsRouter.get('/shared/:shareId', async (req, res) => {
 
 tripsRouter.use(requireUser)
 
+function moneyOf(value) {
+  const n = Math.round(Number(value) || 0)
+  return n > 0 ? n : 0
+}
+
+function flightFareOf(raw) {
+  if (!raw || typeof raw !== 'object') return undefined
+  const fare = {
+    budget: moneyOf(raw.budget),
+    purchase1: moneyOf(raw.purchase1),
+    purchase2: moneyOf(raw.purchase2),
+    purchase3: moneyOf(raw.purchase3),
+  }
+  return fare.budget || fare.purchase1 || fare.purchase2 || fare.purchase3 ? fare : undefined
+}
+
 function privateInfoOf(raw) {
   const info = raw || {}
   return {
@@ -53,6 +69,7 @@ function toTrip(doc, includePrivate = true) {
     setupTransport: ['car', 'subway', 'bus', 'train', 'flight'].includes(doc.setupTransport)
       ? doc.setupTransport
       : undefined,
+    flightFare: flightFareOf(doc.flightFare),
     market: doc.market === 'kr' ? 'kr' : 'cn',
     updatedAt: doc.updatedAt?.toISOString?.() ?? new Date().toISOString(),
   }
@@ -108,6 +125,7 @@ tripsRouter.put('/:id', async (req, res) => {
       setupTransport: ['car', 'subway', 'bus', 'train', 'flight'].includes(body.setupTransport)
         ? body.setupTransport
         : '',
+      flightFare: flightFareOf(body.flightFare) || undefined,
       updatedAt: new Date(),
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },

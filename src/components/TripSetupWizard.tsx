@@ -17,7 +17,7 @@ import {
   type SetupTransport,
 } from '../lib/itinerary'
 import type { SiteNav } from '../lib/siteNav'
-import type { Market, Trip, TripPrivateInfo, User } from '../types'
+import type { FlightFare, Market, Trip, TripPrivateInfo, User } from '../types'
 import { CityChoice, type CityOption } from './CityChoice'
 import { ImagePicker } from './ImagePicker'
 import { PageShell } from './PageShell'
@@ -245,6 +245,43 @@ function TimeField({
         <span>분</span>
       </span>
     </label>
+  )
+}
+
+function FareFields({
+  budget,
+  purchase1,
+  purchase2,
+  purchase3,
+  onChange,
+}: {
+  budget: string
+  purchase1: string
+  purchase2: string
+  purchase3: string
+  onChange: (key: 'budget' | 'purchase1' | 'purchase2' | 'purchase3', value: string) => void
+}) {
+  const fields = [
+    ['budget', '초기 예산', budget],
+    ['purchase1', '1차 구매', purchase1],
+    ['purchase2', '2차 구매', purchase2],
+    ['purchase3', '3차 구매', purchase3],
+  ] as const
+  return (
+    <div className="flight-leg">
+      <p className="muted flight-route-note">항공권 비용은 출국 항공에만 넣습니다. 상세 일정의 항공 예산과 집행에 합산됩니다.</p>
+      {fields.map(([key, label, value]) => (
+        <label className="flight-field" key={key}>
+          <span>{label}</span>
+          <input
+            inputMode="numeric"
+            value={value}
+            placeholder="0"
+            onChange={(event) => onChange(key, event.target.value.replace(/[^\d]/g, ''))}
+          />
+        </label>
+      ))}
+    </div>
   )
 }
 
@@ -497,6 +534,10 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   )
   const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(trip?.privateInfo || { ...EMPTY_PRIVATE })
   const [notes, setNotes] = useState(trip?.notes || '')
+  const [fareBudget, setFareBudget] = useState(trip?.flightFare?.budget ? String(trip.flightFare.budget) : '')
+  const [farePurchase1, setFarePurchase1] = useState(trip?.flightFare?.purchase1 ? String(trip.flightFare.purchase1) : '')
+  const [farePurchase2, setFarePurchase2] = useState(trip?.flightFare?.purchase2 ? String(trip.flightFare.purchase2) : '')
+  const [farePurchase3, setFarePurchase3] = useState(trip?.flightFare?.purchase3 ? String(trip.flightFare.purchase3) : '')
   const [error, setError] = useState('')
   const cities = useMemo(() => {
     const list = market === 'kr' ? KR_GALLERY_CITIES : GALLERY_CITIES
@@ -622,6 +663,13 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         return
       }
     }
+    const amount = (value: string) => (value ? Number(value) : undefined)
+    const flightFare: FlightFare = {
+      budget: amount(fareBudget),
+      purchase1: amount(farePurchase1),
+      purchase2: amount(farePurchase2),
+      purchase3: amount(farePurchase3),
+    }
     onDone(
       applyFlightSetup(trip || null, {
         market: trip?.market || market,
@@ -633,6 +681,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         privateInfo: kr ? trip?.privateInfo : privateInfo,
         notes,
         setupTransport: kr ? 'flight' : trip?.setupTransport,
+        flightFare,
       }),
     )
   }
@@ -749,6 +798,20 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
             </>
           )}
           <div className="flight-board">
+            {role === 'outbound' ? (
+              <FareFields
+                budget={fareBudget}
+                purchase1={farePurchase1}
+                purchase2={farePurchase2}
+                purchase3={farePurchase3}
+                onChange={(key, value) => {
+                  if (key === 'budget') setFareBudget(value)
+                  if (key === 'purchase1') setFarePurchase1(value)
+                  if (key === 'purchase2') setFarePurchase2(value)
+                  if (key === 'purchase3') setFarePurchase3(value)
+                }}
+              />
+            ) : null}
             {shown.map((row, index) => (
               <FlightCard
                 key={`${role}-${index}`}
@@ -860,6 +923,18 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
               <div className="flight-board">
                 <p className="muted flight-route-note">국내 항공은 직항 왕복입니다. 귀가 출발 도시는 출발 항공의 도착 도시입니다.</p>
                 <h3>출발</h3>
+                <FareFields
+                  budget={fareBudget}
+                  purchase1={farePurchase1}
+                  purchase2={farePurchase2}
+                  purchase3={farePurchase3}
+                  onChange={(key, value) => {
+                    if (key === 'budget') setFareBudget(value)
+                    if (key === 'purchase1') setFarePurchase1(value)
+                    if (key === 'purchase2') setFarePurchase2(value)
+                    if (key === 'purchase3') setFarePurchase3(value)
+                  }}
+                />
                 {outbound.slice(0, 1).map((row, index) => (
                   <FlightCard
                     key={`out-${index}`}

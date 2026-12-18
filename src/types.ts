@@ -106,6 +106,16 @@ export type Trip = {
   notes?: string
   /** 국내 새 여행에서 먼저 고른 교통편 */
   setupTransport?: 'car' | 'subway' | 'bus' | 'train' | 'flight'
+  /** 출국 항공에만 넣는 항공권 비용. 상세 일정 항공 예산으로 집계한다. */
+  flightFare?: FlightFare
+}
+
+export type FlightFare = {
+  /** 초기 예산 */
+  budget?: number
+  purchase1?: number
+  purchase2?: number
+  purchase3?: number
 }
 
 export type SampleRecord = {

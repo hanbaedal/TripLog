@@ -1,5 +1,5 @@
 import { AIRPORTS, DOMESTIC_AIRPORTS, airportByCode, airportForMarket } from '../data/airports'
-import type { MealSlot, TransportMode, Trip, TripItem, TripPrivateInfo } from '../types'
+import type { FlightFare, MealSlot, TransportMode, Trip, TripItem, TripPrivateInfo } from '../types'
 import { cityLabelOfAirport } from './dayCity'
 import { addDays, dateOn, dayCount } from './dates'
 import { uid } from './id'
@@ -235,12 +235,14 @@ export function applyFlightSetup(
     privateInfo?: Trip['privateInfo']
     notes?: string
     setupTransport?: Trip['setupTransport']
+    flightFare?: FlightFare
   },
 ): Trip {
   const outbound = usableSegments(input.outbound)
   const inbound = usableSegments(input.inbound)
   const city = usableSegments(input.city || [])
   const cover = (input.coverPhotoId || '').trim()
+  const flightFare = cleanFare(input.flightFare)
   const stored = base ? flightDraftsFromTrip(base) : null
   if (base && stored && sameSegments(stored.outbound, outbound) && sameSegments(stored.city, city) && sameSegments(stored.inbound, inbound)) {
     return {
@@ -252,6 +254,8 @@ export function applyFlightSetup(
       market: input.market || base.market,
       savedByUser: true,
       setupTransport: input.setupTransport ?? base.setupTransport,
+      flightFare,
+      items: stampOutboundFare(base.items, flightFare),
     }
   }
   const outboundKind = journeyKindOf(outbound)
@@ -297,13 +301,56 @@ export function applyFlightSetup(
     infants: Math.max(0, base?.infants || 0),
     privateInfo: input.privateInfo ?? base?.privateInfo,
     notes: input.notes ?? base?.notes,
-    items: [...flights, ...kept],
+    items: stampOutboundFare([...flights, ...kept], flightFare),
+    flightFare,
     market: input.market || base?.market,
     savedByUser: true,
     publishedSampleId: base?.publishedSampleId,
     shareId: base?.shareId,
     coverPhotoId: cover || undefined,
     setupTransport: input.setupTransport ?? base?.setupTransport,
+  })
+}
+
+function cleanFare(raw: FlightFare | undefined): FlightFare | undefined {
+  const fare = {
+    budget: Math.max(0, Math.round(raw?.budget || 0)),
+    purchase1: Math.max(0, Math.round(raw?.purchase1 || 0)),
+    purchase2: Math.max(0, Math.round(raw?.purchase2 || 0)),
+    purchase3: Math.max(0, Math.round(raw?.purchase3 || 0)),
+  }
+  return fare.budget || fare.purchase1 || fare.purchase2 || fare.purchase3 ? fare : undefined
+}
+
+function purchaseTotal(fare: FlightFare | undefined): number | undefined {
+  if (!fare) return undefined
+  const total = (fare.purchase1 || 0) + (fare.purchase2 || 0) + (fare.purchase3 || 0)
+  return total > 0 ? total : undefined
+}
+
+function fareSubtitle(fare: FlightFare | undefined): string {
+  if (!fare) return ''
+  const parts = [
+    fare.budget ? `초기 ${fare.budget.toLocaleString('ko-KR')}` : '',
+    fare.purchase1 ? `1차 ${fare.purchase1.toLocaleString('ko-KR')}` : '',
+    fare.purchase2 ? `2차 ${fare.purchase2.toLocaleString('ko-KR')}` : '',
+    fare.purchase3 ? `3차 ${fare.purchase3.toLocaleString('ko-KR')}` : '',
+  ].filter(Boolean)
+  return parts.join(' · ')
+}
+
+/** 항공권 비용은 첫 출국 항공 한 건에만 둔다. 상세 일정 예산·집행이 이 값을 합산한다. */
+function stampOutboundFare(items: TripItem[], fare: FlightFare | undefined): TripItem[] {
+  let stamped = false
+  return items.map((item) => {
+    if (item.kind !== 'flight') return item
+    const firstOutbound = !stamped && item.flight?.journey === 'outbound'
+    if (firstOutbound) stamped = true
+    const budgetCost = firstOutbound ? fare?.budget || undefined : undefined
+    const actualCost = firstOutbound ? purchaseTotal(fare) : undefined
+    const subtitle = firstOutbound ? fareSubtitle(fare) || undefined : item.subtitle
+    if (item.budgetCost === budgetCost && item.actualCost === actualCost && item.subtitle === subtitle) return item
+    return { ...item, budgetCost, actualCost, subtitle }
   })
 }
 
