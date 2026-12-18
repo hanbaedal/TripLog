@@ -811,9 +811,11 @@ export function Planner({
                     className={`card${pictured ? ' card-photo' : ''}${
                       item.kind === 'flight' || item.kind === 'transport'
                         ? ' card-move'
-                        : item.kind === 'meal' || item.kind === 'shopping' || item.kind === 'sight'
-                          ? ' card-stay'
-                          : ''
+                        : item.kind === 'meal'
+                          ? ' card-meal'
+                          : item.kind === 'shopping' || item.kind === 'sight'
+                            ? ' card-stay'
+                            : ''
                     }`}
                   >
                     {body}

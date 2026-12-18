@@ -49,17 +49,26 @@ export function itemEnd(item: TripItem): string {
   return addMinutes(item.time, minutes)
 }
 
+export function formatDuration(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes))
+  const hour = Math.floor(safe / 60)
+  const minute = safe % 60
+  if (hour && minute) return `${hour}시간 ${minute}분`
+  if (hour) return `${hour}시간`
+  return `${minute}분`
+}
+
 /** 카드용. 시작·끝 시각은 왼쪽 열에 둔다. */
 export function formatItemSpan(item: TripItem): string {
   const minutes = itemDuration(item)
   if (!minutes) return ''
-  return `${minutes}분`
+  return formatDuration(minutes)
 }
 
 export function formatItemRange(item: TripItem): string {
   const minutes = itemDuration(item)
   if (!minutes) return item.time
-  return `${item.time}–${itemEnd(item)} (${minutes}분)`
+  return `${item.time}–${itemEnd(item)} (${formatDuration(minutes)})`
 }
 
 /** 같은 날 일정 중 가장 늦은 끝 시각. 다음 일정의 시작이다. */

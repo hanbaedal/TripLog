@@ -1571,6 +1571,10 @@ p {
   background: #e7f2fb;
 }
 
+.card.card-meal {
+  background: #fff3c4;
+}
+
 .card.card-stay {
   background: #f8efe4;
 }
