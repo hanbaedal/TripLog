@@ -232,7 +232,7 @@ export function Planner({
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
-  const publicShare = Boolean(copyingSample)
+  const publicShare = Boolean(copyingSample) && !(user && previewSampleId)
 
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
@@ -793,7 +793,7 @@ export function Planner({
                   ) : (
                     <>
                       <div>{copy}</div>
-                      <div className="cost-n">{costLine(item)}</div>
+                      {publicShare ? null : <div className="cost-n">{costLine(item)}</div>}
                     </>
                   )}
                 </button>
