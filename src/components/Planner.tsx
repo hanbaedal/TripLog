@@ -380,13 +380,15 @@ export function Planner({
   function addMeal(choice: MealChoice) {
     if (!followSight) return
     const time =
-      choice.slot === 'lunch'
-        ? followSight.time < '12:00'
+      choice.slot === 'breakfast'
+        ? '08:00'
+        : choice.slot === 'lunch'
           ? '12:30'
-          : addMinutes(followSight.time, 60)
-        : choice.slot === 'dinner'
-          ? '18:30'
-          : '15:30'
+          : choice.slot === 'dinner'
+            ? '18:30'
+            : choice.slot === 'latenight'
+              ? '21:00'
+              : '15:30'
     addFollow({
       id: uid('item'),
       dayIndex: followSight.dayIndex,

@@ -35,7 +35,7 @@ export function LegSuggest({ trip, sight, onPickLeg, onPickMeal, onClose }: Prop
         ) : null}
         {meals.length ? (
           <>
-            <h3 className="leg-meal-title">이 구역 식사</h3>
+            <h3 className="leg-meal-title">이 위치 500m 이내 식사</h3>
             <div className="leg-list">
               {meals.map((choice) => (
                 <button
@@ -45,7 +45,7 @@ export function LegSuggest({ trip, sight, onPickLeg, onPickMeal, onClose }: Prop
                   onClick={() => onPickMeal(choice)}
                 >
                   <b>
-                    {MEAL_LABEL[choice.slot]} · {choice.title} · {krw(choice.cost)}
+                    {(choice.slot === 'latenight' ? '야식' : MEAL_LABEL[choice.slot])} · {choice.title} · {krw(choice.cost)}
                   </b>
                   <span>{choice.note}</span>
                 </button>

@@ -92,6 +92,14 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
           note: '짐이 적고 역이 숙소·첫 관광지와 가까울 때.',
         },
         {
+          id: 'airport-walk',
+          mode: 'walk',
+          title: '도보',
+          minutes: 12,
+          cost: 0,
+          note: '도착지가 지금 위치에서 500m 이내일 때. 공항 청사 밖은 보통 더 멉니다.',
+        },
+        {
           id: 'airport-taxi',
           mode: 'taxi',
           title: '택시',
@@ -112,7 +120,7 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
         title: '도보',
         minutes: 20,
         cost: 0,
-        note: '같은 구역, 1km 안팎일 때. 관광지 안내의 도보 분을 우선합니다.',
+          note: '지금 일정 위치에서 관광지까지 500m 이내일 때. 그 안이면 도보를 우선합니다.',
       },
       {
         id: 'transit',
@@ -149,7 +157,10 @@ function krMenu(place: string) {
 function dish(market: Market, place: string, slot: 'breakfast' | 'lunch' | 'dinner', dayIndex: number, offset: number): string {
   if (market === 'cn') return chinaLocalMeal(place, slot, dayIndex + offset, '') || `${place} ${slot === 'lunch' ? '중식' : '석식'}`
   const menu = krMenu(place)
-  const list = menu?.[slot === 'dinner' ? 'dinner' : 'lunch'] || ['현지 백반', '지역 국밥', '시장 분식']
+  const list =
+    slot === 'breakfast'
+      ? [`${place || '근처'} 조식`, '죽·빵', '김밥']
+      : menu?.[slot === 'dinner' ? 'dinner' : 'lunch'] || ['현지 백반', '지역 국밥', '시장 분식']
   return list[(dayIndex + offset) % list.length]
 }
 
@@ -160,50 +171,48 @@ function snack(market: Market, place: string, dayIndex: number): string {
   return list[dayIndex % list.length]
 }
 
-/** 오전에 넣은 관광지면 중식, 오후면 석식, 그리고 간식. */
+/** 방금 넣은 관광지 기준 500m 안으로 조식·중식·석식·간식·야식을 제안한다. */
 export function mealChoices(trip: Trip, sight: TripItem): MealChoice[] {
-  const place = resolveDayCity(trip, sight.dayIndex, sight.time).label || trip.destination || ''
+  const city = resolveDayCity(trip, sight.dayIndex, sight.time).label || trip.destination || ''
+  const here = sight.title || sight.place || city
   const market = trip.market === 'cn' ? 'cn' : 'kr'
   const people = pax(trip)
   const dayItems = trip.items.filter((item) => item.dayIndex === sight.dayIndex)
   const has = (slot: MealSlot) => dayItems.some((item) => item.kind === 'meal' && item.mealSlot === slot)
-  const morning = sight.time < '12:00'
-  const out: MealChoice[] = []
-  if (morning && !has('lunch')) {
-    out.push({
+  const near = `${here}에서 500m 이내로 잡은 근처 메뉴입니다. 일정에 넣은 뒤 가게 이름으로 바꾸면 됩니다.`
+  const shared = (won: number) => won * people
+  const person = market === 'kr' ? 6000 : 5000
+  const rows: MealChoice[] = [
+    {
+      slot: 'breakfast',
+      title: dish(market, city, 'breakfast', sight.dayIndex, 0),
+      cost: shared(market === 'kr' ? 10000 : 8000),
+      note: `조식. ${near}`,
+    },
+    {
       slot: 'lunch',
-      title: dish(market, place, 'lunch', sight.dayIndex, 0),
-      cost: (market === 'kr' ? 14000 : 12000) * people,
-      note: `${place} 중식. 오전 마지막 관광지 다음 식사로 둡니다.`,
-    })
-    out.push({
-      slot: 'lunch',
-      title: dish(market, place, 'lunch', sight.dayIndex, 1),
-      cost: (market === 'kr' ? 16000 : 14000) * people,
-      note: '같은 도시에서 다른 토속 메뉴.',
-    })
-  }
-  if (!morning && !has('dinner')) {
-    out.push({
+      title: dish(market, city, 'lunch', sight.dayIndex, 0),
+      cost: shared(market === 'kr' ? 14000 : 12000),
+      note: `중식. ${near}`,
+    },
+    {
       slot: 'dinner',
-      title: dish(market, place, 'dinner', sight.dayIndex, 0),
-      cost: (market === 'kr' ? 22000 : 20000) * people,
-      note: `${place} 석식. 오후 관광이 끝난 뒤 식사입니다.`,
-    })
-    out.push({
-      slot: 'dinner',
-      title: dish(market, place, 'dinner', sight.dayIndex, 1),
-      cost: (market === 'kr' ? 28000 : 24000) * people,
-      note: '같은 도시에서 다른 저녁 메뉴.',
-    })
-  }
-  if (!has('snack')) {
-    out.push({
+      title: dish(market, city, 'dinner', sight.dayIndex, 0),
+      cost: shared(market === 'kr' ? 22000 : 20000),
+      note: `석식. ${near}`,
+    },
+    {
       slot: 'snack',
-      title: snack(market, place, sight.dayIndex),
-      cost: market === 'kr' ? 6000 : 5000,
-      note: '이동이 긴 구간의 간식. 식당 예약은 아닙니다.',
-    })
-  }
-  return out
+      title: snack(market, city, sight.dayIndex),
+      cost: person,
+      note: `간식. ${near}`,
+    },
+    {
+      slot: 'latenight',
+      title: snack(market, city, sight.dayIndex + 1),
+      cost: person,
+      note: `야식. ${near}`,
+    },
+  ]
+  return rows.filter((row) => !has(row.slot))
 }
