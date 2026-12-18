@@ -91,30 +91,49 @@ function toTrip(doc, includePrivate = true) {
 }
 
 async function keepBackup(ownerId, doc) {
-  if (!doc) return
+  if (!doc?.tripId) return
+  const payload = {
+    title: doc.title || '여행',
+    snapshot: toTrip(doc),
+    createdAt: new Date(),
+  }
+  const existing = await TripBackup.findOne({ ownerId, sourceTripId: doc.tripId }).sort({ createdAt: -1 })
+  if (existing) {
+    existing.set(payload)
+    await existing.save()
+    await TripBackup.deleteMany({ ownerId, sourceTripId: doc.tripId, _id: { $ne: existing._id } })
+    return
+  }
   await TripBackup.create({
     ownerId,
     backupId: `bak-${randomUUID()}`,
     sourceTripId: doc.tripId,
-    title: doc.title || '여행',
-    snapshot: toTrip(doc),
-    createdAt: new Date(),
+    ...payload,
   })
-  const stale = await TripBackup.find({ ownerId }).sort({ createdAt: -1 }).skip(30).select('_id')
-  if (stale.length) await TripBackup.deleteMany({ _id: { $in: stale.map((row) => row._id) } })
 }
+
+function backupList(rows) {
+  return rows.map((row) => ({
+    id: row.backupId,
+    sourceTripId: row.sourceTripId,
+    title: row.title,
+    startDate: row.snapshot?.startDate || '',
+    endDate: row.snapshot?.endDate || '',
+    createdAt: row.createdAt?.toISOString?.() || '',
+  }))
+}
+
+tripsRouter.post('/backups', async (req, res) => {
+  const docs = await Trip.find({ ownerId: req.user._id })
+  for (const doc of docs) await keepBackup(req.user._id, doc)
+  const rows = await TripBackup.find({ ownerId: req.user._id }).sort({ createdAt: -1 }).limit(30)
+  res.json({ backups: backupList(rows), saved: docs.length })
+})
 
 tripsRouter.get('/backups', async (req, res) => {
   const rows = await TripBackup.find({ ownerId: req.user._id }).sort({ createdAt: -1 }).limit(30)
   res.json({
-    backups: rows.map((row) => ({
-      id: row.backupId,
-      sourceTripId: row.sourceTripId,
-      title: row.title,
-      startDate: row.snapshot?.startDate || '',
-      endDate: row.snapshot?.endDate || '',
-      createdAt: row.createdAt?.toISOString?.() || '',
-    })),
+    backups: backupList(rows),
   })
 })
 
@@ -177,15 +196,6 @@ tripsRouter.put('/:id', async (req, res) => {
     return
   }
   const existing = await Trip.findOne({ ownerId: req.user._id, tripId })
-  if (
-    existing &&
-    (JSON.stringify(existing.items || []) !== JSON.stringify(body.items || []) ||
-      existing.title !== (body.title ?? '새로운 여행') ||
-      existing.startDate !== body.startDate ||
-      existing.endDate !== body.endDate)
-  ) {
-    await keepBackup(req.user._id, existing)
-  }
   const privateInfo =
     body.privateInfo == null ? privateInfoOf(existing?.privateInfo) : privateInfoOf(body.privateInfo)
   const doc = await Trip.findOneAndUpdate(
@@ -220,7 +230,6 @@ tripsRouter.put('/:id', async (req, res) => {
 
 tripsRouter.delete('/:id', async (req, res) => {
   const existing = await Trip.findOne({ ownerId: req.user._id, tripId: req.params.id })
-  if (existing) await keepBackup(req.user._id, existing)
   if (existing?.publishedSampleId) {
     await Sample.deleteOne({ sampleId: existing.publishedSampleId, ownerId: String(req.user._id) })
   }

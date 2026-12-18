@@ -74,6 +74,11 @@ export type TripBackup = {
   createdAt: string
 }
 
+export async function saveBackups(): Promise<TripBackup[]> {
+  const data = await api<{ backups: TripBackup[] }>('/trips/backups', { method: 'POST' })
+  return data.backups || []
+}
+
 export async function listBackups(): Promise<TripBackup[]> {
   const data = await api<{ backups: TripBackup[] }>('/trips/backups')
   return data.backups || []

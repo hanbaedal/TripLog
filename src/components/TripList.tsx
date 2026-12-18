@@ -13,12 +13,13 @@ type Props = SiteNav & {
   onDelete: (id: string) => void
   onCopy: (trip: Trip) => void
   onLoadBackups: () => Promise<TripBackup[]>
+  onSaveBackups: () => Promise<TripBackup[]>
   onRestore: (backupId: string) => void
   onPublish: (trip: Trip) => void
   onUnpublish: (trip: Trip) => void
 }
 
-export function TripList({ trips, onOpen, onNew, onDelete, onCopy, onLoadBackups, onRestore, onPublish, onUnpublish, ...nav }: Props) {
+export function TripList({ trips, onOpen, onNew, onDelete, onCopy, onLoadBackups, onSaveBackups, onRestore, onPublish, onUnpublish, ...nav }: Props) {
   const [backups, setBackups] = useState<TripBackup[] | null>(null)
   const [backupError, setBackupError] = useState('')
 
@@ -32,14 +33,27 @@ export function TripList({ trips, onOpen, onNew, onDelete, onCopy, onLoadBackups
     }
   }
 
+  async function saveNow() {
+    setBackupError('')
+    try {
+      setBackups(await onSaveBackups())
+    } catch {
+      setBackupError('지금 일정을 백업하지 못했습니다.')
+      setBackups([])
+    }
+  }
+
   return (
     <PageShell {...nav}>
       <section className="wrap section">
         <div className="section-head">
           <h2>{nav.user ? `${nav.user.name}의 여행` : '저장된 여행'}</h2>
           <div className="nav-actions">
-            <button className="btn ghost" type="button" onClick={() => void showBackups()}>
+            <button className="btn ghost" type="button" onClick={() => void saveNow()}>
               백업
+            </button>
+            <button className="btn ghost" type="button" onClick={() => void showBackups()}>
+              백업 목록
             </button>
             <button className="btn" type="button" onClick={onNew}>
               새 여행
@@ -57,7 +71,7 @@ export function TripList({ trips, onOpen, onNew, onDelete, onCopy, onLoadBackups
               <button className="btn ghost" type="button" onClick={() => setBackups(null)}>닫기</button>
             </div>
             {backupError ? <p className="gallery-write-error">{backupError}</p> : null}
-            {backups.length === 0 ? <p className="muted">저장된 백업이 없습니다. 일정을 고치거나 지우면 이전 내용이 여기에 남습니다.</p> : null}
+            {backups.length === 0 ? <p className="muted">아직 백업이 없습니다. 백업을 누르면 일정마다 하나씩 남고, 다시 누르면 그 백업이 바뀝니다.</p> : null}
             {backups.map((row) => (
               <div className="trip-backup-row" key={row.id}>
                 <div>

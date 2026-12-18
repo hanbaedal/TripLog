@@ -794,6 +794,7 @@ export default function App() {
             })()
           }}
           onLoadBackups={listBackups}
+          onSaveBackups={saveBackups}
           onRestore={(backupId) => {
             void (async () => {
               const saved = await restoreBackup(backupId)
