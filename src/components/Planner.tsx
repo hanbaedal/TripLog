@@ -37,7 +37,7 @@ import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
 import { addMinutes, type LegChoice, type MealChoice } from '../lib/placeLeg'
-import { defaultDuration, formatItemRange, formatItemSpan, itemDuration, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
+import { defaultDuration, formatItemRange, formatItemSpan, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 type Props = {
@@ -797,10 +797,6 @@ export function Planner({
               )
               return (
                 <div key={line.key} className={`item-row day-depth-${line.depth}`}>
-                  <div className="item-time">
-                    <b>{item.time}</b>
-                    {itemDuration(item) ? <span>{itemEnd(item)}</span> : null}
-                  </div>
                   <div className="rail">
                     <div className={`dot ${item.kind}`} />
                   </div>
@@ -813,6 +809,7 @@ export function Planner({
                           : ''
                     }`}
                   >
+                    <div className="card-edge-time">{item.time}</div>
                     {body}
                     {pictured ? (
                       <SightThumb
@@ -822,6 +819,7 @@ export function Planner({
                         onOpen={(src) => setLightbox({ src, title: item.title })}
                       />
                     ) : null}
+                    {itemEnd(item) ? <div className="card-edge-time is-end">{itemEnd(item)}</div> : null}
                   </article>
                 </div>
               )

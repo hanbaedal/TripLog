@@ -1071,7 +1071,7 @@ p {
 
 .item-row {
   display: grid;
-  grid-template-columns: 52px 14px 1fr;
+  grid-template-columns: 14px 1fr;
   gap: 6px;
   padding: 0 8px;
 }
@@ -1494,13 +1494,15 @@ p {
 .item-time {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   align-items: flex-end;
+  height: 100%;
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-family: var(--en);
   font-size: 12px;
   line-height: 1.25;
-  padding-top: 10px;
+  padding: 10px 0 8px;
   color: var(--ink);
 }
 
@@ -1589,6 +1591,20 @@ p {
 .badge.shopping { background: var(--shop-soft); color: var(--shop); }
 .badge.transport { background: var(--paper-2); color: var(--ink); }
 .badge.reserve { background: var(--reserve-soft); color: var(--reserve); }
+
+.card-edge-time {
+  grid-column: 1 / -1;
+  font-family: var(--en);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.card-edge-time.is-end {
+  color: var(--ink-soft);
+  font-weight: 550;
+}
 
 .card h3 {
   font-size: 15px;
