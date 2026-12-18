@@ -76,6 +76,8 @@ export type TripItem = {
   id: string
   dayIndex: number
   time: string
+  /** 시작 시각부터 끝 시각까지. 다음 일정의 시작은 이 끝 시각이다. */
+  durationMinutes?: number
   kind: ItemKind
   title: string
   subtitle?: string

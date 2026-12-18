@@ -37,6 +37,7 @@ import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
 import { addMinutes, type LegChoice, type MealChoice } from '../lib/placeLeg'
+import { defaultDuration, formatItemRange, formatItemSpan, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 type Props = {
@@ -363,36 +364,37 @@ export function Planner({
       .filter((item) => item.dayIndex === followSight.dayIndex && item.id !== followSight.id && item.time <= followSight.time)
       .sort((a, b) => a.time.localeCompare(b.time))
       .at(-1)
-    const start = addMinutes(followSight.time, -Math.min(choice.minutes, 90))
-    addFollow({
+    const start = from ? itemEnd(from) : addMinutes(followSight.time, -choice.minutes)
+    const end = addMinutes(start, choice.minutes)
+    const transport: TripItem = {
       id: uid('item'),
       dayIndex: followSight.dayIndex,
-      time: start >= (from?.time || '00:00') ? start : addMinutes(from?.time || followSight.time, 5),
+      time: start,
+      durationMinutes: choice.minutes,
       kind: 'transport',
       title: `${from?.title || '출발'} → ${followSight.title}`,
       place: followSight.place,
-      note: `${choice.minutes}분 예상. ${choice.note}`,
+      note: `${choice.minutes}분. ${choice.note}`,
       transportMode: choice.mode,
       budgetCost: choice.cost,
-    })
+    }
+    const sightTime = end > followSight.time ? end : followSight.time
+    const next = {
+      ...trip,
+      items: [...trip.items.map((item) => (item.id === followSight.id ? { ...item, time: sightTime } : item)), transport],
+    }
+    onChange(next)
+    if (onPersistTrip) void onPersistTrip(next)
   }
 
   function addMeal(choice: MealChoice) {
     if (!followSight) return
-    const time =
-      choice.slot === 'breakfast'
-        ? '08:00'
-        : choice.slot === 'lunch'
-          ? '12:30'
-          : choice.slot === 'dinner'
-            ? '18:30'
-            : choice.slot === 'latenight'
-              ? '21:00'
-              : '15:30'
+    const time = itemEnd(followSight)
     addFollow({
       id: uid('item'),
       dayIndex: followSight.dayIndex,
       time,
+      durationMinutes: defaultDuration('meal', choice.slot),
       kind: 'meal',
       mealSlot: choice.slot,
       title: choice.title,
@@ -757,6 +759,7 @@ export function Planner({
                 <>
                   <span className={`badge ${item.kind}`}>{badgeText(item)}</span>
                   <h3>{item.title}</h3>
+                  {formatItemSpan(item) ? <div className="meta item-span">{formatItemSpan(item)}</div> : null}
                   <div className="meta">
                     {[item.place, publicShare ? '' : item.subtitle, item.note].filter(Boolean).join(' · ')}
                   </div>
@@ -798,7 +801,15 @@ export function Planner({
                   <div className="rail">
                     <div className={`dot ${item.kind}`} />
                   </div>
-                  <article className={`card${pictured ? ' card-photo' : ''}`}>
+                  <article
+                    className={`card${pictured ? ' card-photo' : ''}${
+                      item.kind === 'flight' || item.kind === 'transport'
+                        ? ' card-move'
+                        : item.kind === 'meal' || item.kind === 'shopping' || item.kind === 'sight'
+                          ? ' card-stay'
+                          : ''
+                    }`}
+                  >
                     {body}
                     {pictured ? (
                       <SightThumb
@@ -993,7 +1004,7 @@ export function Planner({
                     <div>
                       <b>{item.title}</b>
                       <div className="muted">
-                        {item.time}
+                        {formatItemRange(item)}
                         {item.place ? ` · ${item.place}` : ''}
                       </div>
                     </div>
@@ -1031,6 +1042,7 @@ export function Planner({
           tripMarket={trip.market}
           tripAdults={trip.adults}
           tripChildren={trip.children}
+          nextStart={editing ? undefined : nextStartOnDay(trip.items, selected) || undefined}
           onClose={() => {
             setEditing(null)
             setPreset(null)

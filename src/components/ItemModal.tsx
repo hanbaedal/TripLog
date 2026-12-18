@@ -22,6 +22,8 @@ import { KIND_LABEL, MEAL_LABEL, SHOPPING_LABEL, SHOPPING_TYPES, TRANSPORT_LABEL
 import { composeFlightItem, parseFlightForm } from '../lib/flightFields'
 import { itemBudget, normalizeTransportMode, parseMoneyValue, withItemBudget } from '../lib/tripItem'
 import { moneyInputStep } from '../lib/market'
+import { addMinutes } from '../lib/placeLeg'
+import { defaultDuration } from '../lib/scheduleTime'
 import { resolveTourBusCity } from '../data/krTourBusCatalog.js'
 import { TourBusPicker } from './TourBusPicker'
 import type { TourBusPick } from '../lib/tourbus'
@@ -49,6 +51,8 @@ type Props = {
   tripMarket?: 'kr' | 'cn'
   tripAdults?: number
   tripChildren?: number
+  /** 같은 날 마지막 일정이 끝나는 시각. 새 일정의 시작으로 쓴다. */
+  nextStart?: string
   onClose: () => void
   onSave: (item: TripItem) => void
   onDelete?: () => void
@@ -118,6 +122,7 @@ export function ItemModal({
   tripMarket,
   tripAdults = 1,
   tripChildren = 0,
+  nextStart,
   onClose,
   onSave,
   onDelete,
@@ -148,7 +153,11 @@ export function ItemModal({
     })),
   )
   const [time, setTime] = useState(
-    initial?.time ?? defaultTime(startKind, preset?.mealSlot),
+    initial?.time ?? nextStart ?? defaultTime(startKind, preset?.mealSlot),
+  )
+  const [duration, setDuration] = useState(
+    initial?.durationMinutes ??
+      defaultDuration(startKind, initial?.mealSlot ?? preset?.mealSlot, initial?.transportMode ?? preset?.transportMode),
   )
   const [title, setTitle] = useState(initial?.title ?? (startKind === 'reserve' ? '예비비' : ''))
   const [place, setPlace] = useState(initial?.place ?? preset?.hotelDraft?.place ?? '')
@@ -217,14 +226,16 @@ export function ItemModal({
 
   function changeKind(next: ItemKind) {
     setKind(next)
-    if (!initial) setTime(defaultTime(next, mealSlot))
+    if (!initial && !nextStart) setTime(defaultTime(next, mealSlot))
+    if (!initial) setDuration(defaultDuration(next, mealSlot, transportMode))
     if (needsSubMenu(next)) setMenuLevel('sub')
     else setMenuLevel('kind')
   }
 
   function changeMeal(next: MealSlot) {
     setMealSlot(next)
-    if (!initial) setTime(defaultTime('meal', next))
+    if (!initial && !nextStart) setTime(defaultTime('meal', next))
+    if (!initial) setDuration(defaultDuration('meal', next, transportMode))
   }
 
   function parseMoney(raw: string): number {
@@ -322,6 +333,7 @@ export function ItemModal({
           id: initial?.id ?? uid(),
           dayIndex: initial?.dayIndex ?? dayIndex,
           time,
+          durationMinutes: duration > 0 ? duration : undefined,
           kind,
           title: trimmed,
           place: place.trim() || undefined,
@@ -512,9 +524,23 @@ export function ItemModal({
             </>
           ) : (
             <>
-              <label className="span-2">
-                시간
+              <label>
+                시작
                 <TimeStepper value={time} onChange={setTime} required />
+              </label>
+              <label>
+                소요(분)
+                <input
+                  type="number"
+                  min={0}
+                  step={5}
+                  value={duration}
+                  onChange={(e) => setDuration(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+              <label className="span-2">
+                끝
+                <input value={duration > 0 ? addMinutes(time, duration) : time} readOnly />
               </label>
               <label>
                 제목

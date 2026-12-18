@@ -1552,6 +1552,14 @@ p {
   border-color: #c9bba8;
 }
 
+.card.card-move {
+  background: #e7f2fb;
+}
+
+.card.card-stay {
+  background: #f8efe4;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
