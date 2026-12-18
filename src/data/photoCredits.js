@@ -916,4 +916,4 @@ export const PHOTO_CREDITS = {
     "artist": "류금열",
     "creditUrl": "https://commons.wikimedia.org/wiki/File:%EC%B2%AD%ED%92%8D%ED%98%B8_%EA%B5%AC%EB%8B%B4%EB%B4%89.jpg"
   }
-}\n
+}
