@@ -37,15 +37,30 @@ function flightFareOf(raw) {
   return fare.budget || fare.purchase1 || fare.purchase2 || fare.purchase3 ? fare : undefined
 }
 
+function travelerOf(raw) {
+  const kind = raw?.kind === 'child' || raw?.kind === 'infant' ? raw.kind : 'adult'
+  return {
+    kind,
+    passportName: String(raw?.passportName || ''),
+    passportNo: String(raw?.passportNo || ''),
+    passportExpiry: String(raw?.passportExpiry || ''),
+    birthDate: String(raw?.birthDate || ''),
+    nationality: String(raw?.nationality || ''),
+  }
+}
+
 function privateInfoOf(raw) {
   const info = raw || {}
+  const travelers = Array.isArray(info.travelers) ? info.travelers.map(travelerOf) : []
+  const first = travelers.find((row) => row.kind === 'adult') || travelers[0]
   return {
-    passportName: String(info.passportName || ''),
-    passportNo: String(info.passportNo || ''),
-    passportExpiry: String(info.passportExpiry || ''),
-    birthDate: String(info.birthDate || ''),
-    nationality: String(info.nationality || ''),
+    passportName: String(info.passportName || first?.passportName || ''),
+    passportNo: String(info.passportNo || first?.passportNo || ''),
+    passportExpiry: String(info.passportExpiry || first?.passportExpiry || ''),
+    birthDate: String(info.birthDate || first?.birthDate || ''),
+    nationality: String(info.nationality || first?.nationality || ''),
     emergencyContact: String(info.emergencyContact || ''),
+    travelers,
   }
 }
 

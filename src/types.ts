@@ -2,7 +2,7 @@ export type Market = 'kr' | 'cn'
 
 export type ItemKind = 'flight' | 'hotel' | 'meal' | 'sight' | 'transport' | 'shopping' | 'reserve'
 
-export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'latenight' | 'snack'
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'latenight' | 'snack' | 'drink' | 'alcohol'
 
 export type TransportMode =
   | 'train'
@@ -50,6 +50,17 @@ export type FlightFields = {
   }[]
 }
 
+export type TravelerKind = 'adult' | 'child' | 'infant'
+
+export type TravelerInfo = {
+  kind: TravelerKind
+  passportName: string
+  passportNo: string
+  passportExpiry: string
+  birthDate: string
+  nationality: string
+}
+
 export type TripPrivateInfo = {
   passportName: string
   passportNo: string
@@ -57,6 +68,8 @@ export type TripPrivateInfo = {
   birthDate: string
   nationality: string
   emergencyContact: string
+  /** 이번 여행 인원. 성인·소아·유아 순서. */
+  travelers?: TravelerInfo[]
 }
 
 export type TripItem = {

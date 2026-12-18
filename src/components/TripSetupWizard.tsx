@@ -17,7 +17,7 @@ import {
   type SetupTransport,
 } from '../lib/itinerary'
 import type { SiteNav } from '../lib/siteNav'
-import type { FlightFare, Market, Trip, TripPrivateInfo, User } from '../types'
+import type { FlightFare, Market, TravelerInfo, TravelerKind, Trip, TripPrivateInfo, User } from '../types'
 import { CityChoice, type CityOption } from './CityChoice'
 import { ImagePicker } from './ImagePicker'
 import { PageShell } from './PageShell'
@@ -26,8 +26,8 @@ type Props = {
   market: Market
   user: User
   trip?: Trip | null
-  /** 이전에 저장한 출국 정보. 있으면 불러오기로 채운다. */
-  savedPrivate?: TripPrivateInfo | null
+  /** 다른 여행에 저장해 둔 출국 인원. 각 칸에서 불러온다. */
+  savedTravelers?: TravelerInfo[]
   nav: SiteNav
   onClose: () => void
   onDone: (trip: Trip) => void
@@ -47,10 +47,52 @@ const EMPTY_PRIVATE: TripPrivateInfo = {
   emergencyContact: '',
 }
 
+function blankTraveler(kind: TravelerKind): TravelerInfo {
+  return { kind, passportName: '', passportNo: '', passportExpiry: '', birthDate: '', nationality: '' }
+}
+
+function travelersFromInfo(info: TripPrivateInfo | undefined, adults: number, children: number, infants: number): TravelerInfo[] {
+  const saved = info?.travelers?.length
+    ? info.travelers
+    : info?.passportName || info?.passportNo
+      ? [{ ...blankTraveler('adult'), passportName: info.passportName, passportNo: info.passportNo, passportExpiry: info.passportExpiry, birthDate: info.birthDate, nationality: info.nationality }]
+      : []
+  return (['adult', 'child', 'infant'] as const).flatMap((kind) => {
+    const count = kind === 'adult' ? Math.max(1, adults) : kind === 'child' ? children : infants
+    const mine = saved.filter((row) => row.kind === kind)
+    return Array.from({ length: count }, (_, index) => mine[index] ? { ...mine[index], kind } : blankTraveler(kind))
+  })
+}
+
+function partyCounts(rows: TravelerInfo[]): { adults: number; children: number; infants: number } {
+  return {
+    adults: Math.max(1, rows.filter((row) => row.kind === 'adult').length),
+    children: rows.filter((row) => row.kind === 'child').length,
+    infants: rows.filter((row) => row.kind === 'infant').length,
+  }
+}
+
+function privateInfoWithParty(info: TripPrivateInfo): TripPrivateInfo {
+  const travelers = info.travelers || []
+  const first = travelers.find((row) => row.kind === 'adult') || travelers[0]
+  return {
+    ...info,
+    passportName: first?.passportName || '',
+    passportNo: first?.passportNo || '',
+    passportExpiry: first?.passportExpiry || '',
+    birthDate: first?.birthDate || '',
+    nationality: first?.nationality || '',
+    travelers,
+  }
+}
+
 function hasPrivate(info?: TripPrivateInfo | null): boolean {
   if (!info) return false
   return Boolean(
-    info.passportName || info.passportNo || info.passportExpiry || info.birthDate || info.nationality || info.emergencyContact,
+    info.passportName ||
+      info.passportNo ||
+      info.emergencyContact ||
+      info.travelers?.some((row) => row.passportName || row.passportNo || row.birthDate),
   )
 }
 
@@ -478,7 +520,7 @@ function GroundLegFields({
   )
 }
 
-export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose, onDone }: Props) {
+export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, onClose, onDone }: Props) {
   const initial = trip ? flightDraftsFromTrip(trip) : { outbound: [], inbound: [], city: [] }
   const groundInitial = trip ? groundLegsFromTrip(trip) : { outbound: null, inbound: null }
   const kr = market === 'kr'
@@ -532,13 +574,42 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
       arriveTime: '17:00',
     },
   )
-  const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(trip?.privateInfo || { ...EMPTY_PRIVATE })
+  const [privateInfo, setPrivateInfo] = useState<TripPrivateInfo>(() => {
+    const base = trip?.privateInfo || { ...EMPTY_PRIVATE }
+    const stored = base.travelers || []
+    const adults = stored.filter((row) => row.kind === 'adult').length || trip?.adults || 1
+    const children = stored.some((row) => row.kind === 'child') ? stored.filter((row) => row.kind === 'child').length : trip?.children || 0
+    const infants = stored.some((row) => row.kind === 'infant') ? stored.filter((row) => row.kind === 'infant').length : trip?.infants || 0
+    return {
+      ...base,
+      travelers: travelersFromInfo(base, adults, children, infants),
+    }
+  })
   const [notes, setNotes] = useState(trip?.notes || '')
   const [fareBudget, setFareBudget] = useState(trip?.flightFare?.budget ? String(trip.flightFare.budget) : '')
   const [farePurchase1, setFarePurchase1] = useState(trip?.flightFare?.purchase1 ? String(trip.flightFare.purchase1) : '')
   const [farePurchase2, setFarePurchase2] = useState(trip?.flightFare?.purchase2 ? String(trip.flightFare.purchase2) : '')
   const [farePurchase3, setFarePurchase3] = useState(trip?.flightFare?.purchase3 ? String(trip.flightFare.purchase3) : '')
   const [error, setError] = useState('')
+
+  function setPartyCount(kind: TravelerKind, count: number) {
+    const nextCount = kind === 'adult' ? Math.max(1, Math.min(20, count)) : Math.max(0, Math.min(20, count))
+    setPrivateInfo((info) => {
+      const rows = info.travelers || []
+      const counts = partyCounts(rows)
+      if (kind === 'adult') counts.adults = nextCount
+      if (kind === 'child') counts.children = nextCount
+      if (kind === 'infant') counts.infants = nextCount
+      return { ...info, travelers: travelersFromInfo({ ...info, travelers: rows }, counts.adults, counts.children, counts.infants) }
+    })
+  }
+
+  function updateTraveler(index: number, patch: Partial<TravelerInfo>) {
+    setPrivateInfo((info) => ({
+      ...info,
+      travelers: (info.travelers || []).map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)),
+    }))
+  }
   const cities = useMemo(() => {
     const list = market === 'kr' ? KR_GALLERY_CITIES : GALLERY_CITIES
     return [...list].sort((a, b) => a.label.localeCompare(b.label, 'ko'))
@@ -678,7 +749,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
         outbound: kr ? outbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : outbound,
         inbound: kr ? inbound.slice(0, 1).map((row) => ({ ...row, layovers: [] })) : inbound,
         city: kr ? [] : cityMoves.filter((row) => row.fromCode && row.toCode && row.departDate),
-        privateInfo: kr ? trip?.privateInfo : privateInfo,
+        privateInfo: kr ? trip?.privateInfo : privateInfoWithParty(privateInfo),
         notes,
         setupTransport: kr ? 'flight' : trip?.setupTransport,
         flightFare,
@@ -1064,20 +1135,65 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
             }}
           >
             <h2>출국 정보</h2>
-            <p className="muted">작성자에게만 보입니다. 이전 기록이 있으면 불러오고, 없으면 새로 입력합니다.</p>
-            {hasPrivate(savedPrivate) ? (
-              <button className="btn ghost" type="button" onClick={() => savedPrivate && setPrivateInfo({ ...savedPrivate })}>
-                이전 기록 불러오기
-              </button>
-            ) : (
-              <p className="muted">저장된 출국 정보가 없습니다. 아래에 새로 입력해 주세요.</p>
-            )}
-            <label className="gallery-write-title">여권 영문 이름<input value={privateInfo.passportName} onChange={(e) => setPrivateInfo({ ...privateInfo, passportName: e.target.value })} /></label>
-            <label className="gallery-write-title">여권 번호<input value={privateInfo.passportNo} onChange={(e) => setPrivateInfo({ ...privateInfo, passportNo: e.target.value })} /></label>
-            <label className="gallery-write-title">여권 만료일<input type="date" value={privateInfo.passportExpiry} onChange={(e) => setPrivateInfo({ ...privateInfo, passportExpiry: e.target.value })} /></label>
-            <label className="gallery-write-title">생년월일<input type="date" value={privateInfo.birthDate} onChange={(e) => setPrivateInfo({ ...privateInfo, birthDate: e.target.value })} /></label>
-            <label className="gallery-write-title">국적<input value={privateInfo.nationality} onChange={(e) => setPrivateInfo({ ...privateInfo, nationality: e.target.value })} placeholder="대한민국" /></label>
+            <p className="muted">인원을 정한 뒤 각 사람의 여권 정보를 입력합니다. 작성자에게만 보이고, 다른 여행에 있던 사람은 불러올 수 있습니다.</p>
+            <div className="flight-leg">
+              {([
+                ['adult', '성인', partyCounts(privateInfo.travelers || []).adults],
+                ['child', '소아', partyCounts(privateInfo.travelers || []).children],
+                ['infant', '유아', partyCounts(privateInfo.travelers || []).infants],
+              ] as const).map(([kind, label, count]) => (
+                <label className="flight-field" key={kind}>
+                  <span>{label}</span>
+                  <input
+                    type="number"
+                    min={kind === 'adult' ? 1 : 0}
+                    max={20}
+                    value={count}
+                    onChange={(event) => setPartyCount(kind, Number(event.target.value) || 0)}
+                  />
+                </label>
+              ))}
+            </div>
             <label className="gallery-write-title">비상연락처<input value={privateInfo.emergencyContact} onChange={(e) => setPrivateInfo({ ...privateInfo, emergencyContact: e.target.value })} /></label>
+            {(privateInfo.travelers || []).map((person, index) => {
+              const kindLabel = person.kind === 'child' ? '소아' : person.kind === 'infant' ? '유아' : '성인'
+              const order = (privateInfo.travelers || []).slice(0, index + 1).filter((row) => row.kind === person.kind).length
+              return (
+                <fieldset className="flight-card" key={`${person.kind}-${index}`}>
+                  <legend>{kindLabel} {order}</legend>
+                  {savedTravelers.length ? (
+                    <label className="gallery-write-title">
+                      기존 정보
+                      <select
+                        value=""
+                        onChange={(event) => {
+                          const picked = savedTravelers[Number(event.target.value)]
+                          if (!picked) return
+                          setPrivateInfo((info) => ({
+                            ...info,
+                            travelers: (info.travelers || []).map((row, rowIndex) =>
+                              rowIndex === index ? { ...picked, kind: row.kind } : row,
+                            ),
+                          }))
+                        }}
+                      >
+                        <option value="">불러오기</option>
+                        {savedTravelers.map((row, rowIndex) => (
+                          <option key={`${row.passportNo}-${rowIndex}`} value={rowIndex}>
+                            {row.passportName || '이름 없음'}{row.passportNo ? ` · ${row.passportNo}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  <label className="gallery-write-title">여권 영문 이름<input value={person.passportName} onChange={(e) => updateTraveler(index, { passportName: e.target.value })} /></label>
+                  <label className="gallery-write-title">여권 번호<input value={person.passportNo} onChange={(e) => updateTraveler(index, { passportNo: e.target.value })} /></label>
+                  <label className="gallery-write-title">여권 만료일<input type="date" value={person.passportExpiry} onChange={(e) => updateTraveler(index, { passportExpiry: e.target.value })} /></label>
+                  <label className="gallery-write-title">생년월일<input type="date" value={person.birthDate} onChange={(e) => updateTraveler(index, { birthDate: e.target.value })} /></label>
+                  <label className="gallery-write-title">국적<input value={person.nationality} onChange={(e) => updateTraveler(index, { nationality: e.target.value })} placeholder="대한민국" /></label>
+                </fieldset>
+              )
+            })}
             <div className="modal-actions">
               <button className="btn" type="submit">저장</button>
             </div>

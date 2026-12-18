@@ -721,14 +721,24 @@ export default function App() {
     },
   }
 
-  const savedPrivate = trips.find((row) => {
-    if (setupTrip && row.id === setupTrip.id) return false
+  const savedTravelers = trips.flatMap((row) => {
+    if (setupTrip && row.id === setupTrip.id) return []
     const info = row.privateInfo
-    return Boolean(
-      info &&
-        (info.passportName || info.passportNo || info.passportExpiry || info.birthDate || info.nationality || info.emergencyContact),
-    )
-  })?.privateInfo
+    if (!info) return []
+    const listed = info.travelers?.filter((person) => person.passportName || person.passportNo) || []
+    if (listed.length) return listed
+    if (info.passportName || info.passportNo) {
+      return [{
+        kind: 'adult' as const,
+        passportName: info.passportName,
+        passportNo: info.passportNo,
+        passportExpiry: info.passportExpiry,
+        birthDate: info.birthDate,
+        nationality: info.nationality,
+      }]
+    }
+    return []
+  })
 
   if (setupOpen && user) {
     return (
@@ -736,7 +746,7 @@ export default function App() {
         market={setupTrip?.market || market}
         user={user}
         trip={setupTrip}
-        savedPrivate={savedPrivate}
+        savedTravelers={savedTravelers}
         nav={nav}
         onClose={() => {
           setSetupOpen(false)

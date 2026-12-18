@@ -55,7 +55,7 @@ type Props = {
 }
 
 const KINDS: ItemKind[] = ['flight', 'transport', 'hotel', 'meal', 'sight', 'shopping', 'reserve']
-const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'latenight', 'snack']
+const MEALS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack', 'drink', 'alcohol']
 const MODES: TransportMode[] = [
   'train',
   'subway',
@@ -77,7 +77,8 @@ function defaultTime(kind: ItemKind, mealSlot?: MealSlot): string {
     if (mealSlot === 'breakfast') return '08:00'
     if (mealSlot === 'lunch') return '12:30'
     if (mealSlot === 'dinner') return '18:30'
-    if (mealSlot === 'snack') return '15:00'
+    if (mealSlot === 'snack' || mealSlot === 'drink') return '15:00'
+    if (mealSlot === 'alcohol') return '19:00'
     return '21:30'
   }
   if (kind === 'flight') return '09:00'

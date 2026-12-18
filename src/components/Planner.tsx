@@ -95,8 +95,9 @@ const MEAL_CHIPS: { label: string; mealSlot: MealSlot }[] = [
   { label: '조식', mealSlot: 'breakfast' },
   { label: '중식', mealSlot: 'lunch' },
   { label: '석식', mealSlot: 'dinner' },
-  { label: '야식', mealSlot: 'latenight' },
   { label: '간식', mealSlot: 'snack' },
+  { label: '음료', mealSlot: 'drink' },
+  { label: '주류', mealSlot: 'alcohol' },
 ]
 
 const TRANSPORT_CHIPS: { label: string; mode: TransportMode }[] = [
@@ -230,6 +231,7 @@ export function Planner({
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([])
   const open = editing !== null || preset !== null
   const locked = !user
+  const publicShare = Boolean(copyingSample)
 
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
@@ -754,9 +756,9 @@ export function Planner({
                   <span className={`badge ${item.kind}`}>{badgeText(item)}</span>
                   <h3>{item.title}</h3>
                   <div className="meta">
-                    {[item.place, item.subtitle, item.note].filter(Boolean).join(' · ')}
+                    {[item.place, publicShare ? '' : item.subtitle, item.note].filter(Boolean).join(' · ')}
                   </div>
-                  {pictured ? (
+                  {pictured && !publicShare ? (
                     <div className="cost-n cost-line">{costLine(item)}</div>
                   ) : null}
                 </>
@@ -768,7 +770,7 @@ export function Planner({
                   ) : (
                     <>
                       <div>{copy}</div>
-                      <div className="cost-n">{costLine(item)}</div>
+                      {publicShare ? null : <div className="cost-n">{costLine(item)}</div>}
                     </>
                   )}
                 </div>
@@ -813,13 +815,13 @@ export function Planner({
 
         <aside className="side-col">
           <section>
-            <div className="kicker">예산 · 집행</div>
+            <div className="kicker">{publicShare ? '예산' : '예산 · 집행'}</div>
             <div className="budget-summary-stack">
               <div className="budget-summary-line budget-summary-plan">
                 <span className="budget-summary-label">예산 (계획)</span>
                 <span className="budget-summary-amount">{krw(summary.total)}</span>
               </div>
-              {summary.actualItemCount ? (
+              {!publicShare && summary.actualItemCount ? (
                 <div className="budget-summary-line budget-summary-spent">
                   <span className="budget-summary-label">집행 (실제)</span>
                   <span className="budget-summary-amount">
@@ -834,7 +836,7 @@ export function Planner({
                     ) : null}
                   </span>
                 </div>
-              ) : (
+              ) : publicShare ? null : (
                 <p className="muted budget-actual-hint">
                   집행 합계는 일정에 「실제 비용」을 넣으면 여기에 따로 표시됩니다.
                 </p>
@@ -845,8 +847,8 @@ export function Planner({
               {trip.children ? ` · 소아 ${trip.children}` : ''}
               {trip.infants ? ` · 유아 ${trip.infants}` : ''}
               <br />
-              1인당 예산 {krw(summary.perPerson)}
-              {summary.actualItemCount ? (
+              1인 비용 {krw(summary.perPerson)}
+              {!publicShare && summary.actualItemCount ? (
                 <>
                   <br />
                   1인당 집행 {krw(summary.actualPerPerson)}
@@ -859,53 +861,65 @@ export function Planner({
                 ? ` · ${summary.nights}박 ${summary.days}일`
                 : ` · ${summary.days}일`}
             </p>
-            <div className="kicker" style={{ marginTop: 10 }}>
-              예산 vs 집행
-            </div>
-            <div className="budget-compare-head">
-              <span>분류</span>
-              <span>예산</span>
-              <span>집행</span>
-              <span>차이</span>
-            </div>
-            {BUDGET_KINDS.map((kind) => {
-              const budget = summary.byKindBudget[kind]
-              const actual = summary.byKindActual[kind]
-              const hasActual = actual > 0
-              const delta = summary.byKindVariance[kind]
+            {publicShare ? (
+              <div className="budget-compare-head budget-compare-share">
+                <span>항목</span>
+                <span>예산</span>
+              </div>
+            ) : (
+              <>
+                <div className="kicker" style={{ marginTop: 10 }}>
+                  예산 vs 집행
+                </div>
+                <div className="budget-compare-head">
+                  <span>분류</span>
+                  <span>예산</span>
+                  <span>집행</span>
+                  <span>차이</span>
+                </div>
+              </>
+            )}
+            {(publicShare ? summary.lines.filter((line) => line.depth === 0) : summary.lines).map((line) => {
+              const delta = line.variance
               return (
-                <div className="budget-compare-row" key={kind}>
-                  <span>{KIND_LABEL[kind]}</span>
-                  <span>{budget ? krw(budget) : '—'}</span>
-                  <span>{hasActual ? krw(actual) : '—'}</span>
-                  <span className={delta > 0 ? 'variance-over' : delta < 0 ? 'variance-under' : ''}>
-                    {hasActual ? (delta > 0 ? '+' : delta < 0 ? '−' : '') : ''}
-                    {hasActual ? krw(Math.abs(delta)).replace('원', '') : '—'}
-                  </span>
+                <div className={`budget-compare-row${line.depth ? ' budget-compare-sub' : ''}${publicShare ? ' budget-compare-share' : ''}`} key={line.id}>
+                  <span>{line.label}</span>
+                  <span>{line.budget ? krw(line.budget) : '—'}</span>
+                  {publicShare ? null : (
+                    <>
+                      <span>{line.hasActual ? krw(line.actual) : '—'}</span>
+                      <span className={delta > 0 ? 'variance-over' : delta < 0 ? 'variance-under' : ''}>
+                        {line.hasActual ? (delta > 0 ? '+' : delta < 0 ? '−' : '') : ''}
+                        {line.hasActual ? krw(Math.abs(delta)).replace('원', '') : '—'}
+                      </span>
+                    </>
+                  )}
                 </div>
               )
             })}
-            <div className="budget-compare-row budget-compare-total">
-              <span>합계</span>
+            <div className={`budget-compare-row budget-compare-total${publicShare ? ' budget-compare-share' : ''}`}>
+              <span>집계</span>
               <span>{summary.total ? krw(summary.total) : '—'}</span>
-              <span>{summary.actualItemCount ? krw(summary.actualTotal) : '—'}</span>
-              <span
-                className={
-                  summary.actualItemCount
-                    ? summary.variance > 0
-                      ? 'variance-over'
-                      : summary.variance < 0
-                        ? 'variance-under'
-                        : ''
-                    : ''
-                }
-              >
-                {summary.actualItemCount
-                  ? `${summary.variance > 0 ? '+' : summary.variance < 0 ? '−' : ''}${krw(Math.abs(summary.variance)).replace('원', '')}`
-                  : '—'}
-              </span>
+              {publicShare ? null : <span>{summary.actualItemCount ? krw(summary.actualTotal) : '—'}</span>}
+              {publicShare ? null : (
+                <span
+                  className={
+                    summary.actualItemCount
+                      ? summary.variance > 0
+                        ? 'variance-over'
+                        : summary.variance < 0
+                          ? 'variance-under'
+                          : ''
+                      : ''
+                  }
+                >
+                  {summary.actualItemCount
+                    ? `${summary.variance > 0 ? '+' : summary.variance < 0 ? '−' : ''}${krw(Math.abs(summary.variance)).replace('원', '')}`
+                    : '—'}
+                </span>
+              )}
             </div>
-            {showExecBars ? (
+            {!publicShare && showExecBars ? (
               <>
                 <p className="muted budget-bar-legend">분류별 집행</p>
                 {BUDGET_KINDS.map((kind) => {

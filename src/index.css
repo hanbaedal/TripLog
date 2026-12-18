@@ -2105,10 +2105,14 @@ p {
 .budget-compare-head,
 .budget-compare-row {
   display: grid;
-  grid-template-columns: 52px 1fr 1fr 1fr;
+  grid-template-columns: minmax(4.5rem, 1.2fr) 1fr 1fr 1fr;
   gap: 6px;
   align-items: center;
   font-size: 0.78rem;
+}
+
+.budget-compare-share {
+  grid-template-columns: minmax(4.5rem, 1.2fr) 1fr;
 }
 
 .budget-compare-head {
@@ -2119,6 +2123,11 @@ p {
 .budget-compare-row {
   padding: 3px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.budget-compare-sub span:first-child {
+  padding-left: 14px;
+  color: var(--muted, #666);
 }
 
 .budget-compare-row span:last-child {

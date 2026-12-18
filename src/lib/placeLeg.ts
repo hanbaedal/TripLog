@@ -40,10 +40,6 @@ function pax(trip: Trip): number {
   return Math.max(1, (trip.adults || 1) + (trip.children || 0))
 }
 
-function cars(trip: Trip): number {
-  return Math.max(1, Math.ceil(pax(trip) / 4))
-}
-
 function clockToMin(time: string): number {
   const [h, m] = time.split(':').map((part) => Number(part) || 0)
   return h * 60 + m
@@ -73,8 +69,6 @@ function fromAirport(item: TripItem | null): boolean {
 export function legChoices(trip: Trip, sight: TripItem): { from: string; choices: LegChoice[] } | null {
   const fromItem = previousAnchor(trip, sight)
   const from = fromItem?.title || (trip.market === 'kr' ? '숙소' : '호텔')
-  const people = pax(trip)
-  const taxiCars = cars(trip)
   if (fromAirport(fromItem)) {
     const transit = trip.market === 'kr' ? 17000 : 8000
     const taxi = trip.market === 'kr' ? 55000 : 45000
@@ -86,15 +80,15 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
           mode: 'bus',
           title: '공항버스',
           minutes: 70,
-          cost: transit * people,
-          note: `공항에서 시내까지 약 70분. 1인 ${transit.toLocaleString('ko-KR')}원 예상, ${people}명.`,
+          cost: transit,
+          note: `공항에서 시내까지 약 70분. 1인 ${transit.toLocaleString('ko-KR')}원.`,
         },
         {
           id: 'airport-rail',
           mode: trip.market === 'kr' ? 'subway' : 'train',
           title: trip.market === 'kr' ? '공항철도' : '공항선·기차',
           minutes: 55,
-          cost: (trip.market === 'kr' ? 4550 : 6000) * people,
+          cost: trip.market === 'kr' ? 4550 : 6000,
           note: '짐이 적고 역이 숙소·첫 관광지와 가까울 때.',
         },
         {
@@ -102,8 +96,8 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
           mode: 'taxi',
           title: '택시',
           minutes: 45,
-          cost: taxi * taxiCars,
-          note: `차량 ${taxiCars}대. 통행료는 현장 금액으로 바꾸면 됩니다.`,
+          cost: taxi,
+          note: `차량 1대 요금. 4인 이하. 통행료는 현장 금액으로 바꾸면 됩니다.`,
         },
       ],
     }
@@ -125,23 +119,23 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
         mode: trip.market === 'kr' ? 'subway' : 'subway',
         title: trip.market === 'kr' ? '전철·버스' : '지하철·버스',
         minutes: 40,
-        cost: fare * people,
-        note: `환승 1회를 가정한 시내 한 구간. 1인 ${fare.toLocaleString('ko-KR')}원, ${people}명.`,
+        cost: fare,
+        note: `환승 1회를 가정한 시내 한 구간. 1인 ${fare.toLocaleString('ko-KR')}원.`,
       },
       {
         id: 'taxi',
         mode: 'taxi',
         title: '택시',
         minutes: 20,
-        cost: (trip.market === 'kr' ? 12000 : 10000) * taxiCars,
-        note: `시내 단거리, 차량 ${taxiCars}대. 4명까지 한 대로 봅니다.`,
+        cost: trip.market === 'kr' ? 12000 : 10000,
+        note: '시내 단거리, 차량 1대. 4인 이하는 요금을 참여 인원으로 나눕니다.',
       },
       {
         id: 'car',
         mode: 'rentalcar',
         title: '자가용',
         minutes: 25,
-        cost: (trip.market === 'kr' ? 4000 : 5000) * taxiCars,
+        cost: trip.market === 'kr' ? 4000 : 5000,
         note: '이미 탄 차의 주유·주차 예상. 렌터카 하루 요금은 별도입니다.',
       },
     ],
@@ -207,7 +201,7 @@ export function mealChoices(trip: Trip, sight: TripItem): MealChoice[] {
     out.push({
       slot: 'snack',
       title: snack(market, place, sight.dayIndex),
-      cost: (market === 'kr' ? 6000 : 5000) * people,
+      cost: market === 'kr' ? 6000 : 5000,
       note: '이동이 긴 구간의 간식. 식당 예약은 아닙니다.',
     })
   }

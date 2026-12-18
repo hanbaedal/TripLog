@@ -250,6 +250,7 @@ export function applyFlightSetup(
       title: input.title.trim() || base.title,
       notes: input.notes ?? base.notes,
       privateInfo: input.privateInfo ?? base.privateInfo,
+      ...paxFromPrivate(input.privateInfo, base),
       coverPhotoId: cover || undefined,
       market: input.market || base.market,
       savedByUser: true,
@@ -296,9 +297,7 @@ export function applyFlightSetup(
     destination,
     startDate,
     endDate: dateOn(startDate, Math.max(0, lastDay)),
-    adults: Math.max(1, base?.adults || 2),
-    children: Math.max(0, base?.children || 0),
-    infants: Math.max(0, base?.infants || 0),
+    ...paxFromPrivate(input.privateInfo, base),
     privateInfo: input.privateInfo ?? base?.privateInfo,
     notes: input.notes ?? base?.notes,
     items: stampOutboundFare([...flights, ...kept], flightFare),
@@ -310,6 +309,22 @@ export function applyFlightSetup(
     coverPhotoId: cover || undefined,
     setupTransport: input.setupTransport ?? base?.setupTransport,
   })
+}
+
+function paxFromPrivate(info: Trip['privateInfo'], base: Trip | null): Pick<Trip, 'adults' | 'children' | 'infants'> {
+  const rows = info?.travelers || []
+  if (!rows.length) {
+    return {
+      adults: Math.max(1, base?.adults || 2),
+      children: Math.max(0, base?.children || 0),
+      infants: Math.max(0, base?.infants || 0),
+    }
+  }
+  return {
+    adults: Math.max(1, rows.filter((row) => row.kind === 'adult').length),
+    children: rows.filter((row) => row.kind === 'child').length,
+    infants: rows.filter((row) => row.kind === 'infant').length,
+  }
 }
 
 function cleanFare(raw: FlightFare | undefined): FlightFare | undefined {

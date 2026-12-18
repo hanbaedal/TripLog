@@ -35,6 +35,7 @@ const tripSchema = new mongoose.Schema(
           birthDate: { type: String, default: '' },
           nationality: { type: String, default: '' },
           emergencyContact: { type: String, default: '' },
+          travelers: { type: Array, default: [] },
         },
         { _id: false },
       ),

@@ -266,7 +266,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
     rows: dayRows,
   })
 
-  const mealSlots = ['breakfast', 'lunch', 'dinner', 'latenight', 'snack'] as const
+  const mealSlots = ['breakfast', 'lunch', 'dinner', 'snack', 'drink', 'alcohol'] as const
   let mealBudgetSum = 0
   let mealActualSum = 0
   let mealHasActual = false
