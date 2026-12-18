@@ -797,6 +797,10 @@ export function Planner({
               )
               return (
                 <div key={line.key} className={`item-row day-depth-${line.depth}`}>
+                  <div className="item-time">
+                    <b>{item.time}</b>
+                    {itemEnd(item) ? <span>{itemEnd(item)}</span> : null}
+                  </div>
                   <div className="rail">
                     <div className={`dot ${item.kind}`} />
                   </div>
@@ -809,7 +813,6 @@ export function Planner({
                           : ''
                     }`}
                   >
-                    <div className="card-edge-time">{item.time}</div>
                     {body}
                     {pictured ? (
                       <SightThumb
@@ -819,7 +822,6 @@ export function Planner({
                         onOpen={(src) => setLightbox({ src, title: item.title })}
                       />
                     ) : null}
-                    {itemEnd(item) ? <div className="card-edge-time is-end">{itemEnd(item)}</div> : null}
                   </article>
                 </div>
               )
