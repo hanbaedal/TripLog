@@ -4236,6 +4236,10 @@ p {
     width: calc(100% - 20px);
   }
 
+  .trip-cover-slot {
+    display: none;
+  }
+
   .site-header .wrap {
     width: calc(100% - 16px);
   }
