@@ -39,7 +39,7 @@ import {
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
 import { trackVisit } from './lib/visits'
-import { createTripShare, deleteTrip, filterTripsByMarket, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, upsertTrip } from './lib/trips'
+import { copyTrip, createTripShare, deleteTrip, filterTripsByMarket, listBackups, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, restoreBackup, upsertTrip } from './lib/trips'
 import { readMarket, writeMarket } from './lib/market'
 import type { AppView, SiteNav } from './lib/siteNav'
 import { isTaxonomyAdminView, taxonomyViewToKind } from './lib/siteNav'
@@ -776,6 +776,21 @@ export default function App() {
             openPlanner(next)
           }}
           onNew={startNewTrip}
+          onCopy={(next) => {
+            void (async () => {
+              const saved = await upsertTrip(copyTrip(next))
+              setTrips(onlyPersonalTrips(await listTrips()))
+              openPlanner(saved)
+            })()
+          }}
+          onLoadBackups={listBackups}
+          onRestore={(backupId) => {
+            void (async () => {
+              const saved = await restoreBackup(backupId)
+              setTrips(onlyPersonalTrips(await listTrips()))
+              openPlanner(saved)
+            })()
+          }}
           onPublish={(next) => void publishTrip(next)}
           onUnpublish={(next) => void unpublishTrip(next)}
           onDelete={(id) => {

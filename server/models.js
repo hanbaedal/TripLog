@@ -174,6 +174,22 @@ const inquirySchema = new mongoose.Schema(
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema)
 export const Trip = mongoose.models.Trip || mongoose.model('Trip', tripSchema)
+
+const tripBackupSchema = new mongoose.Schema(
+  {
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    backupId: { type: String, required: true },
+    sourceTripId: { type: String, default: '' },
+    title: { type: String, default: '' },
+    snapshot: { type: Object, required: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { timestamps: false },
+)
+
+tripBackupSchema.index({ ownerId: 1, backupId: 1 }, { unique: true })
+
+export const TripBackup = mongoose.models.TripBackup || mongoose.model('TripBackup', tripBackupSchema)
 export const FlightSnap = mongoose.models.FlightSnap || mongoose.model('FlightSnap', flightSnapSchema)
 export const Sample = mongoose.models.Sample || mongoose.model('Sample', sampleSchema)
 export const GalleryPhoto = mongoose.models.GalleryPhoto || mongoose.model('GalleryPhoto', gallerySchema)

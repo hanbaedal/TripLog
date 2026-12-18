@@ -1,5 +1,6 @@
 import type { Market, Trip } from '../types'
 import { isPersonalTrip } from '../data/samples'
+import { uid } from './id'
 import { tripMarket } from './market'
 import { api } from './remote'
 
@@ -42,29 +43,46 @@ export async function loadSharedTrip(shareId: string): Promise<Trip> {
 }
 
 export async function upsertTrip(trip: Trip): Promise<Trip> {
-  const list = onlyPersonalTrips(await listTrips())
-  const duplicate = findMatchingTrip(list, trip)
-  const target = duplicate
-    ? {
-        ...trip,
-        id: duplicate.id,
-        savedByUser: true as const,
-        publishedSampleId: trip.publishedSampleId || duplicate.publishedSampleId,
-      }
-    : { ...trip, savedByUser: true as const }
-
+  const target = { ...trip, savedByUser: true as const }
   const data = await api<{ trip: Trip }>(`/trips/${encodeURIComponent(target.id)}`, {
     method: 'PUT',
     body: JSON.stringify(target),
   })
+  return data.trip
+}
 
-  if (duplicate && trip.id !== duplicate.id) {
-    const orphan = list.find((row) => row.id === trip.id)
-    if (orphan && !orphan.publishedSampleId) {
-      await deleteTrip(trip.id)
-    }
+/** 같은 항공·기간의 사본. 관광 일정만 따로 고친다. */
+export function copyTrip(trip: Trip): Trip {
+  const title = trip.title.endsWith('사본') ? trip.title : `${trip.title} 사본`
+  return {
+    ...trip,
+    id: uid('trip'),
+    title,
+    shareId: undefined,
+    publishedSampleId: undefined,
+    savedByUser: true,
+    items: trip.items.map((item) => ({ ...item, id: uid('item') })),
   }
+}
 
+export type TripBackup = {
+  id: string
+  sourceTripId: string
+  title: string
+  startDate: string
+  endDate: string
+  createdAt: string
+}
+
+export async function listBackups(): Promise<TripBackup[]> {
+  const data = await api<{ backups: TripBackup[] }>('/trips/backups')
+  return data.backups || []
+}
+
+export async function restoreBackup(backupId: string): Promise<Trip> {
+  const data = await api<{ trip: Trip }>(`/trips/backups/${encodeURIComponent(backupId)}/restore`, {
+    method: 'POST',
+  })
   return data.trip
 }
 

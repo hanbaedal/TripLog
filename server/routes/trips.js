@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
-import { Sample, Trip } from '../models.js'
+import { Sample, Trip, TripBackup } from '../models.js'
 import { requireUser } from '../auth.js'
 
 export const tripsRouter = Router()
@@ -75,6 +75,67 @@ function toTrip(doc, includePrivate = true) {
   }
 }
 
+async function keepBackup(ownerId, doc) {
+  if (!doc) return
+  await TripBackup.create({
+    ownerId,
+    backupId: `bak-${randomUUID()}`,
+    sourceTripId: doc.tripId,
+    title: doc.title || '여행',
+    snapshot: toTrip(doc),
+    createdAt: new Date(),
+  })
+  const stale = await TripBackup.find({ ownerId }).sort({ createdAt: -1 }).skip(30).select('_id')
+  if (stale.length) await TripBackup.deleteMany({ _id: { $in: stale.map((row) => row._id) } })
+}
+
+tripsRouter.get('/backups', async (req, res) => {
+  const rows = await TripBackup.find({ ownerId: req.user._id }).sort({ createdAt: -1 }).limit(30)
+  res.json({
+    backups: rows.map((row) => ({
+      id: row.backupId,
+      sourceTripId: row.sourceTripId,
+      title: row.title,
+      startDate: row.snapshot?.startDate || '',
+      endDate: row.snapshot?.endDate || '',
+      createdAt: row.createdAt?.toISOString?.() || '',
+    })),
+  })
+})
+
+tripsRouter.post('/backups/:backupId/restore', async (req, res) => {
+  const row = await TripBackup.findOne({ ownerId: req.user._id, backupId: req.params.backupId })
+  if (!row?.snapshot) {
+    res.status(404).json({ error: '백업을 찾지 못했습니다.' })
+    return
+  }
+  const snap = row.snapshot
+  const tripId = `trip-${randomUUID()}`
+  const doc = await Trip.create({
+    ownerId: req.user._id,
+    tripId,
+    title: `${snap.title || '여행'} 복구`,
+    destination: snap.destination || '',
+    startDate: snap.startDate,
+    endDate: snap.endDate,
+    adults: Math.max(1, Number(snap.adults) || 2),
+    children: Math.max(0, Number(snap.children) || 0),
+    infants: Math.max(0, Number(snap.infants) || 0),
+    privateInfo: privateInfoOf(snap.privateInfo),
+    items: Array.isArray(snap.items) ? snap.items : [],
+    savedByUser: true,
+    publishedSampleId: '',
+    shareId: '',
+    market: snap.market === 'kr' ? 'kr' : 'cn',
+    coverPhotoId: String(snap.coverPhotoId || ''),
+    notes: String(snap.notes || ''),
+    setupTransport: ['car', 'subway', 'bus', 'train', 'flight'].includes(snap.setupTransport) ? snap.setupTransport : '',
+    flightFare: flightFareOf(snap.flightFare),
+    updatedAt: new Date(),
+  })
+  res.json({ trip: toTrip(doc) })
+})
+
 tripsRouter.get('/', async (req, res) => {
   const rows = await Trip.find({ ownerId: req.user._id }).sort({ updatedAt: -1 })
   res.json({ trips: rows.map(toTrip) })
@@ -101,6 +162,15 @@ tripsRouter.put('/:id', async (req, res) => {
     return
   }
   const existing = await Trip.findOne({ ownerId: req.user._id, tripId })
+  if (
+    existing &&
+    (JSON.stringify(existing.items || []) !== JSON.stringify(body.items || []) ||
+      existing.title !== (body.title ?? '새로운 여행') ||
+      existing.startDate !== body.startDate ||
+      existing.endDate !== body.endDate)
+  ) {
+    await keepBackup(req.user._id, existing)
+  }
   const privateInfo =
     body.privateInfo == null ? privateInfoOf(existing?.privateInfo) : privateInfoOf(body.privateInfo)
   const doc = await Trip.findOneAndUpdate(
@@ -135,6 +205,7 @@ tripsRouter.put('/:id', async (req, res) => {
 
 tripsRouter.delete('/:id', async (req, res) => {
   const existing = await Trip.findOne({ ownerId: req.user._id, tripId: req.params.id })
+  if (existing) await keepBackup(req.user._id, existing)
   if (existing?.publishedSampleId) {
     await Sample.deleteOne({ sampleId: existing.publishedSampleId, ownerId: String(req.user._id) })
   }

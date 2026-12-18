@@ -2613,6 +2613,21 @@ p {
   justify-items: end;
 }
 
+.trip-backups {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.trip-backup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
 .trip-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
