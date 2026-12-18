@@ -46,20 +46,29 @@ function catalogMeta(row) {
 
 async function upsertCatalogPhoto(row) {
   const meta = catalogMeta(row)
-  await GalleryPhoto.updateOne(
-    { photoId: row.id },
-    {
-      $set: { title: row.title, src: row.src, ...meta },
-      $setOnInsert: {
-        photoId: row.id,
-        catalog: true,
-        ownerId: null,
-        ownerName: '',
-        at: new Date(),
-      },
-    },
-    { upsert: true },
-  )
+  const existing = await GalleryPhoto.findOne({ photoId: row.id })
+  if (!existing) {
+    await GalleryPhoto.create({
+      photoId: row.id,
+      title: row.title,
+      src: row.src || '',
+      ...meta,
+      catalog: true,
+      ownerId: null,
+      ownerName: '',
+      at: new Date(),
+    })
+    return
+  }
+  const patch = {}
+  if (!String(existing.title || '').trim()) patch.title = row.title
+  if (!existing.city) patch.city = meta.city
+  if (!existing.category) patch.category = meta.category
+  if (!existing.sightType && meta.sightType) patch.sightType = meta.sightType
+  const stored = String(existing.src || '').trim()
+  const seedSrc = String(row.src || '').trim()
+  if (seedSrc.startsWith('/samples/') && (!stored || /^https?:/i.test(stored))) patch.src = seedSrc
+  if (Object.keys(patch).length) await GalleryPhoto.updateOne({ photoId: row.id }, { $set: patch })
 }
 
 export async function purgeEmptyGalleryPhotos() {

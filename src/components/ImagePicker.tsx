@@ -28,7 +28,7 @@ import type { Market } from '../lib/market'
 type Props = {
   photoId: string
   pendingSrc?: string
-  onChange: (photoId: string, pending?: { src: string } | null) => void
+  onChange: (photoId: string, pending?: { src: string } | null, city?: string) => void
   user: User | null
   label?: string
   defaultTitle?: string
@@ -226,7 +226,8 @@ export function ImagePicker({
   }
 
   function pick(id: string) {
-    onChange(id, null)
+    const photo = photos.find((row) => row.id === id)
+    onChange(id, null, photo?.city || '')
     setOpen(false)
     setError('')
   }

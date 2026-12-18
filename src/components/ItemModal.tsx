@@ -13,7 +13,7 @@ import type {
 } from '../types'
 import { ImagePicker } from './ImagePicker'
 import { TimeStepper } from './TimeStepper'
-import { SIGHT_TYPES } from '../data/galleryTaxonomy.js'
+import { SIGHT_TYPES, galleryCityLabel } from '../data/galleryTaxonomy.js'
 import { buildGalleryFilter } from '../lib/galleryFilter'
 import { findGalleryPhotoForTitle } from '../lib/galleryMatch'
 import { loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
@@ -616,9 +616,19 @@ export function ItemModal({
                 pendingSrc={photoSrc || undefined}
                 allowUpload={false}
                 linkHint="새 사진은 갤러리 → 사진 올리기에서 먼저 등록한 뒤, 여기서 갤러리에서 선택하세요."
-                onChange={(id, pending) => {
+                onChange={(id, pending, city) => {
                   setPhotoManual(true)
                   setPhotoId(id)
+                  if (city) {
+                    const label = galleryCityLabel(city)
+                    if (label) {
+                      setPlace((current) => {
+                        const trimmed = current.trim()
+                        if (!trimmed || trimmed === tripDestination) return label
+                        return current
+                      })
+                    }
+                  }
                   if (pending?.src) {
                     setPhotoSrc(pending.src)
                     return

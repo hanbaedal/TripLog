@@ -134,6 +134,14 @@ function followFirstOutboundDate(segments: SegmentDraft[], previous: string, nex
   })
 }
 
+function flightSetupLabel(list: SegmentDraft[]): string {
+  const flightNo = list[0]?.flightNo.trim() || ''
+  if (!flightNo) return '입력'
+  if (list.some((row) => row.layovers.length)) return `${flightNo} · 경유`
+  if (list.length > 1) return `${flightNo} · 환승`
+  return flightNo
+}
+
 function inferRouteKind(outbound: SegmentDraft[], inbound: SegmentDraft[]): RouteKind {
   const home = outbound[0]?.fromCode
   const lastOut = outbound[outbound.length - 1]?.toCode
@@ -151,6 +159,7 @@ function alignInbound(
   outbound: SegmentDraft[],
   inbound: SegmentDraft[],
   routeKind: RouteKind,
+  allowSameDay = false,
 ): SegmentDraft[] {
   const end = outboundEndDate(outbound)
   const home = outbound[0]?.fromCode
@@ -160,7 +169,7 @@ function alignInbound(
     let next = row
     if (routeKind === 'round' && index === 0 && lastTo) next = { ...next, fromCode: lastTo }
     if (routeKind === 'round' && index === inbound.length - 1 && home) next = { ...next, toCode: home }
-    const tooEarly = !next.departDate || (end && next.departDate <= end)
+    const tooEarly = !next.departDate || Boolean(end && (allowSameDay ? next.departDate < end : next.departDate <= end))
     if (tooEarly) {
       const date = index === 0 ? tentative : next.departDate && end && next.departDate > end ? next.departDate : tentative
       next = {
@@ -443,7 +452,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   const [inbound, setInbound] = useState<SegmentDraft[]>(() => {
     const start = initial.outbound.length ? initial.outbound : [blankSegment(todayIso(), homeCode, awayCode)]
     const back = initial.inbound.length ? initial.inbound : [blankSegment(addDays(todayIso(), 3), awayCode, homeCode)]
-    return alignInbound(start, back, kr ? 'round' : inferRouteKind(start, back))
+    return alignInbound(start, back, kr ? 'round' : inferRouteKind(start, back), kr)
   })
   const [routeKind, setRouteKind] = useState<RouteKind>(() => {
     if (kr) return 'round'
@@ -507,13 +516,18 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
   function alignGround(nextOut: GroundLeg, nextIn: GroundLeg): GroundLeg {
     const end = nextOut.arriveDate || nextOut.departDate
     const tentative = end ? addDays(end, 3) : nextIn.departDate
-    const tooEarly = !nextIn.departDate || (end && nextIn.departDate <= end)
+    const tooEarly = !nextIn.departDate || Boolean(end && nextIn.departDate < end)
     return {
       ...nextIn,
       from: nextOut.to || nextIn.from,
       to: nextOut.from || nextIn.to,
       departDate: tooEarly ? tentative : nextIn.departDate,
-      arriveDate: tooEarly || !nextIn.arriveDate || (end && nextIn.arriveDate <= end) ? (tooEarly ? tentative : nextIn.arriveDate) : nextIn.arriveDate,
+      arriveDate:
+        tooEarly || !nextIn.arriveDate || (end && nextIn.arriveDate < end)
+          ? tooEarly
+            ? tentative
+            : nextIn.arriveDate
+          : nextIn.arriveDate,
     }
   }
 
@@ -545,6 +559,10 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
           return
         }
       }
+      if (`${groundIn.departDate}T${groundIn.departTime}` < `${groundOut.arriveDate}T${groundOut.arriveTime}`) {
+        setError('오는 편 출발이 가는 편 도착보다 빠릅니다.')
+        return
+      }
       onDone(
         applyGroundSetup(trip || null, {
           market: 'kr',
@@ -569,6 +587,14 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     if (inboundError) {
       setError(inboundError)
       return
+    }
+    if (kr && outbound[0] && inbound[0]) {
+      const outEnd = `${outbound[0].arriveDate}T${outbound[0].arriveTime}`
+      const backStart = `${inbound[0].departDate}T${inbound[0].departTime}`
+      if (backStart < outEnd) {
+        setError('귀가 출발이 출발 항공 도착보다 빠릅니다.')
+        return
+      }
     }
     onDone(
       applyFlightSetup(trip || null, {
@@ -616,7 +642,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
 
   function changeRoute(next: RouteKind) {
     setRouteKind(next)
-    setInbound((current) => alignInbound(outbound, current, next))
+    setInbound((current) => alignInbound(outbound, current, next, kr))
   }
 
   function changeOutbound(index: number, row: SegmentDraft) {
@@ -626,7 +652,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
       next = followFirstOutboundDate(next, previousDate, row.departDate)
     }
     setOutbound(next)
-    setInbound((current) => alignInbound(next, current, routeKind))
+    setInbound((current) => alignInbound(next, current, routeKind, kr))
   }
 
   const groundReady = Boolean(groundOut.from && groundOut.to && groundIn.from && groundIn.to)
@@ -649,8 +675,8 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
     : [
         { id: 'title', label: '여행 이름', done: title.trim() || '입력' },
         { id: 'cover', label: '여행 대표 이미지', done: coverPhotoId ? '등록됨' : '입력' },
-        { id: 'outbound', label: '출국 항공', done: outbound[0]?.flightNo.trim() || '입력' },
-        { id: 'inbound', label: '입국 항공', done: inbound[0]?.flightNo.trim() || '입력' },
+        { id: 'outbound', label: '출국 항공', done: flightSetupLabel(outbound) },
+        { id: 'inbound', label: '입국 항공', done: flightSetupLabel(inbound) },
         { id: 'passport', label: '출국 정보', done: hasPrivate(privateInfo) ? '등록됨' : '입력' },
         { id: 'notes', label: '참고사항', done: notes.trim() ? '등록됨' : '입력' },
       ]
@@ -735,10 +761,10 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                   setError('')
                   setDraftTitle(title)
                   if (row.id === 'inbound') {
-                    setInbound((current) => alignInbound(outbound, current, routeKind))
+                    setInbound((current) => alignInbound(outbound, current, routeKind, kr))
                   }
                   if (row.id === 'transport' && setupTransport === 'flight') {
-                    setInbound((current) => alignInbound(outbound, current, 'round'))
+                    setInbound((current) => alignInbound(outbound, current, 'round', kr))
                   }
                   if (row.id === 'transport' && setupTransport && setupTransport !== 'flight') {
                     setGroundIn((current) => alignGround(groundOut, current))
@@ -776,7 +802,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                   type="button"
                   onClick={() => {
                     setSetupTransport(mode)
-                    if (mode === 'flight') setInbound((current) => alignInbound(outbound, current, 'round'))
+                    if (mode === 'flight') setInbound((current) => alignInbound(outbound, current, 'round', kr))
                     else setGroundIn((current) => alignGround(groundOut, current))
                   }}
                 >
@@ -807,7 +833,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                     row={row}
                     index={index}
                     market={market}
-                    minDate={addDays(outboundEndDate(outbound) || outbound[0]?.departDate || todayIso(), 1)}
+                    minDate={outboundEndDate(outbound) || outbound[0]?.departDate || todayIso()}
                     onChange={(next) => setInbound(inbound.map((item, i) => (i === index ? next : item)))}
                   />
                 ))}
@@ -827,7 +853,7 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
                 <h3>오는 편</h3>
                 <GroundLegFields
                   leg={groundIn}
-                  minDate={addDays(groundOut.arriveDate || groundOut.departDate, 1)}
+                  minDate={groundOut.arriveDate || groundOut.departDate}
                   cities={cities.map((row) => ({ value: row.label, label: row.label }))}
                   onChange={setGroundIn}
                 />
@@ -872,7 +898,10 @@ export function TripSetupWizard({ market, user, trip, savedPrivate, nav, onClose
             <p className="muted">피씨에서 올리거나 갤러리에서 고릅니다. 공유 카드에 이 사진이 보입니다.</p>
             <ImagePicker
               photoId={coverPhotoId}
-              onChange={(photoId) => setCoverPhotoId(photoId)}
+              onChange={(photoId, _pending, city) => {
+                setCoverPhotoId(photoId)
+                if (city) setCoverCity(city)
+              }}
               user={user}
               label="대표 사진"
               defaultTitle={title || '대표 사진'}

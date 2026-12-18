@@ -447,7 +447,9 @@ function segmentFromItem(item: TripItem, trip: Trip): SegmentDraft | null {
   const market = trip.market
   const place = item.place || ''
   const title = item.title || ''
-  const clockRoute = /\d{1,2}:\d{2}\s*→\s*\d{1,2}:\d{2}/.test(place)
+  const placeSides = place.split('→')
+  const clockRoute =
+    placeSides.length === 2 && /\d{1,2}:\d{2}/.test(placeSides[0]) && /^\s*\d{1,2}:\d{2}/.test(placeSides[1])
   const fromCode =
     knownAirportCode(item.flight?.fromCode || '', market) ||
     (clockRoute ? '' : airportCodeFromText(sideText(place, 'from'), market)) ||
@@ -476,22 +478,34 @@ function segmentFromItem(item: TripItem, trip: Trip): SegmentDraft | null {
   }
 }
 
-function collapseLayoverItems(items: TripItem[], trip: Trip): SegmentDraft[] {
+function fillMissingFromCodes(drafts: SegmentDraft[]): SegmentDraft[] {
+  return drafts.map((row, index) => {
+    if (row.fromCode || index === 0) return row
+    const prev = drafts[index - 1]
+    return prev.toCode ? { ...row, fromCode: prev.toCode } : row
+  })
+}
+
+function collapseLayoverItems(items: TripItem[], trip: Trip, previousTo = ''): SegmentDraft[] {
   const drafts: SegmentDraft[] = []
   const sorted = [...items].sort((a, b) => {
     const aKey = `${a.flight?.departDate || dateOn(trip.startDate, a.dayIndex)}T${a.time || '00:00'}`
     const bKey = `${b.flight?.departDate || dateOn(trip.startDate, b.dayIndex)}T${b.time || '00:00'}`
     return aKey.localeCompare(bKey)
   })
-  for (const item of sorted) {
-    const segment = segmentFromItem(item, trip)
-    if (!segment) continue
+  const filled = fillMissingFromCodes(sorted.map((item) => segmentFromItem(item, trip)).filter((row): row is SegmentDraft => Boolean(row)))
+  if (filled[0] && !filled[0].fromCode && previousTo) filled[0] = { ...filled[0], fromCode: previousTo }
+  for (let index = 0; index < filled.length; index += 1) {
+    const segment = filled[index]
+    const item = sorted[index]
     const prev = drafts[drafts.length - 1]
+    const sameFlight = Boolean(prev?.flightNo && prev.flightNo === segment.flightNo)
+    const markedLayover = item?.flight?.journeyKind === 'layover'
     if (
       prev &&
       !prev.layovers.length &&
       !segment.layovers.length &&
-      item.flight?.journeyKind === 'layover' &&
+      (markedLayover || sameFlight) &&
       prev.flightNo &&
       prev.flightNo === segment.flightNo &&
       prev.toCode === segment.fromCode
@@ -527,88 +541,92 @@ function usableFlight(item: TripItem, trip: Trip): boolean {
   return item.kind === 'flight' && Boolean(segmentFromItem(item, trip))
 }
 
-function continuesFlight(prev: TripItem, next: TripItem, trip: Trip): boolean {
-  const before = segmentFromItem(prev, trip)
-  const after = segmentFromItem(next, trip)
-  if (!before?.toCode || !after?.fromCode) return false
-  return before.toCode === after.fromCode && before.arriveDate === after.departDate
+function linksFlight(prev: SegmentDraft, next: SegmentDraft, outboundDate: string, returnDate: string): boolean {
+  const fromCode = next.fromCode || prev.toCode
+  if (!prev.toCode || !fromCode || prev.toCode !== fromCode) return false
+  if (!prev.arriveDate || !next.departDate || next.departDate < prev.arriveDate) return false
+  const nextDay = next.departDate === prev.arriveDate || next.departDate === addDays(prev.arriveDate, 1)
+  const between = Boolean(outboundDate && returnDate && next.departDate > outboundDate && next.departDate < returnDate)
+  return nextDay || between
 }
 
-function destinationCode(trip: Trip): string {
-  return airportCodeFromText(trip.destination || '', trip.market)
-}
-
-function pickLegacyFlights(trip: Trip, used: Set<string>): { outbound: TripItem[]; inbound: TripItem[] } {
+function setupFlightPick(trip: Trip): SetupFlightPick {
   const flights = trip.items
-    .filter((item) => usableFlight(item, trip) && item.flight?.journey !== 'city' && !used.has(item.id))
+    .filter((item) => usableFlight(item, trip))
     .sort((a, b) => flightSortKey(a, trip).localeCompare(flightSortKey(b, trip)))
-  if (!flights.length) return { outbound: [], inbound: [] }
+  const drafts = fillMissingFromCodes(
+    flights.map((item) => segmentFromItem(item, trip)).filter((row): row is SegmentDraft => Boolean(row)),
+  )
+  const draftOf = (item: TripItem) => drafts[flights.indexOf(item)]
 
-  const dest = destinationCode(trip)
-  const outbound: TripItem[] = []
-  const start = flights.findIndex((item) => {
-    const row = segmentFromItem(item, trip)
-    return Boolean(row && (isKoreaCode(row.fromCode) || !isKoreaCode(row.toCode)))
-  })
-  if (start >= 0) {
-    outbound.push(flights[start])
-    for (let index = start + 1; index < flights.length; index += 1) {
-      const prev = outbound[outbound.length - 1]
-      const next = flights[index]
-      const arrived = segmentFromItem(prev, trip)
-      const coming = segmentFromItem(next, trip)
-      if (!arrived || !coming) break
-      if (isKoreaCode(coming.toCode)) break
-      if (dest && arrived.toCode === dest) break
-      if (!continuesFlight(prev, next, trip)) break
-      outbound.push(next)
-    }
-  }
+  const markedOut = flights.filter((item) => item.flight?.journey === 'outbound')
+  const markedIn = flights.filter((item) => item.flight?.journey === 'return')
+  let start = markedOut.length
+    ? flights.indexOf(markedOut[0])
+    : flights.findIndex((item) => {
+        const row = draftOf(item)
+        return Boolean(row && (isKoreaCode(row.fromCode) || !isKoreaCode(row.toCode)))
+      })
+  if (start < 0) start = 0
 
-  const outboundIds = new Set(outbound.map((item) => item.id))
   let end = -1
-  for (let index = flights.length - 1; index >= 0; index -= 1) {
-    if (outboundIds.has(flights[index].id)) continue
-    const row = segmentFromItem(flights[index], trip)
-    if (row && isKoreaCode(row.toCode)) {
-      end = index
-      break
-    }
-  }
+  if (markedIn.length) end = flights.indexOf(markedIn[markedIn.length - 1])
   if (end < 0) {
     for (let index = flights.length - 1; index >= 0; index -= 1) {
-      if (!outboundIds.has(flights[index].id)) {
+      const row = draftOf(flights[index])
+      if (row && isKoreaCode(row.toCode)) {
         end = index
         break
       }
     }
   }
-  const inbound: TripItem[] = []
-  if (end >= 0 && !outboundIds.has(flights[end].id)) {
-    inbound.unshift(flights[end])
+  if (end < 0 && flights.length > 1) end = flights.length - 1
+
+  const outboundDate = start >= 0 ? draftOf(flights[start])?.departDate || '' : ''
+  const returnDraft = end >= 0 ? draftOf(flights[end]) : undefined
+  const returnDate = returnDraft?.arriveDate || returnDraft?.departDate || trip.endDate || ''
+  const arrivesDestination = (code: string) => {
+    const airport = airportForMarket(code, trip.market)
+    const dest = trip.destination || ''
+    return Boolean(code && dest && (dest.includes(code) || (airport && dest.includes(airport.city))))
+  }
+
+  const inboundItems: TripItem[] = []
+  if (end >= 0 && flights[end]) {
+    inboundItems.unshift(flights[end])
     for (let index = end - 1; index >= 0; index -= 1) {
-      const next = inbound[0]
-      const prev = flights[index]
-      if (outboundIds.has(prev.id)) break
-      const leaving = segmentFromItem(prev, trip)
-      if (!leaving || isKoreaCode(leaving.fromCode)) break
-      if (!continuesFlight(prev, next, trip)) break
-      inbound.unshift(prev)
+      const prevItem = flights[index]
+      const prev = draftOf(prevItem)
+      const next = draftOf(inboundItems[0])
+      if (!prev || !next) break
+      if (index === start) break
+      if (isKoreaCode(prev.fromCode)) break
+      if (outboundDate && prev.departDate <= outboundDate && prevItem.flight?.journey !== 'return') break
+      if (arrivesDestination(prev.toCode) && !arrivesDestination(prev.fromCode)) break
+      if (!linksFlight(prev, next, outboundDate, returnDate)) break
+      inboundItems.unshift(prevItem)
     }
   }
-  return { outbound, inbound }
-}
 
-function setupFlightPick(trip: Trip): SetupFlightPick {
-  const markedOut = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'outbound')
-  const markedIn = trip.items.filter((item) => item.kind === 'flight' && item.flight?.journey === 'return')
-  const used = new Set([...markedOut, ...markedIn].map((item) => item.id))
-  const legacy = pickLegacyFlights(trip, used)
-  const outboundItems = markedOut.length ? markedOut : legacy.outbound
-  const inboundItems = markedIn.length ? markedIn : legacy.inbound
+  const inboundIds = new Set(inboundItems.map((item) => item.id))
+  const outboundItems: TripItem[] = []
+  if (start >= 0 && flights[start] && !inboundIds.has(flights[start].id)) {
+    outboundItems.push(flights[start])
+    for (let index = start + 1; index < flights.length; index += 1) {
+      if (inboundIds.has(flights[index].id)) break
+      const prev = draftOf(outboundItems[outboundItems.length - 1])
+      const next = draftOf(flights[index])
+      if (!prev || !next) break
+      if (isKoreaCode(next.toCode)) break
+      if (!linksFlight(prev, next, outboundDate, returnDate)) break
+      outboundItems.push(flights[index])
+    }
+  }
+
+  const outbound = collapseLayoverItems(outboundItems, trip)
   return {
-    outbound: collapseLayoverItems(outboundItems, trip),
-    inbound: collapseLayoverItems(inboundItems, trip),
+    outbound,
+    inbound: collapseLayoverItems(inboundItems, trip, outbound[outbound.length - 1]?.toCode || ''),
     ids: [...outboundItems, ...inboundItems].map((item) => item.id),
   }
 }

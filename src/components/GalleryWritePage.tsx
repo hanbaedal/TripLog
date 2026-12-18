@@ -122,7 +122,11 @@ export function GalleryWritePage({ editPhotoId, pageMode = 'upload', onEditClose
     setBusy(true)
     setError('')
     try {
-      const src = values.pendingSrc?.trim() || ''
+      const picked =
+        target && values.photoId && values.photoId !== target.id
+          ? photos.find((row) => row.id === values.photoId)
+          : undefined
+      const src = values.pendingSrc?.trim() || picked?.src || target?.src || ''
       if (!target && !src) {
         setError('갤러리에서 사진을 선택해 주세요.')
         return

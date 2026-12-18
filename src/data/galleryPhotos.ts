@@ -74,7 +74,7 @@ function resolveGallerySrc(photo: GalleryPhoto, seed?: GalleryPhoto): string {
 function enrichGalleryPhoto(photo: GalleryPhoto): GalleryPhoto {
   const seed = CATALOG_BY_ID.get(photo.id)
   const category = normalizeGalleryCategory(photo.category || seed?.category || 'sight') as GalleryCategory
-  const city = (seed?.catalog ? seed.city : '') || photo.city || seed?.city || 'dalian'
+  const city = photo.city || seed?.city || 'dalian'
   const cities = seed?.cities?.length ? seed.cities : photo.cities
   const guessedSight =
     photo.sightType ||
@@ -115,8 +115,7 @@ export function mergeGallery(userPhotos: GalleryPhoto[]): GalleryPhoto[] {
       if (RETIRED_GALLERY_IDS.has(row.id)) continue
       const enriched = enrichGalleryPhoto(row)
       if (!hasDisplayableGallerySrc(enriched) && !enriched.mediaMissing) continue
-      const seed = CATALOG_BY_ID.get(enriched.id)
-      byId.set(enriched.id, seed ? { ...seed, ...enriched, src: enriched.src, city: enriched.city, cities: enriched.cities, title: seed.title || enriched.title } : enriched)
+      byId.set(enriched.id, enriched)
     }
     return [...byId.values()]
   }

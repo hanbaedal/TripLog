@@ -15,7 +15,7 @@ type Props = {
   onSaved: () => void
 }
 
-export function GalleryEditModal({ photo, user, market, catalogMode = false, onClose, onSaved }: Props) {
+export function GalleryEditModal({ photo, photos, user, market, catalogMode = false, onClose, onSaved }: Props) {
   const supervisor = isSupervisor(user)
   const [form, setForm] = useState<PhotoFormValues>(() => photoToFormValues(photo))
   const [busy, setBusy] = useState(false)
@@ -30,7 +30,8 @@ export function GalleryEditModal({ photo, user, market, catalogMode = false, onC
     setBusy(true)
     setError('')
     try {
-      const src = form.pendingSrc?.trim() || ''
+      const picked = form.photoId && form.photoId !== photo.id ? photos.find((row) => row.id === form.photoId) : undefined
+      const src = form.pendingSrc?.trim() || picked?.src || photo.src || ''
       await saveGalleryPhoto({
         id: photo.id,
         title: form.title.trim(),
