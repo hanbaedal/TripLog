@@ -12,6 +12,7 @@ import {
 import { budgetKindForItem } from './tripItem'
 import { itemActual, itemBudget } from './tripItem'
 import { dayCount, dateOn, formatLong, formatRange } from './dates'
+import { formatItemRange } from './scheduleTime'
 
 export type GuideRow = {
   time?: string
@@ -176,7 +177,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
         ? ['출도착 시간과 편명을 여정 카드에서 그대로 가져왔습니다.']
         : ['아직 항공 일정이 없습니다. 플래너에서 편명을 넣으면 이 칸이 채워집니다.'],
       rows: flights.map((f) => ({
-        time: `${f.dayIndex + 1}일차 ${f.time}`,
+        time: `${f.dayIndex + 1}일차 ${formatItemRange(f)}`,
         label: f.title,
         detail: itemDetail(f),
         cost: rowCost(f),
@@ -189,7 +190,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
         ? ['항공과 별도로, 기차·버스·택시·렌터카 등 현지 이동만 모았습니다.']
         : ['교통 일정이 없습니다. 플래너의 「교통」에서 추가할 수 있습니다.'],
       rows: transportItems.map((m) => ({
-        time: `${m.dayIndex + 1}일차 ${m.time}`,
+        time: `${m.dayIndex + 1}일차 ${formatItemRange(m)}`,
         label: m.title,
         detail: itemDetail(m),
         cost: rowCost(m),
@@ -202,7 +203,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
         ? ['숙박은 Track My Stay — 머무는 곳을 일정에 붙여 밤마다 확인할 수 있습니다.']
         : ['숙소가 아직 없습니다. 체크인 정보를 넣으면 안내서에 주소와 비용이 함께 실립니다.'],
       rows: hotels.map((h) => ({
-        time: `${h.dayIndex + 1}일차 ${h.time}`,
+        time: `${h.dayIndex + 1}일차 ${formatItemRange(h)}`,
         label: h.title,
         detail: itemDetail(h),
         cost: rowCost(h),
@@ -219,7 +220,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
       paragraphs: [dayParagraph(items)],
       rows: [
         ...items.map((item) => ({
-          time: item.time,
+          time: formatItemRange(item),
           label: item.title,
           detail: itemDetail(item),
           cost: rowCost(item),

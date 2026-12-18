@@ -37,7 +37,7 @@ import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
 import { addMinutes, type LegChoice, type MealChoice } from '../lib/placeLeg'
-import { defaultDuration, formatItemRange, formatItemSpan, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
+import { defaultDuration, formatItemRange, formatItemSpan, itemDuration, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 type Props = {
@@ -797,7 +797,10 @@ export function Planner({
               )
               return (
                 <div key={line.key} className={`item-row day-depth-${line.depth}`}>
-                  <div className="item-time">{item.time}</div>
+                  <div className="item-time">
+                    <b>{item.time}</b>
+                    {itemDuration(item) ? <span>{itemEnd(item)}</span> : null}
+                  </div>
                   <div className="rail">
                     <div className={`dot ${item.kind}`} />
                   </div>

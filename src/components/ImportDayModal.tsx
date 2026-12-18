@@ -3,6 +3,7 @@ import type { SampleRecord, Trip, TripItem } from '../types'
 import { cloneSampleTrip, listSamples } from '../data/samples'
 import { dateOn, dayCount, formatRange, formatShort } from '../lib/dates'
 import { KIND_LABEL } from '../lib/costs'
+import { itemEnd } from '../lib/scheduleTime'
 import { rescaleConnectItems } from '../lib/pax'
 
 type Props = {
@@ -259,7 +260,10 @@ export function ImportDayModal({
                           checked={picked.has(item.id)}
                           onChange={() => toggleItem(item.id)}
                         />
-                        <span className="import-day-time">{item.time}</span>
+                        <span className="import-day-time">
+                          <b>{item.time}</b>
+                          {itemEnd(item) && itemEnd(item) !== item.time ? <span>{itemEnd(item)}</span> : null}
+                        </span>
                         <span className="import-day-body">
                           <span className={`badge ${item.kind}`}>{KIND_LABEL[item.kind]}</span>
                           <strong>{item.title}</strong>

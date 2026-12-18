@@ -16,7 +16,10 @@ export function defaultDuration(kind: ItemKind, mealSlot?: MealSlot, mode?: Tran
     if (mode === 'subway' || mode === 'bus' || mode === 'train') return 40
     return 30
   }
-  return 0
+  if (kind === 'flight') return 0
+  if (kind === 'hotel') return 60
+  if (kind === 'reserve') return 30
+  return 30
 }
 
 function clockMinutes(time: string): number | null {
@@ -30,22 +33,26 @@ export function itemDuration(item: TripItem): number {
   if (item.kind === 'flight' && item.flight?.arriveTime) {
     const start = clockMinutes(item.time)
     const end = clockMinutes(item.flight.arriveTime)
-    if (start != null && end != null && end > start) return end - start
+    if (start != null && end != null) {
+      const diff = end - start
+      return diff > 0 ? diff : diff + 24 * 60
+    }
   }
   return defaultDuration(item.kind, item.mealSlot, item.transportMode)
 }
 
 export function itemEnd(item: TripItem): string {
+  if (item.kind === 'flight' && item.flight?.arriveTime) return item.flight.arriveTime
   const minutes = itemDuration(item)
-  if (!minutes) return item.time
+  if (!minutes) return ''
   return addMinutes(item.time, minutes)
 }
 
-/** 카드용. 시작 시각은 왼쪽 열에 이미 있다. */
+/** 카드용. 시작·끝 시각은 왼쪽 열에 둔다. */
 export function formatItemSpan(item: TripItem): string {
   const minutes = itemDuration(item)
   if (!minutes) return ''
-  return `끝 ${itemEnd(item)} · ${minutes}분`
+  return `${minutes}분`
 }
 
 export function formatItemRange(item: TripItem): string {
