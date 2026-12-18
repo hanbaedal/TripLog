@@ -166,7 +166,6 @@ async function upsertSpotRow(row) {
         cityId: row.cityId,
         nameZh: row.nameZh || '',
         addressZh: row.addressZh || '',
-        src: row.src || '',
         catalog: true,
         ownerName: '',
         at: new Date(),

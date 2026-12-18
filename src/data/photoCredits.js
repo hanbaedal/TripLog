@@ -726,5 +726,194 @@ export const PHOTO_CREDITS = {
     "license": "CC BY-SA 3.0",
     "artist": "Yongchangjang",
     "creditUrl": "https://commons.wikimedia.org/wiki/File:Gloydius_ussuriensis.JPG"
+  },
+  "spot-dalian-7": {
+    "title": "File:大连付家庄公园沙滩海水.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/%E5%A4%A7%E8%BF%9E%E4%BB%98%E5%AE%B6%E5%BA%84%E5%85%AC%E5%9B%AD%E6%B2%99%E6%BB%A9%E6%B5%B7%E6%B0%B4.jpg/1280px-%E5%A4%A7%E8%BF%9E%E4%BB%98%E5%AE%B6%E5%BA%84%E5%85%AC%E5%9B%AD%E6%B2%99%E6%BB%A9%E6%B5%B7%E6%B0%B4.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "董辰兴",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E8%BF%9E%E4%BB%98%E5%AE%B6%E5%BA%84%E5%85%AC%E5%9B%AD%E6%B2%99%E6%BB%A9%E6%B5%B7%E6%B0%B4.jpg"
+  },
+  "spot-yantai-5": {
+    "title": "File:烟台滨海广场清晨西望烟台山海鸥.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/%E7%83%9F%E5%8F%B0%E6%BB%A8%E6%B5%B7%E5%B9%BF%E5%9C%BA%E6%B8%85%E6%99%A8%E8%A5%BF%E6%9C%9B%E7%83%9F%E5%8F%B0%E5%B1%B1%E6%B5%B7%E9%B8%A5.jpg/1280px-%E7%83%9F%E5%8F%B0%E6%BB%A8%E6%B5%B7%E5%B9%BF%E5%9C%BA%E6%B8%85%E6%99%A8%E8%A5%BF%E6%9C%9B%E7%83%9F%E5%8F%B0%E5%B1%B1%E6%B5%B7%E9%B8%A5.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "董辰兴",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E7%83%9F%E5%8F%B0%E6%BB%A8%E6%B5%B7%E5%B9%BF%E5%9C%BA%E6%B8%85%E6%99%A8%E8%A5%BF%E6%9C%9B%E7%83%9F%E5%8F%B0%E5%B1%B1%E6%B5%B7%E9%B8%A5.jpg"
+  },
+  "spot-yantai-7": {
+    "title": "File:20250402 北长山岛 石门.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/20250402_%E5%8C%97%E9%95%BF%E5%B1%B1%E5%B2%9B_%E7%9F%B3%E9%97%A8.jpg/1280px-20250402_%E5%8C%97%E9%95%BF%E5%B1%B1%E5%B2%9B_%E7%9F%B3%E9%97%A8.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "祝鱼贵",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:20250402_%E5%8C%97%E9%95%BF%E5%B1%B1%E5%B2%9B_%E7%9F%B3%E9%97%A8.jpg"
+  },
+  "spot-yantai-10": {
+    "title": "File:Yantai Golden Beach Seaside Park.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Yantai_Golden_Beach_Seaside_Park.jpg/1280px-Yantai_Golden_Beach_Seaside_Park.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jinsin chen",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Yantai_Golden_Beach_Seaside_Park.jpg"
+  },
+  "spot-qingdao-10": {
+    "title": "File:St Michaels Cathedral Qingdao Interior.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/St_Michaels_Cathedral_Qingdao_Interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "license": "Public domain",
+    "artist": "Noraft",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:St_Michaels_Cathedral_Qingdao_Interior.jpg"
+  },
+  "spot-harbin-9": {
+    "title": "File:哈尔滨太阳岛雪雕, 2010-01-10 01.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/%E5%93%88%E5%B0%94%E6%BB%A8%E5%A4%AA%E9%98%B3%E5%B2%9B%E9%9B%AA%E9%9B%95%2C_2010-01-10_01.jpg/1280px-%E5%93%88%E5%B0%94%E6%BB%A8%E5%A4%AA%E9%98%B3%E5%B2%9B%E9%9B%AA%E9%9B%95%2C_2010-01-10_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 3.0",
+    "artist": "江上清风1961",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E5%93%88%E5%B0%94%E6%BB%A8%E5%A4%AA%E9%98%B3%E5%B2%9B%E9%9B%AA%E9%9B%95,_2010-01-10_01.jpg"
+  },
+  "spot-harbin-10": {
+    "title": "File:Heilongjiang Forest Botanical Garden 2015-05-16-03.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Heilongjiang_Forest_Botanical_Garden_2015-05-16-03.jpg/1280px-Heilongjiang_Forest_Botanical_Garden_2015-05-16-03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Caliva",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Heilongjiang_Forest_Botanical_Garden_2015-05-16-03.jpg"
+  },
+  "spot-xian-10": {
+    "title": "File:Han Yang Ling 01.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Han_Yang_Ling_01.JPG/1280px-Han_Yang_Ling_01.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "Public domain",
+    "artist": "Brücke-Osteuropa",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Han_Yang_Ling_01.JPG"
+  },
+  "spot-chengdu-11": {
+    "title": "File:Du Fu cao tang.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Du_Fu_cao_tang.jpg/1280px-Du_Fu_cao_tang.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "artist": "User:唐戈",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Du_Fu_cao_tang.jpg"
+  },
+  "spot-taihang-1": {
+    "title": "File:Taihang Mountains 太行山 - panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Taihang_Mountains_%E5%A4%AA%E8%A1%8C%E5%B1%B1_-_panoramio.jpg/1280px-Taihang_Mountains_%E5%A4%AA%E8%A1%8C%E5%B1%B1_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "artist": "SIMPLE",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Taihang_Mountains_%E5%A4%AA%E8%A1%8C%E5%B1%B1_-_panoramio.jpg"
+  },
+  "spot-taihang-5": {
+    "title": "File:林州太行天路景区风光 2020-10-16 1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/%E6%9E%97%E5%B7%9E%E5%A4%AA%E8%A1%8C%E5%A4%A9%E8%B7%AF%E6%99%AF%E5%8C%BA%E9%A3%8E%E5%85%89_2020-10-16_1.jpg/1280px-%E6%9E%97%E5%B7%9E%E5%A4%AA%E8%A1%8C%E5%A4%A9%E8%B7%AF%E6%99%AF%E5%8C%BA%E9%A3%8E%E5%85%89_2020-10-16_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ngguls",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E6%9E%97%E5%B7%9E%E5%A4%AA%E8%A1%8C%E5%A4%A9%E8%B7%AF%E6%99%AF%E5%8C%BA%E9%A3%8E%E5%85%89_2020-10-16_1.jpg"
+  },
+  "spot-taihang-9": {
+    "title": "File:古石林州市石板岩镇段.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/%E5%8F%A4%E7%9F%B3%E6%9E%97%E5%B7%9E%E5%B8%82%E7%9F%B3%E6%9D%BF%E5%B2%A9%E9%95%87%E6%AE%B5.jpg/1280px-%E5%8F%A4%E7%9F%B3%E6%9E%97%E5%B7%9E%E5%B8%82%E7%9F%B3%E6%9D%BF%E5%B2%A9%E9%95%87%E6%AE%B5.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Ngguls",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E5%8F%A4%E7%9F%B3%E6%9E%97%E5%B7%9E%E5%B8%82%E7%9F%B3%E6%9D%BF%E5%B2%A9%E9%95%87%E6%AE%B5.jpg"
+  },
+  "spot-taihang-10": {
+    "title": "File:石板岩桥 Slate rock bridge - panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/%E7%9F%B3%E6%9D%BF%E5%B2%A9%E6%A1%A5_Slate_rock_bridge_-_panoramio.jpg/1280px-%E7%9F%B3%E6%9D%BF%E5%B2%A9%E6%A1%A5_Slate_rock_bridge_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "artist": "SIMPLE",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E7%9F%B3%E6%9D%BF%E5%B2%A9%E6%A1%A5_Slate_rock_bridge_-_panoramio.jpg"
+  },
+  "spot-zhangjiajie-3": {
+    "title": "File:Zhangjiajie, Tianmen mountain - panoramio (1).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Zhangjiajie%2C_Tianmen_mountain_-_panoramio_%281%29.jpg/1280px-Zhangjiajie%2C_Tianmen_mountain_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 3.0",
+    "artist": "Kovacs Bela-Hungary",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Zhangjiajie,_Tianmen_mountain_-_panoramio_(1).jpg"
+  },
+  "spot-zhangjiajie-5": {
+    "title": "File:ZhangjiajieGlassByHighestBridges.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/ZhangjiajieGlassByHighestBridges.jpg/1280px-ZhangjiajieGlassByHighestBridges.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "HighestBridges",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:ZhangjiajieGlassByHighestBridges.jpg"
+  },
+  "spot-zhangjiajie-8": {
+    "title": "File:Bailong Elevator.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Bailong_Elevator.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "license": "CC BY-SA 3.0",
+    "artist": "Ivan Dubya",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Bailong_Elevator.jpg"
+  },
+  "spot-yunnan-5": {
+    "title": "File:Tea fields in front of Buddhist symbols.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tea_fields_in_front_of_Buddhist_symbols.jpg/1280px-Tea_fields_in_front_of_Buddhist_symbols.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 2.0",
+    "artist": "Taco Witte",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Tea_fields_in_front_of_Buddhist_symbols.jpg"
+  },
+  "spot-guizhou-2": {
+    "title": "File:Huangguoshu Folk Museum in Tianxingqiao Scenic Spot 01.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Huangguoshu_Folk_Museum_in_Tianxingqiao_Scenic_Spot_01.jpg/1280px-Huangguoshu_Folk_Museum_in_Tianxingqiao_Scenic_Spot_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 3.0",
+    "artist": "Huangdan2060",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Huangguoshu_Folk_Museum_in_Tianxingqiao_Scenic_Spot_01.jpg"
+  },
+  "spot-guizhou-5": {
+    "title": "File:Guizhou Zhenyuan Ancient Town22.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Guizhou_Zhenyuan_Ancient_Town22.jpg/1280px-Guizhou_Zhenyuan_Ancient_Town22.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 2.5",
+    "artist": "杰·影",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Guizhou_Zhenyuan_Ancient_Town22.jpg"
+  },
+  "spot-guizhou-6": {
+    "title": "File:Xiaoqikong.JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Xiaoqikong.JPG/1280px-Xiaoqikong.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "artist": "Fanghong",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Xiaoqikong.JPG"
+  },
+  "spot-guizhou-8": {
+    "title": "File:贵州安顺龙宫景区一湖.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/%E8%B4%B5%E5%B7%9E%E5%AE%89%E9%A1%BA%E9%BE%99%E5%AE%AB%E6%99%AF%E5%8C%BA%E4%B8%80%E6%B9%96.jpg/1280px-%E8%B4%B5%E5%B7%9E%E5%AE%89%E9%A1%BA%E9%BE%99%E5%AE%AB%E6%99%AF%E5%8C%BA%E4%B8%80%E6%B9%96.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Jayden Chao",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E8%B4%B5%E5%B7%9E%E5%AE%89%E9%A1%BA%E9%BE%99%E5%AE%AB%E6%99%AF%E5%8C%BA%E4%B8%80%E6%B9%96.jpg"
+  },
+  "spot-cn-extra-zhangjiajie-3": {
+    "title": "File:金鞭溪 - panoramio.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/%E9%87%91%E9%9E%AD%E6%BA%AA_-_panoramio.jpg/1280px-%E9%87%91%E9%9E%AD%E6%BA%AA_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY 3.0",
+    "artist": "gdczjkk",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E9%87%91%E9%9E%AD%E6%BA%AA_-_panoramio.jpg"
+  },
+  "spot-baekdusan-10": {
+    "title": "File:长白山峡谷-2017-08-24 1.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/%E9%95%BF%E7%99%BD%E5%B1%B1%E5%B3%A1%E8%B0%B7-2017-08-24_1.jpg/1280px-%E9%95%BF%E7%99%BD%E5%B1%B1%E5%B3%A1%E8%B0%B7-2017-08-24_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "Antigng",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%E9%95%BF%E7%99%BD%E5%B1%B1%E5%B3%A1%E8%B0%B7-2017-08-24_1.jpg"
+  },
+  "spot-kr-gangwon-3": {
+    "title": "File:발왕산.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/%EB%B0%9C%EC%99%95%EC%82%B0.jpg/1280px-%EB%B0%9C%EC%99%95%EC%82%B0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC0",
+    "artist": "사도바울",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%EB%B0%9C%EC%99%95%EC%82%B0.jpg"
+  },
+  "spot-kr-gangwon-9": {
+    "title": "File:무릉계곡(AMJ).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/%EB%AC%B4%EB%A6%89%EA%B3%84%EA%B3%A1%28AMJ%29.jpg/1280px-%EB%AC%B4%EB%A6%89%EA%B3%84%EA%B3%A1%28AMJ%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "artist": "칼빈500",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%EB%AC%B4%EB%A6%89%EA%B3%84%EA%B3%A1(AMJ).jpg"
+  },
+  "spot-kr-chungcheong-4": {
+    "title": "File:Gwaneum Peak at Songnisan.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Gwaneum_Peak_at_Songnisan.jpg/1280px-Gwaneum_Peak_at_Songnisan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 2.5",
+    "artist": "Yoo Chung",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:Gwaneum_Peak_at_Songnisan.jpg"
+  },
+  "spot-kr-chungcheong-5": {
+    "title": "File:청풍호 구담봉.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d9/%EC%B2%AD%ED%92%8D%ED%98%B8_%EA%B5%AC%EB%8B%B4%EB%B4%89.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "license": "CC0",
+    "artist": "류금열",
+    "creditUrl": "https://commons.wikimedia.org/wiki/File:%EC%B2%AD%ED%92%8D%ED%98%B8_%EA%B5%AC%EB%8B%B4%EB%B4%89.jpg"
   }
-}
+}\n

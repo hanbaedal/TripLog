@@ -6,7 +6,35 @@ import { KR_SUBWAY_GALLERY_PHOTOS } from '../src/data/krSubwayGalleryCatalog.js'
 import { CN_FAMOUS_GALLERY_PHOTOS } from '../src/data/cnFamousCatalog.js'
 import { CN_CITY_SPOT_GALLERY_PHOTOS } from '../src/data/cnCitySpotGallery.js'
 import { SAMPLE_MEAL_PHOTOS } from '../src/data/sampleMealPhotos.js'
+import { CN_EXTRA_SPOTS } from '../src/data/cnExtraSpotCatalog.js'
+import { KR_EXTRA_SPOTS } from '../src/data/krExtraSpotCatalog.js'
+import { krAttractionCity } from '../src/data/krAttractionCities.js'
+import { PHOTO_CREDITS } from '../src/data/photoCredits.js'
 import { normalizeCity, normalizeGalleryCategory, normalizeSightType } from '../src/data/galleryTaxonomy.js'
+
+const EXTRA_GALLERY_PHOTOS = [
+  ...CN_EXTRA_SPOTS.filter((spot) => PHOTO_CREDITS[spot.id]).map((spot) => ({
+    id: spot.id,
+    title: spot.name,
+    src: `/samples/spots/${spot.id}.jpg`,
+    catalog: true,
+    city: String(spot.cityId || '').replace(/^info-/, ''),
+    category: 'sight',
+    sightType: 'town',
+  })),
+  ...KR_EXTRA_SPOTS.filter((spot) => PHOTO_CREDITS[spot.id]).map((spot) => {
+    const city = krAttractionCity(spot.city)
+    return {
+      id: spot.id,
+      title: spot.name,
+      src: `/samples/spots/${spot.id}.jpg`,
+      catalog: true,
+      city: city?.slug || 'kr-seoul',
+      category: 'sight',
+      sightType: 'town',
+    }
+  }),
+]
 
 function catalogMeta(row) {
   return {
@@ -57,6 +85,7 @@ export async function seedGallery() {
     ...CN_FAMOUS_GALLERY_PHOTOS,
     ...CN_CITY_SPOT_GALLERY_PHOTOS,
     ...SAMPLE_MEAL_PHOTOS,
+    ...EXTRA_GALLERY_PHOTOS,
   ]) {
     if (removed.has(row.id)) continue
     await upsertCatalogPhoto(row)

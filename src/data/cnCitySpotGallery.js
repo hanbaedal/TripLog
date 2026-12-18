@@ -1429,5 +1429,225 @@ export const CN_CITY_SPOT_GALLERY_PHOTOS = [
     "category": "sight",
     "sightType": "town",
     "market": "cn"
+  },
+  {
+    "id": "spot-dalian-7",
+    "title": "풍리해변",
+    "src": "/samples/spots/spot-dalian-7.jpg",
+    "catalog": true,
+    "city": "dalian",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-yantai-5",
+    "title": "해변공원",
+    "src": "/samples/spots/spot-yantai-5.jpg",
+    "catalog": true,
+    "city": "yantai",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-yantai-7",
+    "title": "장어섬",
+    "src": "/samples/spots/spot-yantai-7.jpg",
+    "catalog": true,
+    "city": "yantai",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-yantai-10",
+    "title": "황금해변",
+    "src": "/samples/spots/spot-yantai-10.jpg",
+    "catalog": true,
+    "city": "yantai",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-qingdao-10",
+    "title": "스텝파",
+    "src": "/samples/spots/spot-qingdao-10.jpg",
+    "catalog": true,
+    "city": "qingdao",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-harbin-9",
+    "title": "눈조각박람회",
+    "src": "/samples/spots/spot-harbin-9.jpg",
+    "catalog": true,
+    "city": "harbin",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-harbin-10",
+    "title": "보수원",
+    "src": "/samples/spots/spot-harbin-10.jpg",
+    "catalog": true,
+    "city": "harbin",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-xian-10",
+    "title": "한총",
+    "src": "/samples/spots/spot-xian-10.jpg",
+    "catalog": true,
+    "city": "xian",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-chengdu-11",
+    "title": "왕jianglou",
+    "src": "/samples/spots/spot-chengdu-11.jpg",
+    "catalog": true,
+    "city": "chengdu",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-taihang-1",
+    "title": "홍ya대협곡",
+    "src": "/samples/spots/spot-taihang-1.jpg",
+    "catalog": true,
+    "city": "taihang",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-taihang-5",
+    "title": "태행대협곡",
+    "src": "/samples/spots/spot-taihang-5.jpg",
+    "catalog": true,
+    "city": "taihang",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-taihang-9",
+    "title": "석회동",
+    "src": "/samples/spots/spot-taihang-9.jpg",
+    "catalog": true,
+    "city": "taihang",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-taihang-10",
+    "title": "태행숲",
+    "src": "/samples/spots/spot-taihang-10.jpg",
+    "catalog": true,
+    "city": "taihang",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-zhangjiajie-3",
+    "title": "텐먼산",
+    "src": "/samples/spots/spot-zhangjiajie-3.jpg",
+    "catalog": true,
+    "city": "zhangjiajie",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-zhangjiajie-5",
+    "title": "유리다리",
+    "src": "/samples/spots/spot-zhangjiajie-5.jpg",
+    "catalog": true,
+    "city": "zhangjiajie",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-zhangjiajie-8",
+    "title": "백룡엘리베이터",
+    "src": "/samples/spots/spot-zhangjiajie-8.jpg",
+    "catalog": true,
+    "city": "zhangjiajie",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-yunnan-5",
+    "title": "푸저",
+    "src": "/samples/spots/spot-yunnan-5.jpg",
+    "catalog": true,
+    "city": "yunnan",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-guizhou-2",
+    "title": "천성교",
+    "src": "/samples/spots/spot-guizhou-2.jpg",
+    "catalog": true,
+    "city": "guizhou",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-guizhou-5",
+    "title": "천주고성",
+    "src": "/samples/spots/spot-guizhou-5.jpg",
+    "catalog": true,
+    "city": "guizhou",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-guizhou-6",
+    "title": "지구공원",
+    "src": "/samples/spots/spot-guizhou-6.jpg",
+    "catalog": true,
+    "city": "guizhou",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-guizhou-8",
+    "title": "피피동",
+    "src": "/samples/spots/spot-guizhou-8.jpg",
+    "catalog": true,
+    "city": "guizhou",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
+  },
+  {
+    "id": "spot-baekdusan-10",
+    "title": "숲속공원",
+    "src": "/samples/spots/spot-baekdusan-10.jpg",
+    "catalog": true,
+    "city": "baekdusan",
+    "category": "sight",
+    "sightType": "town",
+    "market": "cn"
   }
 ]

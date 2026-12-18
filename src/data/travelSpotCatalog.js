@@ -86,7 +86,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-dalian-7",
     "sort": 7,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Fujiazhuang%20Beach%20Dalian.jpg?width=960",
+    "src": "/samples/spots/spot-dalian-7.jpg",
     "nameZh": "傅家庄海水浴场",
     "addressZh": "辽宁省大连市中山区滨海路傅家庄公园"
   },
@@ -203,7 +203,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-yantai-5",
     "sort": 5,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Yantai%20Beach%20Park.jpg?width=960",
+    "src": "/samples/spots/spot-yantai-5.jpg",
     "nameZh": "烟台海滨公园",
     "addressZh": "山东省烟台市芝罘区滨海中路烟台海滨公园"
   },
@@ -229,7 +229,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-yantai-7",
     "sort": 7,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Zhangyu%20Island%20Yantai.jpg?width=960",
+    "src": "/samples/spots/spot-yantai-7.jpg",
     "nameZh": "长岛北长山岛",
     "addressZh": "山东省烟台市长岛县北长山岛"
   },
@@ -268,7 +268,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-yantai-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Golden%20Beach%20Yantai.jpg?width=960",
+    "src": "/samples/spots/spot-yantai-10.jpg",
     "nameZh": "金沙滩海滨公园",
     "addressZh": "山东省烟台市开发区金沙滩海滨公园"
   },
@@ -411,7 +411,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-qingdao-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/St.%20Michael%20Cathedral%20Qingdao.jpg?width=960",
+    "src": "/samples/spots/spot-qingdao-10.jpg",
     "nameZh": "圣弥厄尔大教堂",
     "addressZh": "山东省青岛市市南区浙江路15号圣弥厄尔大教堂"
   },
@@ -541,7 +541,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-harbin-9",
     "sort": 9,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Harbin%20International%20Ice%20and%20Snow%20Sculpture%20Festival.jpg?width=960",
+    "src": "/samples/spots/spot-harbin-9.jpg",
     "nameZh": "太阳岛国际雪雕艺术博览会",
     "addressZh": "黑龙江省哈尔滨市松北区太阳岛风景区雪博会"
   },
@@ -554,7 +554,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-harbin-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Harbin%20Botanical%20Garden.jpg?width=960",
+    "src": "/samples/spots/spot-harbin-10.jpg",
     "nameZh": "黑龙江省森林植物园",
     "addressZh": "黑龙江省哈尔滨市香坊区哈平路83号黑龙江省森林植物园"
   },
@@ -1126,7 +1126,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-baekdusan-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Changbai%20Forest%20Park.jpg?width=960",
+    "src": "/samples/spots/spot-baekdusan-10.jpg",
     "nameZh": "峡谷森林公园",
     "addressZh": "吉林省延边州安图县长白山峡谷森林公园"
   },
@@ -1269,7 +1269,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-xian-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Han%20Yang%20Ling.jpg?width=960",
+    "src": "/samples/spots/spot-xian-10.jpg",
     "nameZh": "汉阳陵博物馆",
     "addressZh": "陕西省西安市未央区汉阳陵博物馆"
   },
@@ -1425,7 +1425,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-chengdu-11",
     "sort": 11,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Du%20Fu%20cao%20tang.jpg?width=960",
+    "src": "/samples/spots/spot-chengdu-11.jpg",
     "nameZh": "杜甫草堂博物馆",
     "addressZh": "四川省成都市青羊区青华路37号杜甫草堂"
   },
@@ -1438,7 +1438,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-taihang-1",
     "sort": 1,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/%E5%A4%AA%E8%A1%8C%E5%B1%B1%E9%B8%9F%E7%9E%B0%20(%E6%B2%B3%E5%8D%97%E8%BE%89%E5%8E%BF).jpg?width=960",
+    "src": "/samples/spots/spot-taihang-1.jpg",
     "nameZh": "红旗渠太行大峡谷",
     "addressZh": "河南省安阳市林州市红旗渠太行大峡谷"
   },
@@ -1490,7 +1490,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-taihang-5",
     "sort": 5,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Guoliang%20Tunnel%20Taihang.jpg?width=960",
+    "src": "/samples/spots/spot-taihang-5.jpg",
     "nameZh": "太行大峡谷风景区",
     "addressZh": "河南省安阳市林州市石板岩乡太行大峡谷风景区"
   },
@@ -1542,7 +1542,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-taihang-9",
     "sort": 9,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Shihui%20Cave%20Henan.jpg?width=960",
+    "src": "/samples/spots/spot-taihang-9.jpg",
     "nameZh": "石板岩村",
     "addressZh": "河南省安阳市林州市石板岩乡石板岩村"
   },
@@ -1555,7 +1555,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-taihang-10",
     "sort": 10,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Taihang%20forest.jpg?width=960",
+    "src": "/samples/spots/spot-taihang-10.jpg",
     "nameZh": "太行山森林公园",
     "addressZh": "河南省安阳市林州市石板岩乡太行山森林公园"
   },
@@ -1750,7 +1750,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-zhangjiajie-3",
     "sort": 3,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Tianmen%2038330-Zhangjiajie%20(49047525877).jpg?width=960",
+    "src": "/samples/spots/spot-zhangjiajie-3.jpg",
     "nameZh": "天门山国家森林公园",
     "addressZh": "湖南省张家界市永定区天门山国家森林公园"
   },
@@ -1776,7 +1776,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-zhangjiajie-5",
     "sort": 5,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Zhangjiajie%20Glass%20Bridge.jpg?width=960",
+    "src": "/samples/spots/spot-zhangjiajie-5.jpg",
     "nameZh": "张家界大峡谷玻璃桥",
     "addressZh": "湖南省张家界市慈利县张家界大峡谷玻璃桥"
   },
@@ -1815,7 +1815,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-zhangjiajie-8",
     "sort": 8,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Bailong%20Elevator%20Zhangjiajie.jpg?width=960",
+    "src": "/samples/spots/spot-zhangjiajie-8.jpg",
     "nameZh": "百龙观光电梯",
     "addressZh": "湖南省张家界市武陵源区百龙观光电梯"
   },
@@ -1919,7 +1919,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-yunnan-5",
     "sort": 5,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Pu'er%20tea%20plantation.jpg?width=960",
+    "src": "/samples/spots/spot-yunnan-5.jpg",
     "nameZh": "普洱茶文化园",
     "addressZh": "云南省普洱市思茅区普洱茶文化园"
   },
@@ -2023,7 +2023,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-guizhou-2",
     "sort": 2,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Tianxing%20Bridge%20Guizhou.jpg?width=960",
+    "src": "/samples/spots/spot-guizhou-2.jpg",
     "nameZh": "天星桥景区",
     "addressZh": "贵州省安顺市镇宁县黄果树天星桥景区"
   },
@@ -2062,7 +2062,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-guizhou-5",
     "sort": 5,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Tianzhu%20Ancient%20Town.jpg?width=960",
+    "src": "/samples/spots/spot-guizhou-5.jpg",
     "nameZh": "镇远古城",
     "addressZh": "贵州省黔东南州镇远县镇远古城"
   },
@@ -2075,7 +2075,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-guizhou-6",
     "sort": 6,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Libo%20Karst%20Geopark.jpg?width=960",
+    "src": "/samples/spots/spot-guizhou-6.jpg",
     "nameZh": "荔波喀斯特地质公园",
     "addressZh": "贵州省黔南州荔波县荔波喀斯特地质公园"
   },
@@ -2101,7 +2101,7 @@ export const TRAVEL_SPOT_CATALOG = [
     "photoId": "spot-guizhou-8",
     "sort": 8,
     "catalog": true,
-    "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Pipa%20Cave%20Waterfall%20Guizhou.jpg?width=960",
+    "src": "/samples/spots/spot-guizhou-8.jpg",
     "nameZh": "龙宫漩塘",
     "addressZh": "贵州省安顺市西秀区龙宫风景区漩塘"
   },
