@@ -39,7 +39,7 @@ import {
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
 import { trackVisit } from './lib/visits'
-import { copyTrip, createTripShare, deleteTrip, filterTripsByMarket, listBackups, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, restoreBackup, upsertTrip } from './lib/trips'
+import { copyTrip, createTripShare, deleteTrip, filterTripsByMarket, listBackups, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, restoreBackup, saveBackups, upsertTrip } from './lib/trips'
 import { readMarket, writeMarket } from './lib/market'
 import type { AppView, SiteNav } from './lib/siteNav'
 import { isTaxonomyAdminView, taxonomyViewToKind } from './lib/siteNav'
