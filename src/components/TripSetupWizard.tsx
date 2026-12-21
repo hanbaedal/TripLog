@@ -591,6 +591,7 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
   const [farePurchase2, setFarePurchase2] = useState(trip?.flightFare?.purchase2 ? String(trip.flightFare.purchase2) : '')
   const [farePurchase3, setFarePurchase3] = useState(trip?.flightFare?.purchase3 ? String(trip.flightFare.purchase3) : '')
   const [error, setError] = useState('')
+  const [passportDraft, setPassportDraft] = useState<TripPrivateInfo | null>(null)
 
   function setPartyCount(kind: TravelerKind, count: number) {
     const nextCount = kind === 'adult' ? Math.max(1, Math.min(20, count)) : Math.max(0, Math.min(20, count))
@@ -949,6 +950,7 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
                   if (row.id === 'transport' && setupTransport && setupTransport !== 'flight') {
                     setGroundIn((current) => alignGround(groundOut, current))
                   }
+                  if (row.id === 'passport') setPassportDraft(privateInfo)
                   setPanel(row.id)
                 }}
               >
@@ -1142,16 +1144,18 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
                 ['child', '소아', partyCounts(privateInfo.travelers || []).children],
                 ['infant', '유아', partyCounts(privateInfo.travelers || []).infants],
               ] as const).map(([kind, label, count]) => (
-                <label className="flight-field" key={kind}>
+                <div className="flight-field party-stepper" key={kind}>
                   <span>{label}</span>
-                  <input
-                    type="number"
-                    min={kind === 'adult' ? 1 : 0}
-                    max={20}
-                    value={count}
-                    onChange={(event) => setPartyCount(kind, Number(event.target.value) || 0)}
-                  />
-                </label>
+                  <div className="stepper">
+                    <button type="button" aria-label={`${label} 줄이기`} onClick={() => setPartyCount(kind, count - 1)}>
+                      −
+                    </button>
+                    <strong>{count}</strong>
+                    <button type="button" aria-label={`${label} 늘리기`} onClick={() => setPartyCount(kind, count + 1)}>
+                      +
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
             <label className="gallery-write-title">비상연락처<input value={privateInfo.emergencyContact} onChange={(e) => setPrivateInfo({ ...privateInfo, emergencyContact: e.target.value })} /></label>
@@ -1195,6 +1199,17 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
               )
             })}
             <div className="modal-actions">
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  if (passportDraft) setPrivateInfo(passportDraft)
+                  setPassportDraft(null)
+                  setPanel(null)
+                }}
+              >
+                취소
+              </button>
               <button className="btn" type="submit">저장</button>
             </div>
           </form>
