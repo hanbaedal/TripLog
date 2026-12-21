@@ -753,6 +753,13 @@ export default function App() {
           setSetupTrip(null)
           setView(setupTrip ? 'planner' : 'trips')
         }}
+        onNotesSave={(nextNotes) => {
+          if (!setupTrip) return
+          const next = { ...setupTrip, notes: nextNotes }
+          setSetupTrip(next)
+          setTrip((cur) => (cur.id === next.id ? { ...cur, notes: nextNotes } : cur))
+          void persistTrip(next)
+        }}
         onDone={(next) => {
           const editing = setupTrip
           setSetupOpen(false)

@@ -31,6 +31,8 @@ type Props = {
   nav: SiteNav
   onClose: () => void
   onDone: (trip: Trip) => void
+  /** 참고사항만 바로 저장한다. 없으면 여행 정보 저장 때 함께 남긴다. */
+  onNotesSave?: (notes: string) => void
 }
 
 type Panel = 'transport' | 'title' | 'cover' | 'outbound' | 'city' | 'inbound' | 'passport' | 'notes' | null
@@ -520,7 +522,7 @@ function GroundLegFields({
   )
 }
 
-export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, onClose, onDone }: Props) {
+export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, onClose, onDone, onNotesSave }: Props) {
   const initial = trip ? flightDraftsFromTrip(trip) : { outbound: [], inbound: [], city: [] }
   const groundInitial = trip ? groundLegsFromTrip(trip) : { outbound: null, inbound: null }
   const kr = market === 'kr'
@@ -592,6 +594,7 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
   const [farePurchase3, setFarePurchase3] = useState(trip?.flightFare?.purchase3 ? String(trip.flightFare.purchase3) : '')
   const [error, setError] = useState('')
   const [passportDraft, setPassportDraft] = useState<TripPrivateInfo | null>(null)
+  const [notesDraft, setNotesDraft] = useState<string | null>(null)
 
   function setPartyCount(kind: TravelerKind, count: number) {
     const nextCount = kind === 'adult' ? Math.max(1, Math.min(20, count)) : Math.max(0, Math.min(20, count))
@@ -951,6 +954,7 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
                     setGroundIn((current) => alignGround(groundOut, current))
                   }
                   if (row.id === 'passport') setPassportDraft(privateInfo)
+                  if (row.id === 'notes') setNotesDraft(notes)
                   setPanel(row.id)
                 }}
               >
@@ -1222,22 +1226,49 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
             className="modal"
             onSubmit={(event) => {
               event.preventDefault()
+              const next = notes.trim() === '1.' ? '' : notes.trim()
+              setNotes(next)
+              onNotesSave?.(next)
+              setNotesDraft(null)
               setPanel(null)
             }}
           >
             <h2>참고사항</h2>
-            <p className="muted">줄을 바꾸면 번호가 붙습니다.</p>
+            <p className="muted">{notes.trim() ? '저장된 참고사항을 고치거나 지울 수 있습니다.' : '참고사항을 입력합니다. 줄을 바꾸면 번호가 붙습니다.'}</p>
             <textarea
               className="setup-notes"
               rows={8}
               value={notes}
-              onFocus={() => {
-                if (!notes.trim()) setNotes('1. ')
-              }}
+              placeholder="참고사항"
               onKeyDown={onNotesKeyDown}
               onChange={(e) => setNotes(e.target.value)}
             />
             <div className="modal-actions">
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => {
+                  if (notesDraft != null) setNotes(notesDraft)
+                  setNotesDraft(null)
+                  setPanel(null)
+                }}
+              >
+                취소
+              </button>
+              {notes.trim() ? (
+                <button
+                  className="btn ghost"
+                  type="button"
+                  onClick={() => {
+                    setNotes('')
+                    onNotesSave?.('')
+                    setNotesDraft(null)
+                    setPanel(null)
+                  }}
+                >
+                  삭제
+                </button>
+              ) : null}
               <button className="btn" type="submit">저장</button>
             </div>
           </form>
