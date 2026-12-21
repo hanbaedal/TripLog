@@ -334,3 +334,17 @@ visitSchema.index({ day: 1, userId: 1 })
 visitSchema.index({ createdAt: -1 })
 
 export const Visit = mongoose.models.Visit || mongoose.model('Visit', visitSchema)
+
+const userSessionSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    startedAt: { type: Date, required: true },
+    lastSeenAt: { type: Date, required: true },
+    endedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+)
+
+userSessionSchema.index({ userId: 1, startedAt: -1 })
+
+export const UserSession = mongoose.models.UserSession || mongoose.model('UserSession', userSessionSchema)

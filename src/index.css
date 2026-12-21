@@ -4715,6 +4715,20 @@ p {
   background: var(--cream);
 }
 
+.admin-user-block {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-sessions {
+  padding: 0 12px 8px;
+}
+
+.admin-sessions p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
 .users-table .admin-row {
   grid-template-columns: minmax(64px, 0.7fr) minmax(120px, 1.4fr) auto auto;
 }

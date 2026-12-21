@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { publicUser, requireSupervisor, supervisorRole } from '../auth.js'
-import { User } from '../models.js'
+import { User, UserSession } from '../models.js'
 
 export const adminRouter = Router()
 
@@ -9,6 +9,24 @@ adminRouter.use(requireSupervisor)
 
 adminRouter.get('/users', async (_req, res) => {
   const rows = await User.find().sort({ createdAt: -1 }).limit(500)
+  const grouped = await UserSession.aggregate([
+    { $match: { userId: { $in: rows.map((user) => user._id) } } },
+    { $sort: { startedAt: -1 } },
+    {
+      $group: {
+        _id: '$userId',
+        sessions: {
+          $push: {
+            startedAt: '$startedAt',
+            lastSeenAt: '$lastSeenAt',
+            endedAt: '$endedAt',
+          },
+        },
+      },
+    },
+    { $project: { sessions: { $slice: ['$sessions', 8] } } },
+  ])
+  const byUser = new Map(grouped.map((row) => [String(row._id), row.sessions || []]))
   res.json({
     users: rows.map((user) => ({
       id: String(user._id),
@@ -17,6 +35,11 @@ adminRouter.get('/users', async (_req, res) => {
       phone: user.phone || '',
       role: user.role || 'user',
       createdAt: user.createdAt?.toISOString?.() ?? '',
+      sessions: (byUser.get(String(user._id)) || []).map((session) => ({
+        startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
+        lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
+        endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
+      })),
     })),
   })
 })

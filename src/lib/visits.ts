@@ -1,4 +1,4 @@
-import { api } from './remote'
+import { api, apiUrl, getToken } from './remote'
 import type { Market } from '../types'
 
 const VISITOR_KEY = 'triplog.visitor'
@@ -43,6 +43,32 @@ function getVisitorId(): string {
   } catch {
     return ''
   }
+}
+
+export async function startVisitSession(): Promise<void> {
+  try {
+    await api('/visits/session/start', { method: 'POST' })
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function pingVisitSession(): Promise<void> {
+  try {
+    await api('/visits/session/ping', { method: 'POST' })
+  } catch {
+    /* ignore */
+  }
+}
+
+export function leaveVisitSession(): void {
+  const token = getToken()
+  if (!token) return
+  void fetch(apiUrl('/api/visits/session/leave'), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    keepalive: true,
+  }).catch(() => {})
 }
 
 export async function trackVisit(view: string, market: Market): Promise<void> {

@@ -38,7 +38,7 @@ import {
 } from './lib/appRoute'
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
-import { trackVisit } from './lib/visits'
+import { leaveVisitSession, pingVisitSession, startVisitSession, trackVisit } from './lib/visits'
 import { copyTrip, createTripShare, deleteTrip, filterTripsByMarket, listBackups, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, restoreBackup, saveBackups, upsertTrip } from './lib/trips'
 import { readMarket, writeMarket } from './lib/market'
 import type { AppView, SiteNav } from './lib/siteNav'
@@ -336,6 +336,30 @@ export default function App() {
     if (view === 'visitStats') return
     void trackVisit(view, market)
   }, [view, market])
+
+  useEffect(() => {
+    if (!user) return
+    void startVisitSession()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void pingVisitSession()
+    }, 30000)
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') leaveVisitSession()
+    }
+    const onShow = () => {
+      if (document.visibilityState === 'visible') void startVisitSession()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    document.addEventListener('visibilitychange', onShow)
+    window.addEventListener('pagehide', leaveVisitSession)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onHide)
+      document.removeEventListener('visibilitychange', onShow)
+      window.removeEventListener('pagehide', leaveVisitSession)
+      leaveVisitSession()
+    }
+  }, [user?.id])
 
   async function persistTrip(next: Trip, forceMine = false, actor: User | null = user): Promise<boolean> {
     const seq = ++saveSeq.current

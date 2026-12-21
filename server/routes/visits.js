@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { optionalUser, requireSupervisor } from '../auth.js'
-import { Visit } from '../models.js'
+import { optionalUser, requireSupervisor, requireUser } from '../auth.js'
+import { UserSession, Visit } from '../models.js'
 
 export const visitsRouter = Router()
 
@@ -78,6 +78,44 @@ async function dailyGuestUvMap(sinceDayInclusive) {
   ])
   return new Map(rows.map((row) => [row._id, row.uv]))
 }
+
+const STALE_MS = 5 * 60 * 1000
+
+async function openSession(userId) {
+  const now = new Date()
+  const open = await UserSession.findOne({ userId, endedAt: null }).sort({ startedAt: -1 })
+  if (open && now.getTime() - open.lastSeenAt.getTime() <= STALE_MS) {
+    open.lastSeenAt = now
+    await open.save()
+    return open
+  }
+  if (open) {
+    open.endedAt = open.lastSeenAt
+    await open.save()
+  }
+  return UserSession.create({ userId, startedAt: now, lastSeenAt: now, endedAt: null })
+}
+
+visitsRouter.post('/session/start', requireUser, async (req, res) => {
+  await openSession(req.user._id)
+  res.json({ ok: true })
+})
+
+visitsRouter.post('/session/ping', requireUser, async (req, res) => {
+  await openSession(req.user._id)
+  res.json({ ok: true })
+})
+
+visitsRouter.post('/session/leave', requireUser, async (req, res) => {
+  const open = await UserSession.findOne({ userId: req.user._id, endedAt: null }).sort({ startedAt: -1 })
+  if (open) {
+    const now = new Date()
+    open.lastSeenAt = now
+    open.endedAt = now
+    await open.save()
+  }
+  res.json({ ok: true })
+})
 
 visitsRouter.post('/', optionalUser, async (req, res) => {
   const view = String(req.body?.view || '').trim().slice(0, 64)

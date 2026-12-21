@@ -1,7 +1,13 @@
 import type { User } from '../types'
 import { api } from './remote'
 
-export type AdminUser = User & { createdAt?: string }
+export type AdminSession = {
+  startedAt: string
+  lastSeenAt: string
+  endedAt: string
+}
+
+export type AdminUser = User & { createdAt?: string; sessions?: AdminSession[] }
 
 export async function listUsers(): Promise<AdminUser[]> {
   const data = await api<{ users: AdminUser[] }>('/admin/users')

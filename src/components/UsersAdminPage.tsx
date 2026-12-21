@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PageShell } from './PageShell'
 import { isSupervisor } from '../lib/auth'
-import { listUsers, removeUser, updateUser, type AdminUser } from '../lib/admin'
+import { listUsers, removeUser, updateUser, type AdminSession, type AdminUser } from '../lib/admin'
 import type { SiteNav } from '../lib/siteNav'
 
 export function UsersAdminPage(nav: SiteNav) {
@@ -78,6 +78,23 @@ export function UsersAdminPage(nav: SiteNav) {
     }
   }
 
+  function kst(iso: string): string {
+    if (!iso) return '—'
+    return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false })
+  }
+
+  function stayed(session: AdminSession): string {
+    const start = Date.parse(session.startedAt)
+    const end = Date.parse(session.endedAt || session.lastSeenAt)
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '—'
+    const minutes = Math.max(0, Math.round((end - start) / 60000))
+    const hour = Math.floor(minutes / 60)
+    const minute = minutes % 60
+    if (hour && minute) return `${hour}시간 ${minute}분`
+    if (hour) return `${hour}시간`
+    return `${minute}분`
+  }
+
   if (!isSupervisor(nav.user)) return null
 
   const sortedRows = [...rows].sort((a, b) =>
@@ -134,19 +151,33 @@ export function UsersAdminPage(nav: SiteNav) {
         ) : null}
         <div className="admin-table users-table">
           {sortedRows.map((user) => (
-            <div className="admin-row" key={user.id}>
-              <span>{user.name}</span>
-              <span className="admin-row-email">{user.email}</span>
-              <span className="muted">{user.role === 'supervisor' ? '슈퍼바이저' : '회원'}</span>
-              <div className="nav-actions">
-                <button className="btn ghost" type="button" onClick={() => startEdit(user)}>
-                  수정
-                </button>
-                {user.id !== nav.user?.id ? (
-                  <button className="btn ghost" type="button" onClick={() => void remove(user.id)}>
-                    삭제
+            <div className="admin-user-block" key={user.id}>
+              <div className="admin-row">
+                <span>{user.name}</span>
+                <span className="admin-row-email">{user.email}</span>
+                <span className="muted">{user.role === 'supervisor' ? '슈퍼바이저' : '회원'}</span>
+                <div className="nav-actions">
+                  <button className="btn ghost" type="button" onClick={() => startEdit(user)}>
+                    수정
                   </button>
-                ) : null}
+                  {user.id !== nav.user?.id ? (
+                    <button className="btn ghost" type="button" onClick={() => void remove(user.id)}>
+                      삭제
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div className="admin-sessions">
+                {(user.sessions || []).length === 0 ? (
+                  <p className="muted">접속 기록이 없습니다. 이 기능 이후의 접속부터 남습니다.</p>
+                ) : (
+                  (user.sessions || []).map((session) => (
+                    <p className="muted" key={`${user.id}-${session.startedAt}`}>
+                      접속 {kst(session.startedAt)} · 머문 시간 {stayed(session)} · 떠난 시간{' '}
+                      {session.endedAt ? kst(session.endedAt) : '접속 중'}
+                    </p>
+                  ))
+                )}
               </div>
             </div>
           ))}
