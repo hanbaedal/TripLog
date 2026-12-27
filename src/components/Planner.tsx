@@ -37,7 +37,7 @@ import { hasItemPhoto, resolveItemPhoto } from '../data/sightPhotos'
 import { invalidateGalleryCache, loadGalleryPhotos, resolvePhotoSrc } from '../lib/galleryResolve'
 import { uid } from '../lib/id'
 import { addMinutes, type LegChoice, type MealChoice } from '../lib/placeLeg'
-import { defaultDuration, formatItemRange, formatItemSpan, itemEnd, nextStartOnDay } from '../lib/scheduleTime'
+import { afterOverlappingFlights, defaultDuration, formatItemRange, formatItemSpan, itemEnd, nextStartOnDay, shiftOverlappingAfter } from '../lib/scheduleTime'
 import { copyShareUrl, coverShareUrl, openWebShare, sampleShareUrl, shareToKakao, tripShareUrl } from '../lib/share'
 import type { SiteNav } from '../lib/siteNav'
 type Props = {
@@ -66,6 +66,7 @@ type Props = {
 
 type ItemPreset = {
   kind: ItemKind
+  time?: string
   mealSlot?: MealSlot
   sightType?: SightType | ''
   shoppingType?: ShoppingType
@@ -341,7 +342,7 @@ export function Planner({
       ...trip,
       items: exists
         ? trip.items.map((it) => (it.id === item.id ? item : it))
-        : [...trip.items, item],
+        : shiftOverlappingAfter([...trip.items, item], item.id),
     }
     const next = item.kind === 'meal' ? syncInflightMeals(draft) : draft
     onChange(next)
@@ -353,18 +354,37 @@ export function Planner({
   }
 
   function addFollow(item: TripItem) {
-    const next = { ...trip, items: [...trip.items, item] }
+    const next = { ...trip, items: shiftOverlappingAfter([...trip.items, item], item.id) }
     onChange(next)
     if (onPersistTrip) void onPersistTrip(next)
   }
 
   function addLeg(choice: LegChoice) {
     if (!followSight) return
-    const from = trip.items
-      .filter((item) => item.dayIndex === followSight.dayIndex && item.id !== followSight.id && item.time <= followSight.time)
+    const sight = trip.items.find((item) => item.id === followSight.id) || followSight
+    const previous = trip.items
+      .filter(
+        (item) =>
+          item.dayIndex === sight.dayIndex &&
+          item.id !== sight.id &&
+          item.time <= sight.time &&
+          !(item.kind === 'meal' && item.title === '기내식'),
+      )
       .sort((a, b) => a.time.localeCompare(b.time))
-      .at(-1)
-    const start = from ? itemEnd(from) : addMinutes(followSight.time, -choice.minutes)
+    const from = previous.at(-1)
+    const minutesOf = (time: string) => {
+      const [h, m] = time.split(':').map(Number)
+      return h * 60 + m
+    }
+    const sightStart = minutesOf(sight.time)
+    let previousEnd = 0
+    for (const item of previous) {
+      const end = minutesOf(itemEnd(item) || item.time)
+      if (end >= minutesOf(item.time)) previousEnd = Math.max(previousEnd, end)
+    }
+    const desired = sightStart - choice.minutes
+    const startMinutes = Math.max(0, desired, previousEnd)
+    const start = addMinutes('00:00', startMinutes)
     const end = addMinutes(start, choice.minutes)
     const transport: TripItem = {
       id: uid('item'),
@@ -372,24 +392,28 @@ export function Planner({
       time: start,
       durationMinutes: choice.minutes,
       kind: 'transport',
-      title: `${from?.title || '출발'} → ${followSight.title}`,
-      place: followSight.place,
+      title: `${from?.title || '출발'} → ${sight.title}`,
+      place: sight.place,
       note: `${choice.minutes}분. ${choice.note}`,
       transportMode: choice.mode,
       budgetCost: choice.cost,
     }
-    const sightTime = end > followSight.time ? end : followSight.time
+    const sightTime = end > sight.time ? end : sight.time
+    const updatedSight = { ...sight, time: sightTime }
+    const items = [...trip.items.map((item) => (item.id === sight.id ? updatedSight : item)), transport]
     const next = {
       ...trip,
-      items: [...trip.items.map((item) => (item.id === followSight.id ? { ...item, time: sightTime } : item)), transport],
+      items: sightTime !== sight.time ? shiftOverlappingAfter(items, sight.id) : items,
     }
     onChange(next)
+    setFollowSight(updatedSight)
     if (onPersistTrip) void onPersistTrip(next)
   }
 
   function addMeal(choice: MealChoice) {
     if (!followSight) return
-    const time = itemEnd(followSight)
+    const sight = trip.items.find((item) => item.id === followSight.id) || followSight
+    const time = afterOverlappingFlights(trip.items, sight.dayIndex, itemEnd(sight), defaultDuration('meal', choice.slot))
     addFollow({
       id: uid('item'),
       dayIndex: followSight.dayIndex,
@@ -739,7 +763,7 @@ export function Planner({
                   disabled={locked}
                   onClick={() => {
                     setEditing(null)
-                    setPreset({ kind: 'meal', mealSlot: line.slot })
+                    setPreset({ kind: 'meal', mealSlot: line.slot, time: line.time })
                   }}
                 >
                   {line.time} {line.label} 추가
@@ -1049,7 +1073,7 @@ export function Planner({
           tripMarket={trip.market}
           tripAdults={trip.adults}
           tripChildren={trip.children}
-          nextStart={editing ? undefined : nextStartOnDay(trip.items, selected) || undefined}
+          nextStart={editing ? undefined : preset?.time || nextStartOnDay(trip.items, selected) || undefined}
           onClose={() => {
             setEditing(null)
             setPreset(null)

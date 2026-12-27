@@ -10,13 +10,13 @@ function parseHm(value: string): { hour24: number; minute: number } {
   const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || '').trim())
   if (!match) return { hour24: 9, minute: 0 }
   const hour24 = Math.min(23, Math.max(0, Number(match[1]) || 0))
-  const minute = Math.min(59, Math.max(0, Math.round((Number(match[2]) || 0) / 5) * 5))
-  return { hour24, minute: minute === 60 ? 55 : minute }
+  const minute = Math.min(59, Math.max(0, Number(match[2]) || 0))
+  return { hour24, minute }
 }
 
 function toValue(hour24: number, minute: number): string {
   const h = ((hour24 % 24) + 24) % 24
-  const m = ((Math.round(minute / 5) * 5) % 60 + 60) % 60
+  const m = ((minute % 60) + 60) % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
@@ -32,10 +32,10 @@ export function TimeStepper({ value, onChange, label }: Props) {
     let next = minute + delta
     let nextHour24 = hour24
     if (next >= 60) {
-      next = 0
+      next -= 60
       nextHour24 = (hour24 + 1) % 24
     } else if (next < 0) {
-      next = 55
+      next += 60
       nextHour24 = (hour24 + 23) % 24
     }
     onChange(toValue(nextHour24, next))

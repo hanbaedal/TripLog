@@ -23,7 +23,7 @@ import { composeFlightItem, parseFlightForm } from '../lib/flightFields'
 import { itemBudget, normalizeTransportMode, parseMoneyValue, withItemBudget } from '../lib/tripItem'
 import { moneyInputStep } from '../lib/market'
 import { addMinutes } from '../lib/placeLeg'
-import { defaultDuration } from '../lib/scheduleTime'
+import { defaultDuration, itemDuration } from '../lib/scheduleTime'
 import { resolveTourBusCity } from '../data/krTourBusCatalog.js'
 import { TourBusPicker } from './TourBusPicker'
 import type { TourBusPick } from '../lib/tourbus'
@@ -203,8 +203,9 @@ export function ItemModal({
     initial?.time ?? nextStart ?? defaultTime(startKind, preset?.mealSlot),
   )
   const [duration, setDuration] = useState(
-    initial?.durationMinutes ??
-      defaultDuration(startKind, initial?.mealSlot ?? preset?.mealSlot, initial?.transportMode ?? preset?.transportMode),
+    initial
+      ? itemDuration(initial)
+      : defaultDuration(startKind, preset?.mealSlot, preset?.transportMode),
   )
   const [title, setTitle] = useState(initial?.title ?? (startKind === 'reserve' ? '예비비' : ''))
   const [place, setPlace] = useState(initial?.place ?? preset?.hotelDraft?.place ?? '')

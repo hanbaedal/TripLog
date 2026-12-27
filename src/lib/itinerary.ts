@@ -3,6 +3,7 @@ import type { FlightFare, MealSlot, TransportMode, Trip, TripItem, TripPrivateIn
 import { cityLabelOfAirport } from './dayCity'
 import { addDays, dateOn, dayCount } from './dates'
 import { uid } from './id'
+import { defaultDuration, itemDuration } from './scheduleTime'
 
 export type JourneyKind = 'direct' | 'layover' | 'connection'
 export type JourneyRole = 'outbound' | 'return' | 'city'
@@ -760,43 +761,49 @@ export type DayLine =
 
 /** 오전·오후·저녁으로 나누고, 기내식은 그 항공 시간 안에 들여 둔다. */
 export function dayLines(trip: Trip, dayIndex: number): DayLine[] {
-  const items = trip.items.filter((item) => item.dayIndex === dayIndex)
-  function withMeals(item: TripItem): DayLine[] {
-    return [{ type: 'item', key: item.id, item, depth: 1 }]
-  }
-
-  function mealLine(slot: 'breakfast' | 'lunch' | 'dinner'): DayLine[] {
-    const clock = MEAL_CLOCK[slot]
-    const meal = items.find((item) => item.kind === 'meal' && item.mealSlot === slot)
-    if (!meal) {
-      return [{ type: 'placeholder', key: `ph-${slot}`, slot, time: clock, label: MEAL_NAME[slot] }]
-    }
-    if (meal.title === '기내식') return []
-    return [{ type: 'item', key: meal.id, item: meal, depth: 1 }]
-  }
-
-  const loose = items
-    .filter((item) => {
-      if (item.kind === 'meal' && (item.mealSlot === 'breakfast' || item.mealSlot === 'lunch' || item.mealSlot === 'dinner')) {
-        return false
-      }
-      return true
+  const dayItems = trip.items.filter((item) => item.dayIndex === dayIndex)
+  const slots = ['breakfast', 'lunch', 'dinner'] as const
+  const entries: { time: string; line: DayLine }[] = []
+  for (const item of dayItems) {
+    if (item.kind === 'meal' && item.title === '기내식' && slots.some((slot) => slot === item.mealSlot)) continue
+    entries.push({
+      time: String(item.time || '00:00').padStart(5, '0'),
+      line: { type: 'item', key: item.id, item, depth: 1 },
     })
-    .sort((a, b) => a.time.localeCompare(b.time))
-
-  const before = (from: string, to: string) =>
-    loose.filter((item) => item.time >= from && item.time < to).flatMap(withMeals)
-
+  }
+  const minutes = (time: string) => {
+    const [h, m] = String(time || '00:00').split(':').map(Number)
+    return (h || 0) * 60 + (m || 0)
+  }
+  for (const slot of slots) {
+    if (!dayItems.some((item) => item.kind === 'meal' && item.mealSlot === slot)) {
+      let start = minutes(MEAL_CLOCK[slot])
+      const duration = defaultDuration('meal', slot)
+      const busy = dayItems
+        .filter((item) => item.time && !(item.kind === 'meal' && item.title === '기내식'))
+        .map((item) => {
+          const from = minutes(item.time)
+          return { from, to: from + itemDuration(item) }
+        })
+        .sort((a, b) => a.from - b.from)
+      for (const interval of busy) {
+        if (interval.from < start + duration && interval.to > start) start = interval.to
+      }
+      const time = start < 24 * 60
+        ? `${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`
+        : MEAL_CLOCK[slot]
+      entries.push({ time, line: { type: 'placeholder', key: `ph-${slot}`, slot, time, label: MEAL_NAME[slot] } })
+    }
+  }
+  entries.sort((a, b) => a.time.localeCompare(b.time))
+  const between = (from: string, to: string) =>
+    entries.filter((entry) => entry.time >= from && entry.time < to).map((entry) => entry.line)
   return [
     { type: 'heading', key: 'morning', title: '오전' },
-    ...before('00:00', MEAL_CLOCK.breakfast),
-    ...mealLine('breakfast'),
-    ...before(MEAL_CLOCK.breakfast, MEAL_CLOCK.lunch),
+    ...between('', '12:00'),
     { type: 'heading', key: 'afternoon', title: '오후' },
-    ...mealLine('lunch'),
-    ...before(MEAL_CLOCK.lunch, MEAL_CLOCK.dinner),
+    ...between('12:00', MEAL_CLOCK.dinner),
     { type: 'heading', key: 'evening', title: '저녁' },
-    ...mealLine('dinner'),
-    ...before(MEAL_CLOCK.dinner, '24:00'),
+    ...between(MEAL_CLOCK.dinner, '99:99'),
   ]
 }
