@@ -649,7 +649,7 @@ export function ItemModal({
             <legend>집행 (여행 후)</legend>
             <div className="item-cost-row">
               <label>
-                실제 비용 (원)
+                실제 비용 (원, 일행 합계)
                 <input
                   type="number"
                   min="0"

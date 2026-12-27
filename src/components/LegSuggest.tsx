@@ -19,7 +19,7 @@ export function LegSuggest({ trip, sight, onPickLeg, onPickMeal, onClose }: Prop
         <h2 id="leg-suggest-title">{sight.title}까지 이동</h2>
         <p className="muted">
           {leg ? `${leg.from}에서 방금 넣은 관광지까지입니다. ` : ''}
-          금액은 인원 기준 예상액이라 일정에 넣은 뒤 고칠 수 있습니다.
+          금액은 일행 전체 예상액이라 일정에 넣은 뒤 고칠 수 있습니다.
         </p>
         {leg ? (
           <div className="leg-list">

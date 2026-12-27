@@ -313,7 +313,7 @@ function FareFields({
   ] as const
   return (
     <div className="flight-leg">
-      <p className="muted flight-route-note">항공권 비용은 출국 항공에만 넣습니다. 상세 일정의 항공 예산과 집행에 합산됩니다.</p>
+      <p className="muted flight-route-note">항공권 비용은 출국 항공에 일행 전체 금액으로 넣습니다. 상세 일정의 항공 예산과 집행에 합산됩니다.</p>
       {fields.map(([key, label, value]) => (
         <label className="flight-field" key={key}>
           <span>{label}</span>
@@ -1142,7 +1142,7 @@ export function TripSetupWizard({ market, user, trip, savedTravelers = [], nav, 
           >
             <h2>출국 정보</h2>
             <p className="muted">인원을 정한 뒤 각 사람의 여권 정보를 입력합니다. 작성자에게만 보이고, 다른 여행에 있던 사람은 불러올 수 있습니다.</p>
-            <div className="flight-leg">
+            <div className="party-leg">
               {([
                 ['adult', '성인', partyCounts(privateInfo.travelers || []).adults],
                 ['child', '소아', partyCounts(privateInfo.travelers || []).children],

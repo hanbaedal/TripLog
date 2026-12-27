@@ -47,7 +47,7 @@ export function Guidebook({ trip, onBack, ...nav }: Props) {
           {block.kicker ? <div className="kicker">{block.kicker}</div> : null}
           <h2>{block.title}</h2>
           {block.paragraphs.map((p, i) => (
-            <p key={i} className="muted" style={{ marginTop: 10 }}>
+            <p key={i} className="muted" style={{ marginTop: 10, whiteSpace: block.kicker === 'Notes' ? 'pre-wrap' : undefined, overflowWrap: 'anywhere' }}>
               {p}
             </p>
           ))}

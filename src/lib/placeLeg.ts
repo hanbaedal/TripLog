@@ -37,7 +37,7 @@ const KR_MEALS: { key: string; lunch: string[]; dinner: string[]; snack: string[
 ]
 
 function pax(trip: Trip): number {
-  return Math.max(1, (trip.adults || 1) + (trip.children || 0))
+  return Math.max(1, Number(trip.adults) || 1)
 }
 
 function clockToMin(time: string): number {
@@ -67,6 +67,20 @@ function fromAirport(item: TripItem | null): boolean {
 
 /** 방금 넣은 관광지 앞 구간. 공항 도착이면 공항 이동, 아니면 시내 이동. */
 export function legChoices(trip: Trip, sight: TripItem): { from: string; choices: LegChoice[] } | null {
+  const result = unitLegChoices(trip, sight)
+  if (!result) return null
+  const people = pax(trip)
+  return {
+    ...result,
+    choices: result.choices.map((choice) =>
+      choice.mode === 'bus' || choice.mode === 'subway' || choice.mode === 'train'
+        ? { ...choice, cost: choice.cost * people }
+        : choice,
+    ),
+  }
+}
+
+function unitLegChoices(trip: Trip, sight: TripItem): { from: string; choices: LegChoice[] } | null {
   const fromItem = previousAnchor(trip, sight)
   const from = fromItem?.title || (trip.market === 'kr' ? '숙소' : '호텔')
   if (fromAirport(fromItem)) {
@@ -136,7 +150,7 @@ export function legChoices(trip: Trip, sight: TripItem): { from: string; choices
         title: '택시',
         minutes: 20,
         cost: trip.market === 'kr' ? 12000 : 10000,
-        note: '시내 단거리, 차량 1대. 4인 이하는 요금을 참여 인원으로 나눕니다.',
+        note: '시내 단거리, 차량 1대 요금입니다.',
       },
       {
         id: 'car',
@@ -181,7 +195,7 @@ export function mealChoices(trip: Trip, sight: TripItem): MealChoice[] {
   const has = (slot: MealSlot) => dayItems.some((item) => item.kind === 'meal' && item.mealSlot === slot)
   const near = `${here}에서 500m 이내로 잡은 근처 메뉴입니다. 일정에 넣은 뒤 가게 이름으로 바꾸면 됩니다.`
   const shared = (won: number) => won * people
-  const person = market === 'kr' ? 6000 : 5000
+  const person = shared(market === 'kr' ? 6000 : 5000)
   const rows: MealChoice[] = [
     {
       slot: 'breakfast',

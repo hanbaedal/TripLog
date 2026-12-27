@@ -25,11 +25,6 @@ export const MEAL_LABEL: Record<MealSlot, string> = {
   alcohol: '주류',
 }
 
-/** 조식·중식·석식은 함께 낸 총액, 간식·음료·주류는 1인 금액. */
-export function mealIsShared(slot?: MealSlot): boolean {
-  return slot === 'breakfast' || slot === 'lunch' || slot === 'dinner'
-}
-
 export const TRANSPORT_LABEL: Record<string, string> = {
   train: '기차',
   subway: '전철',
@@ -83,8 +78,6 @@ export function formatBudgetVsActual(budget: number, actual: number, hasActual: 
   return `예산 ${krw(budget)} − 집행 ${krw(actual)} = ${tail}`
 }
 
-export type CostUnit = 'person' | 'shared' | 'room' | 'taxi' | 'vehicle'
-
 export type SettlementLine = {
   id: string
   label: string
@@ -95,36 +88,9 @@ export type SettlementLine = {
   variance: number
 }
 
-export function partySize(trip: Pick<Trip, 'adults' | 'children'>): number {
-  return Math.max(1, (trip.adults || 0) + (trip.children || 0))
-}
-
-export function costUnit(item: TripItem): CostUnit {
-  const kind = budgetKindForItem(item)
-  if (kind === 'hotel') return 'room'
-  if (kind === 'meal') return mealIsShared(item.mealSlot) ? 'shared' : 'person'
-  if (kind === 'transport') {
-    const mode = item.transportMode
-    if (mode === 'taxi') return 'taxi'
-    if (mode === 'rentalcar' || mode === 'tourbus') return 'vehicle'
-    return 'person'
-  }
-  return 'person'
-}
-
-/** 입력 금액을 1인 예산·집행으로 바꾼다. 참여 인원은 성인+소아. */
-export function perPersonAmount(amount: number, unit: CostUnit, people: number): number {
-  const head = Math.max(1, people)
-  if (!amount) return 0
-  if (unit === 'person') return amount
-  if (unit === 'room') return amount / 2
-  if (unit === 'shared' || unit === 'vehicle') return amount / head
-  const cars = head <= 4 ? 1 : Math.ceil(head / 4)
-  return (amount * cars) / head
-}
-
-function tripAmount(amount: number, unit: CostUnit, people: number): number {
-  return Math.round(perPersonAmount(amount, unit, people) * Math.max(1, people))
+/** 1인 경비는 입력한 전체 비용을 기초정보의 성인 수로 나눈다. */
+export function partySize(trip: Pick<Trip, 'adults'>): number {
+  return Math.max(1, Number(trip.adults) || 1)
 }
 
 export function summarize(trip: Trip) {
@@ -177,36 +143,25 @@ export function summarize(trip: Trip) {
     return next
   }
   let actualItemCount = 0
-  let perPersonBudget = 0
-  let perPersonActual = 0
-  let comparedBudget = 0
-
   for (const item of trip.items) {
     const kind = budgetKindForItem(item)
     if (!kind) continue
-    const unit = costUnit(item)
-    const budgetEach = perPersonAmount(itemBudget(item), unit, people)
-    const budgetTrip = tripAmount(itemBudget(item), unit, people)
-    perPersonBudget += budgetEach
+    const budgetTrip = itemBudget(item)
     byKindBudget[kind] += budgetTrip
     const row = bucket(settlementKey(item, kind))
     row.budget += budgetTrip
     const actual = itemActual(item)
     if (actual != null) {
-      const actualEach = perPersonAmount(actual, unit, people)
-      const actualTrip = tripAmount(actual, unit, people)
-      perPersonActual += actualEach
-      byKindActual[kind] += actualTrip
-      row.actual += actualTrip
+      byKindActual[kind] += actual
+      row.actual += actual
       row.compared += budgetTrip
       row.hasActual = true
       actualItemCount += 1
-      comparedBudget += budgetTrip
     }
     if (kind === 'meal') {
       const slot = item.mealSlot && item.mealSlot in byMeal ? item.mealSlot : 'snack'
       byMeal[slot] += budgetTrip
-      if (actual != null) byMealActual[slot] += tripAmount(actual, unit, people)
+      if (actual != null) byMealActual[slot] += actual
     }
     if (item.dayIndex >= 0 && item.dayIndex < days) byDay[item.dayIndex] += budgetTrip
   }
@@ -226,10 +181,10 @@ export function summarize(trip: Trip) {
     total,
     actualTotal,
     actualItemCount,
-    variance: actualItemCount ? actualTotal - comparedBudget : 0,
+    variance: actualItemCount ? actualTotal - total : 0,
     people,
-    perPerson: Math.round(perPersonBudget),
-    actualPerPerson: actualItemCount ? Math.round(perPersonActual) : 0,
+    perPerson: Math.round(total / people),
+    actualPerPerson: actualItemCount ? Math.round(actualTotal / people) : 0,
     perDay: days ? Math.round(total / days) : 0,
     byKind: byKindBudget,
     byKindBudget,
@@ -246,7 +201,11 @@ export function summarize(trip: Trip) {
 
 function settlementKey(item: TripItem, kind: ItemKind): string {
   if (kind === 'flight') return 'flight'
-    if (kind === 'transport') return item.transportMode || 'other'
+    if (kind === 'transport') {
+      const mode = String(item.transportMode || 'other')
+      if (mode === 'car') return 'taxi'
+      return Object.prototype.hasOwnProperty.call(TRANSPORT_LABEL, mode) ? mode : 'other'
+    }
   if (kind === 'meal') {
     if (item.mealSlot === 'latenight') return 'snack'
     return item.mealSlot || 'snack'
@@ -310,7 +269,7 @@ function settlementLines(
       budget: own.budget,
       actual: own.actual,
       hasActual: own.hasActual,
-      variance: own.hasActual ? own.actual - own.compared : 0,
+      variance: own.hasActual ? own.actual - own.budget : 0,
     })
     for (const child of children) {
       if (!child.row.budget && !child.row.actual) continue
@@ -321,7 +280,7 @@ function settlementLines(
         budget: child.row.budget,
         actual: child.row.actual,
         hasActual: child.row.hasActual,
-        variance: child.row.hasActual ? child.row.actual - child.row.compared : 0,
+        variance: child.row.hasActual ? child.row.actual - child.row.budget : 0,
       })
     }
   }

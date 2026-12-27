@@ -620,7 +620,6 @@ export function Planner({
 
       <div className="planner-grid">
         <section className="timeline">
-          {trip.notes?.trim() ? <pre className="trip-notes">{trip.notes}</pre> : null}
           {!locked ? (
             <div className="chips">
               {chipMenu ? (
@@ -868,7 +867,7 @@ export function Planner({
               {trip.children ? ` · 소아 ${trip.children}` : ''}
               {trip.infants ? ` · 유아 ${trip.infants}` : ''}
               <br />
-              1인 비용 {krw(summary.perPerson)}
+              1인 비용 {krw(summary.perPerson)} (성인 {summary.people}명 기준)
               {!publicShare && summary.actualItemCount ? (
                 <>
                   <br />

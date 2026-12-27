@@ -1268,7 +1268,37 @@ p {
   overflow: visible;
 }
 
+.party-leg {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper, #fffdf8);
+}
+
+.party-stepper {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 720px) {
+  .party-leg {
+    gap: 6px;
+  }
+  .party-leg .party-stepper .stepper {
+    gap: 2px;
+    padding: 0 2px;
+  }
+}
+
 .party-stepper .stepper {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1281,6 +1311,10 @@ p {
 }
 
 .party-stepper .stepper button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 36px;
+  padding: 0;
   width: 36px;
   height: 36px;
   border: 0;

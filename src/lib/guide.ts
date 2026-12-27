@@ -59,6 +59,7 @@ function dayMoneyTotals(items: TripItem[]): { budget: number; actual: number; ha
   let actual = 0
   let hasActual = false
   for (const item of items) {
+    if (!budgetKindForItem(item)) continue
     budget += itemBudget(item)
     const spent = itemActual(item)
     if (spent != null) {
@@ -148,7 +149,7 @@ export function buildGuidebook(trip: Trip): Guidebook {
   const days = dayCount(trip.startDate, trip.endDate)
   const nights = days - 1
   const summary = summarize(trip)
-  const peopleText = `성인 ${trip.adults}명${trip.children ? ` · 소아 ${trip.children}명` : ''}${trip.infants ? ` · 유아 ${trip.infants}명` : ''} · 총 ${summary.people}명`
+  const peopleText = `성인 ${trip.adults}명${trip.children ? ` · 소아 ${trip.children}명` : ''}${trip.infants ? ` · 유아 ${trip.infants}명` : ''} · 총 ${(trip.adults || 0) + (trip.children || 0) + (trip.infants || 0)}명`
 
   const overview: string[] = [
     `${trip.destination || '여행지'} ${nights}박 ${days}일 일정입니다. ${peopleText}`,
@@ -330,14 +331,22 @@ export function buildGuidebook(trip: Trip): Guidebook {
     rows: kindRows,
   })
 
-  blocks.push({
-    kicker: 'Notes',
-    title: '챙길 것',
-    paragraphs: [
-      '여권, 항공 모바일 보딩패스, 숙소 바우처, 교통패스, 충전기, 상비약, 여행자보험 증서를 출발 전날 한 번 더 확인하세요.',
-      '현지에서 일정이 바뀌면 플래너만 고치면 이 안내서도 다시 만들 수 있습니다.',
-    ],
-  })
+  blocks.push(
+    trip.notes?.trim()
+      ? {
+          kicker: 'Notes',
+          title: '참고사항',
+          paragraphs: [trip.notes.trim()],
+        }
+      : {
+          kicker: 'Notes',
+          title: '챙길 것',
+          paragraphs: [
+            '여권, 항공 모바일 보딩패스, 숙소 바우처, 교통패스, 충전기, 상비약, 여행자보험 증서를 출발 전날 한 번 더 확인하세요.',
+            '현지에서 일정이 바뀌면 플래너만 고치면 이 안내서도 다시 만들 수 있습니다.',
+          ],
+        },
+  )
 
   return {
     cover: {
