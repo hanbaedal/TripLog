@@ -430,7 +430,7 @@ export function Planner({
   }
 
   return (
-    <PageShell {...nav}>
+    <PageShell {...nav} shellClass="planner-page">
     <div className={`planner-shell${locked ? ' is-locked' : ''}`}>
       <div className="planner-head-sticky">
       <header className="planner-bar">
