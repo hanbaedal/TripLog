@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { registerBackHandler } from '../lib/appBack'
 import type {
   ItemKind,
@@ -234,6 +234,18 @@ export function Planner({
   const open = editing !== null || preset !== null
   const locked = !user
   const publicShare = Boolean(copyingSample)
+  const plannerHeadRef = useRef<HTMLDivElement>(null)
+  const [plannerHeadHeight, setPlannerHeadHeight] = useState(0)
+
+  useLayoutEffect(() => {
+    const head = plannerHeadRef.current
+    if (!head) return
+    const update = () => setPlannerHeadHeight(head.getBoundingClientRect().height)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(head)
+    return () => observer.disconnect()
+  }, [])
 
   const overlayOpen =
     open || chipMenu !== null || search !== null || lightbox !== null || importOpen
@@ -456,7 +468,7 @@ export function Planner({
   return (
     <PageShell {...nav} shellClass="planner-page">
     <div className={`planner-shell${locked ? ' is-locked' : ''}`}>
-      <div className="planner-head-sticky">
+      <div className="planner-head-sticky" ref={plannerHeadRef}>
       <header className="planner-bar">
         <div className="planner-bar-inner">
           <div className="trip-compact">
@@ -645,7 +657,10 @@ export function Planner({
       <div className="planner-grid">
         <section className="timeline">
           {!locked ? (
-            <div className="chips">
+            <div
+              className="chips"
+              style={{ top: `calc(var(--nav-h) + ${plannerHeadHeight}px)` }}
+            >
               {chipMenu ? (
                 <>
                   <button className="chip chip-back" type="button" onClick={() => setChipMenu(null)}>
