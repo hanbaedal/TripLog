@@ -95,6 +95,10 @@ export function UsersAdminPage(nav: SiteNav) {
     return `${minute}분`
   }
 
+  function lastSession(user: AdminUser): AdminSession | undefined {
+    return [...(user.sessions || [])].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0]
+  }
+
   if (!isSupervisor(nav.user)) return null
 
   const sortedRows = [...rows].sort((a, b) =>
@@ -150,7 +154,9 @@ export function UsersAdminPage(nav: SiteNav) {
           </div>
         ) : null}
         <div className="admin-table users-table">
-          {sortedRows.map((user) => (
+          {sortedRows.map((user) => {
+            const last = lastSession(user)
+            return (
             <div className="admin-user-block" key={user.id}>
               <div className="admin-row">
                 <span>{user.name}</span>
@@ -168,19 +174,18 @@ export function UsersAdminPage(nav: SiteNav) {
                 </div>
               </div>
               <div className="admin-sessions">
-                {(user.sessions || []).length === 0 ? (
-                  <p className="muted">접속 기록이 없습니다. 이 기능 이후의 접속부터 남습니다.</p>
+                {last ? (
+                  <p className="muted">
+                    접속 {kst(last.startedAt)} · 머문 시간 {stayed(last)} · 떠난 시간{' '}
+                    {last.endedAt ? kst(last.endedAt) : '접속 중'}
+                  </p>
                 ) : (
-                  (user.sessions || []).map((session) => (
-                    <p className="muted" key={`${user.id}-${session.startedAt}`}>
-                      접속 {kst(session.startedAt)} · 머문 시간 {stayed(session)} · 떠난 시간{' '}
-                      {session.endedAt ? kst(session.endedAt) : '접속 중'}
-                    </p>
-                  ))
+                  <p className="muted">접속 기록이 없습니다. 이 기능 이후의 접속부터 남습니다.</p>
                 )}
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       </section>
     </PageShell>

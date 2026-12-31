@@ -24,7 +24,7 @@ adminRouter.get('/users', async (_req, res) => {
         },
       },
     },
-    { $project: { sessions: { $slice: ['$sessions', 8] } } },
+    { $project: { sessions: { $slice: ['$sessions', 1] } } },
   ])
   const byUser = new Map(grouped.map((row) => [String(row._id), row.sessions || []]))
   res.json({
