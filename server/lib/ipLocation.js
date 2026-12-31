@@ -44,6 +44,51 @@ const REGION_KO = {
   Chongqing: '충칭',
 }
 
+const CLOUDFLARE_V4 = [
+  '173.245.48.0/20',
+  '103.21.244.0/22',
+  '103.22.200.0/22',
+  '103.31.4.0/22',
+  '141.101.64.0/18',
+  '108.162.192.0/18',
+  '190.93.240.0/20',
+  '188.114.96.0/20',
+  '197.234.240.0/22',
+  '198.41.128.0/17',
+  '162.158.0.0/15',
+  '104.16.0.0/13',
+  '104.24.0.0/14',
+  '172.64.0.0/13',
+  '131.0.72.0/22',
+]
+
+function ipv4ToInt(ip) {
+  const parts = ip.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null
+  return ((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]
+}
+
+function inCidr(ip, cidr) {
+  const [base, bitsText] = cidr.split('/')
+  const ipInt = ipv4ToInt(ip)
+  const baseInt = ipv4ToInt(base)
+  const bits = Number(bitsText)
+  if (ipInt == null || baseInt == null || !Number.isInteger(bits)) return false
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0
+  return (ipInt & mask) === (baseInt & mask)
+}
+
+export function isCloudflareIp(ip) {
+  return CLOUDFLARE_V4.some((cidr) => inCidr(String(ip || ''), cidr))
+}
+
+function relayLabel(org, isp, ip) {
+  const text = `${org || ''} ${isp || ''}`
+  if (/warp/i.test(text)) return 'Cloudflare WARP 경유'
+  if (/cloudflare/i.test(text) || isCloudflareIp(ip)) return 'Cloudflare 경유'
+  return ''
+}
+
 function isPrivateIp(ip) {
   if (!ip) return true
   if (ip === '::1' || ip === '127.0.0.1') return true
@@ -105,21 +150,22 @@ export async function lookupIpLocation(ip, precise = true) {
   const clean = String(ip || '').trim()
   if (!clean) return ''
   if (isPrivateIp(clean)) return '내부 접속'
-  const cacheKey = `${precise ? 'ko' : 'fast'}:${clean}`
+  const cacheKey = `${precise ? 'ko' : 'fast'}:v2:${clean}`
   if (cache.has(cacheKey)) return cache.get(cacheKey)
-  if (precise && cache.has(`ko:${clean}`)) return cache.get(`ko:${clean}`)
   let place = ''
   let lat = NaN
   let lon = NaN
   let fallback = ''
+  let relay = ''
   try {
     const local = await fetchJson(
-      `http://ip-api.com/json/${encodeURIComponent(clean)}?fields=status,country,regionName,city,lat,lon`,
+      `http://ip-api.com/json/${encodeURIComponent(clean)}?fields=status,country,regionName,city,lat,lon,isp,org`,
     )
     if (local?.status === 'success') {
       lat = Number(local.lat)
       lon = Number(local.lon)
       fallback = koreanFallback(local.country, local.regionName, local.city)
+      relay = relayLabel(local.org, local.isp, clean)
     }
   } catch {
     fallback = ''
@@ -131,14 +177,15 @@ export async function lookupIpLocation(ip, precise = true) {
         lat = Number(remote.latitude)
         lon = Number(remote.longitude)
         fallback = koreanFallback(remote.country, remote.region, remote.city)
+        relay = relayLabel(remote.connection?.org, remote.connection?.isp, clean)
       }
     } catch {
       fallback = ''
     }
   }
+  if (!relay && isCloudflareIp(clean)) relay = 'Cloudflare 경유'
   const korean = precise ? await reverseKorean(lat, lon) : ''
-  place = korean || fallback
+  place = joinPlace([relay, korean || fallback])
   cache.set(cacheKey, place)
-  if (korean) cache.set(`ko:${clean}`, korean)
   return place
 }

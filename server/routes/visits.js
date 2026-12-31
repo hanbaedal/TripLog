@@ -82,10 +82,16 @@ async function dailyGuestUvMap(sinceDayInclusive) {
 
 const STALE_MS = 5 * 60 * 1000
 
-function clientIp(req) {
-  let ip = String(req.ip || req.socket?.remoteAddress || '').trim()
+function normalizeIp(raw) {
+  let ip = String(raw || '').trim()
   if (ip.startsWith('::ffff:')) ip = ip.slice(7)
   return ip.slice(0, 64)
+}
+
+function clientIp(req) {
+  const connecting = normalizeIp(req.get('cf-connecting-ip') || req.get('true-client-ip') || '')
+  if (connecting) return connecting
+  return normalizeIp(req.ip || req.socket?.remoteAddress || '')
 }
 
 async function rememberLocation(session, ip) {
@@ -112,6 +118,7 @@ async function openSession(userId, ip) {
   const open = await UserSession.findOne({ userId, endedAt: null }).sort({ startedAt: -1 })
   if (open && now.getTime() - open.lastSeenAt.getTime() <= STALE_MS) {
     open.lastSeenAt = now
+    if (ip && open.ip !== ip) open.location = ''
     if (ip) open.ip = ip
     await open.save()
     void rememberLocation(open, ip || open.ip)

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { publicUser, requireSupervisor, supervisorRole } from '../auth.js'
 import { User, UserSession } from '../models.js'
-import { lookupIpLocation } from '../lib/ipLocation.js'
+import { isCloudflareIp, lookupIpLocation } from '../lib/ipLocation.js'
 import { closeStaleSessions } from './visits.js'
 
 export const adminRouter = Router()
@@ -20,7 +20,7 @@ function publicSession(session) {
 }
 
 async function fillLocations(sessions) {
-  const missing = [...new Set(sessions.filter((session) => session.ip && !session.location).map((session) => session.ip))]
+  const missing = [...new Set(sessions.filter((session) => session.ip && (!session.location || (isCloudflareIp(session.ip) && !session.location.includes('경유')))).map((session) => session.ip))]
   if (!missing.length) return
   const places = new Map()
   await Promise.all(
@@ -32,14 +32,11 @@ async function fillLocations(sessions) {
   if (!places.size) return
   await Promise.all(
     [...places.entries()].map(([ip, location]) =>
-      UserSession.updateMany(
-        { ip, $or: [{ location: '' }, { location: null }, { location: { $exists: false } }] },
-        { $set: { location } },
-      ),
+      UserSession.updateMany({ ip }, { $set: { location } }),
     ),
   )
   for (const session of sessions) {
-    if (!session.location && places.has(session.ip)) session.location = places.get(session.ip)
+    if (places.has(session.ip)) session.location = places.get(session.ip)
   }
 }
 
