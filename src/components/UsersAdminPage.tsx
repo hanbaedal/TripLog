@@ -89,19 +89,39 @@ export function UsersAdminPage(nav: SiteNav) {
 
   function stayedMs(ms: number): string {
     if (!Number.isFinite(ms) || ms < 0) return '—'
-    const minutes = Math.max(0, Math.round(ms / 60000))
-    const hour = Math.floor(minutes / 60)
-    const minute = minutes % 60
-    if (hour && minute) return `${hour}시간 ${minute}분`
-    if (hour) return `${hour}시간`
-    return `${minute}분`
+    const totalSec = Math.max(0, Math.round(ms / 1000))
+    const hour = Math.floor(totalSec / 3600)
+    const minute = Math.floor((totalSec % 3600) / 60)
+    const second = totalSec % 60
+    const parts: string[] = []
+    if (hour) parts.push(`${hour}시간`)
+    if (minute) parts.push(`${minute}분`)
+    if (second || parts.length === 0) parts.push(`${second}초`)
+    return parts.join(' ')
+  }
+
+  function sessionEndMs(session: AdminSession): number {
+    if (session.endedAt) return Date.parse(session.endedAt)
+    const seen = Date.parse(session.lastSeenAt)
+    if (Number.isFinite(seen) && Date.now() - seen <= 5 * 60 * 1000) return Date.now()
+    return seen
   }
 
   function stayed(session: AdminSession): string {
     const start = Date.parse(session.startedAt)
-    const end = Date.parse(session.endedAt || session.lastSeenAt)
+    const end = sessionEndMs(session)
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '—'
     return stayedMs(end - start)
+  }
+
+  function placeLabel(session: AdminSession): string {
+    if (session.location) return session.location
+    if (session.ip) return '위치 확인 불가'
+    return '기록 없음'
+  }
+
+  function ipLabel(session: AdminSession): string {
+    return session.ip || '기록 없음'
   }
 
   function lastSession(user: AdminUser): AdminSession | undefined {
@@ -116,14 +136,18 @@ export function UsersAdminPage(nav: SiteNav) {
   }
 
   async function openHistory(user: AdminUser) {
+    const seeded = [...(user.sessions || [])].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
     setHistoryUser(user)
-    setHistory([])
+    setHistory(seeded)
     setHistoryError('')
     setHistoryLoading(true)
     try {
-      setHistory(await listUserSessions(user.id))
+      const rows = await listUserSessions(user.id)
+      setHistory(rows.length ? rows : seeded)
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : '접속 기록을 불러오지 못했습니다.')
+      if (!seeded.length) {
+        setHistoryError(err instanceof Error ? err.message : '접속 기록을 불러오지 못했습니다.')
+      }
     } finally {
       setHistoryLoading(false)
     }
@@ -196,7 +220,9 @@ export function UsersAdminPage(nav: SiteNav) {
               <p className="muted">
                 {historyUser.name} · {historyUser.email}
               </p>
-              <p className="muted">누적 접속 시간 {stayedMs(historyUser.totalMs || 0)}</p>
+              <p className="muted">
+                접속 기록 {historyUser.sessionCount || history.length}건 · 누적 접속 시간 {stayedMs(historyUser.totalMs || 0)}
+              </p>
               {historyLoading ? <p className="muted">불러오는 중…</p> : null}
               {historyError ? <p className="muted">{historyError}</p> : null}
               {!historyLoading && !historyError && history.length === 0 ? (
@@ -204,12 +230,16 @@ export function UsersAdminPage(nav: SiteNav) {
               ) : null}
               <div className="session-history">
                 {history.map((session) => (
-                  <div className="session-history-row" key={`${historyUser.id}-${session.startedAt}`}>
-                    <p>접속 {kst(session.startedAt)}</p>
-                    <p className="muted">
-                      머문 시간 {stayed(session)} · 떠난 시간 {session.endedAt ? kst(session.endedAt) : '접속 중'}
+                  <div className="session-history-row" key={`${historyUser.id}-${session.startedAt}-${session.lastSeenAt}`}>
+                    <p className="session-start">접속 {kst(session.startedAt)}</p>
+                    <p>
+                      머문 시간 {stayed(session)} ·{' '}
+                      <span className={session.endedAt ? 'session-end' : undefined}>
+                        떠난 시간 {session.endedAt ? kst(session.endedAt) : '접속 중'}
+                      </span>
                     </p>
-                    <p className="muted">아이피 {session.ip || '—'}</p>
+                    <p className="session-place">접속 위치 {placeLabel(session)}</p>
+                    <p className="session-ip">아이피 {ipLabel(session)}</p>
                   </div>
                 ))}
               </div>
@@ -247,12 +277,20 @@ export function UsersAdminPage(nav: SiteNav) {
               <div className="admin-sessions">
                 {last ? (
                   <>
-                    <p className="muted">
-                      접속 {kst(last.startedAt)} · 머문 시간 {stayed(last)} · 떠난 시간{' '}
-                      {last.endedAt ? kst(last.endedAt) : '접속 중'}
+                    <p>
+                      <span className="session-start">접속 {kst(last.startedAt)}</span>
+                      {' · '}
+                      머문 시간 {stayed(last)}
+                      {' · '}
+                      <span className={last.endedAt ? 'session-end' : undefined}>
+                        떠난 시간 {last.endedAt ? kst(last.endedAt) : '접속 중'}
+                      </span>
                     </p>
+                    <p className="session-place">접속 위치 {placeLabel(last)}</p>
+                    <p className="session-ip">아이피 {ipLabel(last)}</p>
                     <p className="muted">
-                      누적 접속 시간 {stayedMs(user.totalMs || 0)} · 아이피 {last.ip || '—'}
+                      누적 접속 시간 {stayedMs(user.totalMs || 0)}
+                      {user.sessionCount && user.sessionCount > 1 ? ` · 이전 기록 ${user.sessionCount - 1}건` : ''}
                     </p>
                   </>
                 ) : (

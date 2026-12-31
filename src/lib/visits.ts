@@ -45,30 +45,47 @@ function getVisitorId(): string {
   }
 }
 
+let sessionQueue = Promise.resolve()
+
+function enqueueSession(task: () => Promise<void>): Promise<void> {
+  sessionQueue = sessionQueue.then(task, task)
+  return sessionQueue
+}
+
 export async function startVisitSession(): Promise<void> {
-  try {
-    await api('/visits/session/start', { method: 'POST' })
-  } catch {
-    /* ignore */
-  }
+  await enqueueSession(async () => {
+    try {
+      await api('/visits/session/start', { method: 'POST' })
+    } catch {
+      /* ignore */
+    }
+  })
 }
 
 export async function pingVisitSession(): Promise<void> {
-  try {
-    await api('/visits/session/ping', { method: 'POST' })
-  } catch {
-    /* ignore */
-  }
+  await enqueueSession(async () => {
+    try {
+      await api('/visits/session/ping', { method: 'POST' })
+    } catch {
+      /* ignore */
+    }
+  })
 }
 
 export function leaveVisitSession(): void {
   const token = getToken()
   if (!token) return
-  void fetch(apiUrl('/api/visits/session/leave'), {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    keepalive: true,
-  }).catch(() => {})
+  void enqueueSession(async () => {
+    try {
+      await fetch(apiUrl('/api/visits/session/leave'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      })
+    } catch {
+      /* ignore */
+    }
+  })
 }
 
 export async function trackVisit(view: string, market: Market): Promise<void> {

@@ -2,12 +2,49 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { publicUser, requireSupervisor, supervisorRole } from '../auth.js'
 import { User, UserSession } from '../models.js'
+import { lookupIpLocation } from '../lib/ipLocation.js'
+import { closeStaleSessions } from './visits.js'
 
 export const adminRouter = Router()
 
 adminRouter.use(requireSupervisor)
 
+function publicSession(session) {
+  return {
+    startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
+    lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
+    endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
+    ip: String(session.ip || ''),
+    location: String(session.location || ''),
+  }
+}
+
+async function fillLocations(sessions) {
+  const missing = [...new Set(sessions.filter((session) => session.ip && !session.location).map((session) => session.ip))]
+  if (!missing.length) return
+  const places = new Map()
+  await Promise.all(
+    missing.slice(0, 20).map(async (ip) => {
+      const location = await lookupIpLocation(ip, false)
+      if (location) places.set(ip, location)
+    }),
+  )
+  if (!places.size) return
+  await Promise.all(
+    [...places.entries()].map(([ip, location]) =>
+      UserSession.updateMany(
+        { ip, $or: [{ location: '' }, { location: null }, { location: { $exists: false } }] },
+        { $set: { location } },
+      ),
+    ),
+  )
+  for (const session of sessions) {
+    if (!session.location && places.has(session.ip)) session.location = places.get(session.ip)
+  }
+}
+
 adminRouter.get('/users', async (_req, res) => {
+  await closeStaleSessions()
   const rows = await User.find().sort({ createdAt: -1 }).limit(500)
   const grouped = await UserSession.aggregate([
     { $match: { userId: { $in: rows.map((user) => user._id) } } },
@@ -21,8 +58,10 @@ adminRouter.get('/users', async (_req, res) => {
             lastSeenAt: '$lastSeenAt',
             endedAt: '$endedAt',
             ip: '$ip',
+            location: '$location',
           },
         },
+        sessionCount: { $sum: 1 },
         totalMs: {
           $sum: {
             $max: [
@@ -38,8 +77,10 @@ adminRouter.get('/users', async (_req, res) => {
         },
       },
     },
-    { $project: { sessions: { $slice: ['$sessions', 1] }, totalMs: 1 } },
+    { $project: { sessions: { $slice: ['$sessions', 20] }, sessionCount: 1, totalMs: 1 } },
   ])
+  const latest = grouped.map((row) => (row.sessions || [])[0]).filter(Boolean)
+  await fillLocations(latest)
   const byUser = new Map(grouped.map((row) => [String(row._id), row]))
   res.json({
     users: rows.map((user) => {
@@ -52,32 +93,30 @@ adminRouter.get('/users', async (_req, res) => {
         role: user.role || 'user',
         createdAt: user.createdAt?.toISOString?.() ?? '',
         totalMs: Math.max(0, Number(row?.totalMs) || 0),
-        sessions: (row?.sessions || []).map((session) => ({
-          startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
-          lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
-          endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
-          ip: String(session.ip || ''),
-        })),
+        sessionCount: Math.max(0, Number(row?.sessionCount) || 0),
+        sessions: (row?.sessions || []).map(publicSession),
       }
     }),
   })
 })
 
 adminRouter.get('/users/:id/sessions', async (req, res) => {
+  await closeStaleSessions()
   const user = await User.findById(req.params.id).select('_id')
   if (!user) {
     res.status(404).json({ error: '회원을 찾지 못했습니다.' })
     return
   }
   const rows = await UserSession.find({ userId: user._id }).sort({ startedAt: -1 }).limit(500)
-  res.json({
-    sessions: rows.map((session) => ({
-      startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
-      lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
-      endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
-      ip: String(session.ip || ''),
-    })),
-  })
+  const sessions = rows.map((session) => ({
+    startedAt: session.startedAt,
+    lastSeenAt: session.lastSeenAt,
+    endedAt: session.endedAt,
+    ip: String(session.ip || ''),
+    location: String(session.location || ''),
+  }))
+  await fillLocations(sessions)
+  res.json({ sessions: sessions.map(publicSession) })
 })
 
 adminRouter.patch('/users/:id', async (req, res) => {

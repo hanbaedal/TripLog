@@ -337,27 +337,31 @@ export default function App() {
     void trackVisit(view, market)
   }, [view, market])
 
+  const sessionAlive = useRef(false)
+
   useEffect(() => {
-    if (!user) return
+    if (!user) {
+      sessionAlive.current = false
+      return
+    }
+    sessionAlive.current = true
     void startVisitSession()
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void pingVisitSession()
     }, 30000)
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') leaveVisitSession()
-    }
     const onShow = () => {
-      if (document.visibilityState === 'visible') void startVisitSession()
+      if (document.visibilityState === 'visible') void pingVisitSession()
     }
-    document.addEventListener('visibilitychange', onHide)
     document.addEventListener('visibilitychange', onShow)
     window.addEventListener('pagehide', leaveVisitSession)
     return () => {
+      sessionAlive.current = false
       window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', onHide)
       document.removeEventListener('visibilitychange', onShow)
       window.removeEventListener('pagehide', leaveVisitSession)
-      leaveVisitSession()
+      window.setTimeout(() => {
+        if (!sessionAlive.current) leaveVisitSession()
+      }, 400)
     }
   }, [user?.id])
 
@@ -631,6 +635,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    leaveVisitSession()
     signOut()
     setUser(null)
     setTrips([])

@@ -342,6 +342,7 @@ const userSessionSchema = new mongoose.Schema(
     lastSeenAt: { type: Date, required: true },
     endedAt: { type: Date, default: null },
     ip: { type: String, default: '', trim: true },
+    location: { type: String, default: '', trim: true },
   },
   { timestamps: true },
 )

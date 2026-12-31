@@ -4840,6 +4840,26 @@ p {
   margin-top: 2px;
 }
 
+.session-start {
+  color: #1565c0;
+  font-weight: 650;
+}
+
+.session-end {
+  color: #c62828;
+  font-weight: 650;
+}
+
+.session-place,
+.session-ip {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.session-ip {
+  font-family: var(--en);
+}
+
 .session-history-modal .muted {
   margin: 0 0 6px;
 }
@@ -4864,6 +4884,12 @@ p {
 
 .session-history-row p + p {
   margin-top: 2px;
+}
+
+.session-history-row .session-place,
+.session-history-row .session-ip {
+  margin-top: 4px;
+  font-size: 0.9rem;
 }
 
 .users-table .admin-row {

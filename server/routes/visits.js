@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { optionalUser, requireSupervisor, requireUser } from '../auth.js'
 import { UserSession, Visit } from '../models.js'
+import { lookupIpLocation } from '../lib/ipLocation.js'
 
 export const visitsRouter = Router()
 
@@ -87,6 +88,25 @@ function clientIp(req) {
   return ip.slice(0, 64)
 }
 
+async function rememberLocation(session, ip) {
+  if (!session || !ip) return
+  const location = await lookupIpLocation(ip, true)
+  if (!location || session.location === location) return
+  session.location = location
+  await session.save()
+}
+
+export async function closeStaleSessions() {
+  const staleBefore = new Date(Date.now() - STALE_MS)
+  const rows = await UserSession.find({ endedAt: null, lastSeenAt: { $lt: staleBefore } }).limit(500)
+  await Promise.all(
+    rows.map(async (row) => {
+      row.endedAt = row.lastSeenAt
+      await row.save()
+    }),
+  )
+}
+
 async function openSession(userId, ip) {
   const now = new Date()
   const open = await UserSession.findOne({ userId, endedAt: null }).sort({ startedAt: -1 })
@@ -94,13 +114,16 @@ async function openSession(userId, ip) {
     open.lastSeenAt = now
     if (ip) open.ip = ip
     await open.save()
+    void rememberLocation(open, ip || open.ip)
     return open
   }
   if (open) {
     open.endedAt = open.lastSeenAt
     await open.save()
   }
-  return UserSession.create({ userId, startedAt: now, lastSeenAt: now, endedAt: null, ip })
+  const created = await UserSession.create({ userId, startedAt: now, lastSeenAt: now, endedAt: null, ip })
+  void rememberLocation(created, ip)
+  return created
 }
 
 visitsRouter.post('/session/start', requireUser, async (req, res) => {
@@ -122,6 +145,7 @@ visitsRouter.post('/session/leave', requireUser, async (req, res) => {
     const ip = clientIp(req)
     if (ip) open.ip = ip
     await open.save()
+    void rememberLocation(open, ip || open.ip)
   }
   res.json({ ok: true })
 })
