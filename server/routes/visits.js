@@ -81,11 +81,18 @@ async function dailyGuestUvMap(sinceDayInclusive) {
 
 const STALE_MS = 5 * 60 * 1000
 
-async function openSession(userId) {
+function clientIp(req) {
+  let ip = String(req.ip || req.socket?.remoteAddress || '').trim()
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7)
+  return ip.slice(0, 64)
+}
+
+async function openSession(userId, ip) {
   const now = new Date()
   const open = await UserSession.findOne({ userId, endedAt: null }).sort({ startedAt: -1 })
   if (open && now.getTime() - open.lastSeenAt.getTime() <= STALE_MS) {
     open.lastSeenAt = now
+    if (ip) open.ip = ip
     await open.save()
     return open
   }
@@ -93,16 +100,16 @@ async function openSession(userId) {
     open.endedAt = open.lastSeenAt
     await open.save()
   }
-  return UserSession.create({ userId, startedAt: now, lastSeenAt: now, endedAt: null })
+  return UserSession.create({ userId, startedAt: now, lastSeenAt: now, endedAt: null, ip })
 }
 
 visitsRouter.post('/session/start', requireUser, async (req, res) => {
-  await openSession(req.user._id)
+  await openSession(req.user._id, clientIp(req))
   res.json({ ok: true })
 })
 
 visitsRouter.post('/session/ping', requireUser, async (req, res) => {
-  await openSession(req.user._id)
+  await openSession(req.user._id, clientIp(req))
   res.json({ ok: true })
 })
 
@@ -112,6 +119,8 @@ visitsRouter.post('/session/leave', requireUser, async (req, res) => {
     const now = new Date()
     open.lastSeenAt = now
     open.endedAt = now
+    const ip = clientIp(req)
+    if (ip) open.ip = ip
     await open.save()
   }
   res.json({ ok: true })

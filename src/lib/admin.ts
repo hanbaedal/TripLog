@@ -5,13 +5,19 @@ export type AdminSession = {
   startedAt: string
   lastSeenAt: string
   endedAt: string
+  ip?: string
 }
 
-export type AdminUser = User & { createdAt?: string; sessions?: AdminSession[] }
+export type AdminUser = User & { createdAt?: string; sessions?: AdminSession[]; totalMs?: number }
 
 export async function listUsers(): Promise<AdminUser[]> {
   const data = await api<{ users: AdminUser[] }>('/admin/users')
   return data.users || []
+}
+
+export async function listUserSessions(id: string): Promise<AdminSession[]> {
+  const data = await api<{ sessions: AdminSession[] }>(`/admin/users/${id}/sessions`)
+  return data.sessions || []
 }
 
 export async function updateUser(

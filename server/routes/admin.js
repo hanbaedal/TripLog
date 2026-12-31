@@ -20,26 +20,62 @@ adminRouter.get('/users', async (_req, res) => {
             startedAt: '$startedAt',
             lastSeenAt: '$lastSeenAt',
             endedAt: '$endedAt',
+            ip: '$ip',
+          },
+        },
+        totalMs: {
+          $sum: {
+            $max: [
+              0,
+              {
+                $subtract: [
+                  { $ifNull: ['$endedAt', '$lastSeenAt'] },
+                  '$startedAt',
+                ],
+              },
+            ],
           },
         },
       },
     },
-    { $project: { sessions: { $slice: ['$sessions', 1] } } },
+    { $project: { sessions: { $slice: ['$sessions', 1] }, totalMs: 1 } },
   ])
-  const byUser = new Map(grouped.map((row) => [String(row._id), row.sessions || []]))
+  const byUser = new Map(grouped.map((row) => [String(row._id), row]))
   res.json({
-    users: rows.map((user) => ({
-      id: String(user._id),
-      email: user.email,
-      name: user.name,
-      phone: user.phone || '',
-      role: user.role || 'user',
-      createdAt: user.createdAt?.toISOString?.() ?? '',
-      sessions: (byUser.get(String(user._id)) || []).map((session) => ({
-        startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
-        lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
-        endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
-      })),
+    users: rows.map((user) => {
+      const row = byUser.get(String(user._id))
+      return {
+        id: String(user._id),
+        email: user.email,
+        name: user.name,
+        phone: user.phone || '',
+        role: user.role || 'user',
+        createdAt: user.createdAt?.toISOString?.() ?? '',
+        totalMs: Math.max(0, Number(row?.totalMs) || 0),
+        sessions: (row?.sessions || []).map((session) => ({
+          startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
+          lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
+          endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
+          ip: String(session.ip || ''),
+        })),
+      }
+    }),
+  })
+})
+
+adminRouter.get('/users/:id/sessions', async (req, res) => {
+  const user = await User.findById(req.params.id).select('_id')
+  if (!user) {
+    res.status(404).json({ error: '회원을 찾지 못했습니다.' })
+    return
+  }
+  const rows = await UserSession.find({ userId: user._id }).sort({ startedAt: -1 }).limit(500)
+  res.json({
+    sessions: rows.map((session) => ({
+      startedAt: session.startedAt ? new Date(session.startedAt).toISOString() : '',
+      lastSeenAt: session.lastSeenAt ? new Date(session.lastSeenAt).toISOString() : '',
+      endedAt: session.endedAt ? new Date(session.endedAt).toISOString() : '',
+      ip: String(session.ip || ''),
     })),
   })
 })

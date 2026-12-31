@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PageShell } from './PageShell'
 import { isSupervisor } from '../lib/auth'
-import { listUsers, removeUser, updateUser, type AdminSession, type AdminUser } from '../lib/admin'
+import { listUserSessions, listUsers, removeUser, updateUser, type AdminSession, type AdminUser } from '../lib/admin'
 import type { SiteNav } from '../lib/siteNav'
 
 export function UsersAdminPage(nav: SiteNav) {
@@ -14,6 +14,10 @@ export function UsersAdminPage(nav: SiteNav) {
   const [role, setRole] = useState<'user' | 'supervisor'>('user')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [historyUser, setHistoryUser] = useState<AdminUser | null>(null)
+  const [history, setHistory] = useState<AdminSession[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
 
   useEffect(() => {
     if (!nav.user) {
@@ -83,11 +87,9 @@ export function UsersAdminPage(nav: SiteNav) {
     return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false })
   }
 
-  function stayed(session: AdminSession): string {
-    const start = Date.parse(session.startedAt)
-    const end = Date.parse(session.endedAt || session.lastSeenAt)
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '—'
-    const minutes = Math.max(0, Math.round((end - start) / 60000))
+  function stayedMs(ms: number): string {
+    if (!Number.isFinite(ms) || ms < 0) return '—'
+    const minutes = Math.max(0, Math.round(ms / 60000))
     const hour = Math.floor(minutes / 60)
     const minute = minutes % 60
     if (hour && minute) return `${hour}시간 ${minute}분`
@@ -95,8 +97,36 @@ export function UsersAdminPage(nav: SiteNav) {
     return `${minute}분`
   }
 
+  function stayed(session: AdminSession): string {
+    const start = Date.parse(session.startedAt)
+    const end = Date.parse(session.endedAt || session.lastSeenAt)
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '—'
+    return stayedMs(end - start)
+  }
+
   function lastSession(user: AdminUser): AdminSession | undefined {
     return [...(user.sessions || [])].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0]
+  }
+
+  function closeHistory() {
+    setHistoryUser(null)
+    setHistory([])
+    setHistoryError('')
+    setHistoryLoading(false)
+  }
+
+  async function openHistory(user: AdminUser) {
+    setHistoryUser(user)
+    setHistory([])
+    setHistoryError('')
+    setHistoryLoading(true)
+    try {
+      setHistory(await listUserSessions(user.id))
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : '접속 기록을 불러오지 못했습니다.')
+    } finally {
+      setHistoryLoading(false)
+    }
   }
 
   if (!isSupervisor(nav.user)) return null
@@ -153,6 +183,44 @@ export function UsersAdminPage(nav: SiteNav) {
             </form>
           </div>
         ) : null}
+        {historyUser ? (
+          <div className="modal-back" onClick={closeHistory} role="presentation">
+            <div
+              className="modal session-history-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="session-history-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 id="session-history-title">접속기록</h2>
+              <p className="muted">
+                {historyUser.name} · {historyUser.email}
+              </p>
+              <p className="muted">누적 접속 시간 {stayedMs(historyUser.totalMs || 0)}</p>
+              {historyLoading ? <p className="muted">불러오는 중…</p> : null}
+              {historyError ? <p className="muted">{historyError}</p> : null}
+              {!historyLoading && !historyError && history.length === 0 ? (
+                <p className="muted">접속 기록이 없습니다. 이 기능 이후의 접속부터 남습니다.</p>
+              ) : null}
+              <div className="session-history">
+                {history.map((session) => (
+                  <div className="session-history-row" key={`${historyUser.id}-${session.startedAt}`}>
+                    <p>접속 {kst(session.startedAt)}</p>
+                    <p className="muted">
+                      머문 시간 {stayed(session)} · 떠난 시간 {session.endedAt ? kst(session.endedAt) : '접속 중'}
+                    </p>
+                    <p className="muted">아이피 {session.ip || '—'}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="modal-actions">
+                <button className="btn ghost" type="button" onClick={closeHistory}>
+                  닫기
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <div className="admin-table users-table">
           {sortedRows.map((user) => {
             const last = lastSession(user)
@@ -163,6 +231,9 @@ export function UsersAdminPage(nav: SiteNav) {
                 <span className="admin-row-email">{user.email}</span>
                 <span className="muted">{user.role === 'supervisor' ? '슈퍼바이저' : '회원'}</span>
                 <div className="nav-actions">
+                  <button className="btn ghost" type="button" onClick={() => void openHistory(user)}>
+                    접속기록
+                  </button>
                   <button className="btn ghost" type="button" onClick={() => startEdit(user)}>
                     수정
                   </button>
@@ -175,10 +246,15 @@ export function UsersAdminPage(nav: SiteNav) {
               </div>
               <div className="admin-sessions">
                 {last ? (
-                  <p className="muted">
-                    접속 {kst(last.startedAt)} · 머문 시간 {stayed(last)} · 떠난 시간{' '}
-                    {last.endedAt ? kst(last.endedAt) : '접속 중'}
-                  </p>
+                  <>
+                    <p className="muted">
+                      접속 {kst(last.startedAt)} · 머문 시간 {stayed(last)} · 떠난 시간{' '}
+                      {last.endedAt ? kst(last.endedAt) : '접속 중'}
+                    </p>
+                    <p className="muted">
+                      누적 접속 시간 {stayedMs(user.totalMs || 0)} · 아이피 {last.ip || '—'}
+                    </p>
+                  </>
                 ) : (
                   <p className="muted">접속 기록이 없습니다. 이 기능 이후의 접속부터 남습니다.</p>
                 )}
