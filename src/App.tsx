@@ -38,7 +38,7 @@ import {
 } from './lib/appRoute'
 import { isSupervisor, oauthErrorMessage, remoteMe, signOut } from './lib/auth'
 import { probeRemote, setToken } from './lib/remote'
-import { leaveVisitSession, pingVisitSession, startVisitSession, trackVisit } from './lib/visits'
+import { leaveVisitSession, pingVisitSession, pingVisitSessionOnHide, startVisitSession, trackVisit } from './lib/visits'
 import { copyTrip, createTripShare, deleteTrip, filterTripsByMarket, listBackups, listTrips, loadSharedTrip, onlyPersonalTrips, purgeSampleCopies, restoreBackup, saveBackups, upsertTrip } from './lib/trips'
 import { readMarket, writeMarket } from './lib/market'
 import type { AppView, SiteNav } from './lib/siteNav'
@@ -337,14 +337,8 @@ export default function App() {
     void trackVisit(view, market)
   }, [view, market])
 
-  const sessionAlive = useRef(false)
-
   useEffect(() => {
-    if (!user) {
-      sessionAlive.current = false
-      return
-    }
-    sessionAlive.current = true
+    if (!user) return
     void startVisitSession()
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void pingVisitSession()
@@ -352,16 +346,17 @@ export default function App() {
     const onShow = () => {
       if (document.visibilityState === 'visible') void pingVisitSession()
     }
+    const onPageShow = () => {
+      void pingVisitSession()
+    }
     document.addEventListener('visibilitychange', onShow)
-    window.addEventListener('pagehide', leaveVisitSession)
+    window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('pagehide', pingVisitSessionOnHide)
     return () => {
-      sessionAlive.current = false
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onShow)
-      window.removeEventListener('pagehide', leaveVisitSession)
-      window.setTimeout(() => {
-        if (!sessionAlive.current) leaveVisitSession()
-      }, 400)
+      window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('pagehide', pingVisitSessionOnHide)
     }
   }, [user?.id])
 

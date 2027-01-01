@@ -76,6 +76,22 @@ export async function pingVisitSession(): Promise<void> {
   })
 }
 
+export function pingVisitSessionOnHide(): void {
+  const token = getToken()
+  if (!token) return
+  void enqueueSession(async () => {
+    try {
+      await fetch(apiUrl('/api/visits/session/ping'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      })
+    } catch {
+      /* ignore */
+    }
+  })
+}
+
 export function leaveVisitSession(): void {
   const token = getToken()
   if (!token) return
