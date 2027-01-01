@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { publicUser, requireSupervisor, supervisorRole } from '../auth.js'
 import { User, UserSession } from '../models.js'
-import { isCloudflareIp, lookupIpLocation } from '../lib/ipLocation.js'
+import { isCloudflareIp, locationNeedsCity, lookupIpLocation } from '../lib/ipLocation.js'
 import { closeStaleSessions } from './visits.js'
 
 export const adminRouter = Router()
@@ -20,12 +20,12 @@ function publicSession(session) {
 }
 
 async function fillLocations(sessions) {
-  const missing = [...new Set(sessions.filter((session) => session.ip && (!session.location || (isCloudflareIp(session.ip) && !session.location.includes('경유')))).map((session) => session.ip))]
+  const missing = [...new Set(sessions.filter((session) => session.ip && (!session.location || locationNeedsCity(session.location) || (isCloudflareIp(session.ip) && !session.location.includes('경유')))).map((session) => session.ip))]
   if (!missing.length) return
   const places = new Map()
   await Promise.all(
     missing.slice(0, 20).map(async (ip) => {
-      const location = await lookupIpLocation(ip, false)
+      const location = await lookupIpLocation(ip, true)
       if (location) places.set(ip, location)
     }),
   )

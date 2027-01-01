@@ -106,13 +106,26 @@ function koreanFallback(country, region, city) {
   return joinPlace([COUNTRY_KO[country] || country, REGION_KO[region] || region, city])
 }
 
-function koreanAddress(address) {
+export function koreanAddress(address) {
   if (!address || typeof address !== 'object') return ''
-  return joinPlace([
-    address.country,
-    address.state || address.province || address.city,
-    address.borough || address.city_district || address.county || address.suburb,
-  ])
+  const province = address.state || address.province || ''
+  const city = address.city || address.town || address.municipality || ''
+  const district = address.borough || address.city_district || address.county || ''
+  const parts = [address.country]
+  if (province) parts.push(province)
+  if (city && city !== province) parts.push(city)
+  if (district && district !== city && district !== province) parts.push(district)
+  else if (!district && address.suburb && address.suburb !== city) parts.push(address.suburb)
+  return joinPlace(parts)
+}
+
+export function locationNeedsCity(location) {
+  const text = String(location || '')
+  if (!text || text === '내부 접속' || text === '위치 확인 불가') return false
+  const hasProvince = /(?:^|\s)\S*도(?:\s|$)/.test(text)
+  const hasDistrict = /(?:^|\s)\S+구(?:\s|$)/.test(text)
+  const hasCity = /(?:^|\s)\S+시(?:\s|$)/.test(text)
+  return hasProvince && hasDistrict && !hasCity
 }
 
 async function fetchJson(url, headers) {
@@ -150,7 +163,7 @@ export async function lookupIpLocation(ip, precise = true) {
   const clean = String(ip || '').trim()
   if (!clean) return ''
   if (isPrivateIp(clean)) return '내부 접속'
-  const cacheKey = `${precise ? 'ko' : 'fast'}:v2:${clean}`
+  const cacheKey = `${precise ? 'ko' : 'fast'}:v3:${clean}`
   if (cache.has(cacheKey)) return cache.get(cacheKey)
   let place = ''
   let lat = NaN
