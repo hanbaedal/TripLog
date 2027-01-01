@@ -4648,9 +4648,30 @@ p {
   gap: 8px;
 }
 
+.visit-day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: -4px 0 12px;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.visit-tone-guest {
+  color: #c49200;
+}
+
+.visit-tone-member {
+  color: #2f8fb3;
+}
+
+.visit-tone-supervisor {
+  color: #c41e3a;
+}
+
 .visit-day-row {
   display: grid;
-  grid-template-columns: 52px 1fr 88px;
+  grid-template-columns: 52px 1fr 128px;
   gap: 10px;
   align-items: center;
   font-size: 0.85rem;
@@ -4673,13 +4694,19 @@ p {
 .visit-day-bar-guest {
   display: block;
   height: 100%;
-  background: var(--forest);
+  background: #f0c419;
 }
 
-.visit-day-bar-user {
+.visit-day-bar-member {
   display: block;
   height: 100%;
-  background: color-mix(in srgb, var(--forest) 35%, white);
+  background: #7ec8e3;
+}
+
+.visit-day-bar-supervisor {
+  display: block;
+  height: 100%;
+  background: #d0123a;
 }
 
 .visit-day-bar-fill {
@@ -4758,7 +4785,7 @@ p {
   }
 
   .visit-day-row {
-    grid-template-columns: 44px 1fr 76px;
+    grid-template-columns: 44px 1fr 108px;
   }
 }
 

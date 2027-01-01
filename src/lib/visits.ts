@@ -7,6 +7,8 @@ export type VisitDayRow = {
   day: string
   count: number
   guest?: number
+  member?: number
+  supervisor?: number
   loggedIn?: number
   uv?: number
 }
@@ -17,6 +19,8 @@ export type VisitStats = {
   today: number
   loggedIn: number
   guest: number
+  member?: number
+  supervisor?: number
   todayUv?: number
   uv7d?: number
   uv30d?: number

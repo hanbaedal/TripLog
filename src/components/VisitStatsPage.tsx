@@ -89,21 +89,33 @@ export function VisitStatsPage(nav: SiteNav) {
                 {(stats.loggedInAll ?? stats.loggedIn).toLocaleString('ko-KR')}
               </p>
               <p className="visit-stats-hint muted">
-                선택 기간 {stats.days}일 · 전체 {stats.total.toLocaleString('ko-KR')} · 로그인{' '}
-                {stats.loggedIn.toLocaleString('ko-KR')} · 비로그인 {stats.guest.toLocaleString('ko-KR')}
+                선택 기간 {stats.days}일 · 전체 {stats.total.toLocaleString('ko-KR')} ·{' '}
+                <span className="visit-tone-guest">게스트 {stats.guest.toLocaleString('ko-KR')}</span>
+                {' · '}
+                <span className="visit-tone-member">
+                  회원 {(stats.member ?? Math.max(0, stats.loggedIn - (stats.supervisor || 0))).toLocaleString('ko-KR')}
+                </span>
+                {' · '}
+                <span className="visit-tone-supervisor">슈퍼바이저 {(stats.supervisor || 0).toLocaleString('ko-KR')}</span>
               </p>
             </div>
 
             <h3 className="visit-stats-subtitle">일별 추이</h3>
             <p className="visit-stats-hint muted">
-              막대: 비로그인 PV(진함) / 로그인 PV(옅음). 숫자는 UV · 비로그인PV/로그인PV.
+              막대와 숫자: 게스트 PV(노란색) / 회원 PV(하늘색) / 슈퍼바이저 PV(홍색). 앞 숫자는 UV.
+            </p>
+            <p className="visit-day-legend">
+              <span className="visit-tone-guest">게스트</span>
+              <span className="visit-tone-member">회원</span>
+              <span className="visit-tone-supervisor">슈퍼바이저</span>
             </p>
             <div className="visit-day-bars">
               {stats.byDay.some((row) => row.count > 0) ? (
                 stats.byDay.map((row) => {
                   const guest = row.guest ?? Math.max(0, row.count - (row.loggedIn || 0))
-                  const loggedIn = row.loggedIn ?? 0
-                  const total = row.count || guest + loggedIn
+                  const supervisor = row.supervisor ?? 0
+                  const member = row.member ?? Math.max(0, (row.loggedIn || 0) - supervisor)
+                  const total = row.count || guest + member + supervisor
                   const width = total ? Math.max(4, (total / maxDay) * 100) : 0
                   return (
                     <div className="visit-day-row" key={row.day}>
@@ -111,11 +123,14 @@ export function VisitStatsPage(nav: SiteNav) {
                       <span className="visit-day-bar-track">
                         <span className="visit-day-bar-stack" style={{ width: `${width}%` }}>
                           <span className="visit-day-bar-guest" style={{ width: `${pct(guest, total)}%` }} />
-                          <span className="visit-day-bar-user" style={{ width: `${pct(loggedIn, total)}%` }} />
+                          <span className="visit-day-bar-member" style={{ width: `${pct(member, total)}%` }} />
+                          <span className="visit-day-bar-supervisor" style={{ width: `${pct(supervisor, total)}%` }} />
                         </span>
                       </span>
                       <span className="visit-day-count">
-                        {row.uv ?? 0} · {guest}/{loggedIn}
+                        {row.uv ?? 0} · <span className="visit-tone-guest">{guest}</span>/
+                        <span className="visit-tone-member">{member}</span>/
+                        <span className="visit-tone-supervisor">{supervisor}</span>
                       </span>
                     </div>
                   )

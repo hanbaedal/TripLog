@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { optionalUser, requireSupervisor, requireUser } from '../auth.js'
-import { UserSession, Visit } from '../models.js'
+import { User, UserSession, Visit } from '../models.js'
 import { lookupIpLocation } from '../lib/ipLocation.js'
 
 export const visitsRouter = Router()
@@ -173,6 +173,7 @@ visitsRouter.post('/', optionalUser, async (req, res) => {
     path,
     visitorId,
     userId: req.user?._id || null,
+    role: req.user ? (req.user.role === 'supervisor' ? 'supervisor' : 'user') : 'guest',
     day: dayKey(),
   })
   res.status(201).json({ ok: true })
@@ -183,6 +184,34 @@ visitsRouter.get('/stats', requireSupervisor, async (req, res) => {
   const today = dayKey()
   const sinceDay = dayKeyDaysAgo(days - 1)
   const match = { day: { $gte: sinceDay } }
+  const roleStages = [
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: 'userId',
+        foreignField: '_id',
+        as: 'visitUser',
+      },
+    },
+    {
+      $addFields: {
+        visitRole: {
+          $switch: {
+            branches: [
+              { case: { $eq: ['$userId', null] }, then: 'guest' },
+              { case: { $eq: ['$role', 'supervisor'] }, then: 'supervisor' },
+              { case: { $eq: ['$role', 'user'] }, then: 'user' },
+              {
+                case: { $eq: [{ $arrayElemAt: ['$visitUser.role', 0] }, 'supervisor'] },
+                then: 'supervisor',
+              },
+            ],
+            default: 'user',
+          },
+        },
+      },
+    },
+  ]
 
   const [
     total,
@@ -204,12 +233,14 @@ visitsRouter.get('/stats', requireSupervisor, async (req, res) => {
     Visit.countDocuments({ ...match, userId: { $ne: null } }),
     Visit.aggregate([
       { $match: match },
+      ...roleStages,
       {
         $group: {
           _id: '$day',
           count: { $sum: 1 },
-          loggedIn: { $sum: { $cond: [{ $ne: ['$userId', null] }, 1, 0] } },
-          guest: { $sum: { $cond: [{ $eq: ['$userId', null] }, 1, 0] } },
+          guest: { $sum: { $cond: [{ $eq: ['$visitRole', 'guest'] }, 1, 0] } },
+          member: { $sum: { $cond: [{ $eq: ['$visitRole', 'user'] }, 1, 0] } },
+          supervisor: { $sum: { $cond: [{ $eq: ['$visitRole', 'supervisor'] }, 1, 0] } },
         },
       },
       { $sort: { _id: 1 } },
@@ -257,14 +288,16 @@ visitsRouter.get('/stats', requireSupervisor, async (req, res) => {
         day: row._id,
         count: row.count,
         guest: row.guest,
-        loggedIn: row.loggedIn,
+        member: row.member,
+        supervisor: row.supervisor,
+        loggedIn: (row.member || 0) + (row.supervisor || 0),
         uv: uvByDay.get(row._id) || 0,
       },
     ]),
   )
   const byDay = fillDayRange(days).map((day) => {
     const row = byDayMap.get(day)
-    return row || { day, count: 0, guest: 0, loggedIn: 0, uv: 0 }
+    return row || { day, count: 0, guest: 0, member: 0, supervisor: 0, loggedIn: 0, uv: 0 }
   })
 
   res.json({
@@ -273,6 +306,8 @@ visitsRouter.get('/stats', requireSupervisor, async (req, res) => {
     today: todayPv,
     loggedIn,
     guest: Math.max(0, total - loggedIn),
+    member: byDay.reduce((sum, row) => sum + (row.member || 0), 0),
+    supervisor: byDay.reduce((sum, row) => sum + (row.supervisor || 0), 0),
     todayUv: todayUvRow[0]?.n || 0,
     uv7d,
     uv30d,

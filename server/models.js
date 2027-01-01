@@ -325,6 +325,7 @@ const visitSchema = new mongoose.Schema(
     path: { type: String, default: '', trim: true },
     visitorId: { type: String, default: '', trim: true, index: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    role: { type: String, enum: ['guest', 'user', 'supervisor', ''], default: '' },
     day: { type: String, required: true, index: true },
   },
   { timestamps: true },
